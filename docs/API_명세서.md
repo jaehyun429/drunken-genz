@@ -373,7 +373,7 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 
 ### 1.13 Storage
 
-- `photos/{user_id}/{experience_id}/…` — **앱이 직접 업로드**(리사이즈 후). 본인만 읽기. 공개 시에도 안 보임. 내용 필터링 없음
+- ~~`photos/{user_id}/{experience_id}/…` — 앱이 직접 업로드~~ → **MVP 제외 (12/1)**. `experience.photos` 칸은 남겨 둠 (빈 배열)
 - `evidence/{user_id}/…` — 나중에
 
 ---
@@ -400,14 +400,8 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 ```
 고른 값은 앱이 `experience.official_org_id`에 직접 저장. 학교명 숨김은 `experience.show_org = false`.
 
-#### POST /activities/suggest-genre — 분야 추천 (11/29)
-```json
-{ "official_activity_id": "uuid" | null, "activity_name": "..." }
-```
-```json
-{ "genre": "개발·IT" | null, "type": "동아리·학회" | null, "source": "official" | "ai" | null }
-```
-① 공식 활동을 골랐으면 그 활동의 분야·유형. ② 아니면 활동 이름으로 LLM이 분야만 (캐시, 2초 넘으면 `null`). 추천이 없으면 앱은 그냥 사용자가 고름. 에러 안 냄
+#### ~~POST /activities/suggest-genre~~ — 분야 추천, 후순위 (12/1)
+공식 활동을 고르면 앱이 검색 결과의 `genre`·`type`으로 분야·유형을 미리 채움 (서버 호출 없음). 공식 활동이 없을 때 AI 추천은 나중에 (11/29 코드는 커밋 31eacf0)
 
 #### ~~POST /activities~~ — 없앰 (11/18)
 ~~새 공식 활동 등록. `pending`으로 저장, 내 기록에만 연결.~~
@@ -713,6 +707,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
+- 12/1 (소윤) — 사진 Storage MVP 제외. `/activities/suggest-genre` 후순위로 뺌 (공식 활동 분야는 앱이 검색 결과로 채움)
 - 12/1 (소윤) — 흐리기 기준 확정: 5개 미만, 공개된 기록만 셈, 넓힌 직책은 분야별 "○○ 담당". '정부 지원 사업' 카테고리는 안 넣음
 - 11/29 (소윤) — 지은 "익명 경험 공개 방식": `official_activity_org`(1.8a), `experience.official_org_id`·`show_org`, 검색에 `has_orgs`, `GET /activities/{id}/orgs`. PublicCard 흐리기 칸(`period_*`, `blurred`, `official_activity.org`·`period`), 스냅샷 v2. `/publish/preview`·`confirm`·`unpublish`·`settings` 실제 동작 적음, `/publish/status`·`/activities/suggest-genre` 신설. 공개 칸만 바뀔 땐 `updated_at` 안 올림
 - 11/20 (소윤) — `profile` 글자 수 확정, `bio`·`show_bio` 추가, 공개 기본값 전부 false, 닉네임에 연락처 금지(1.7). `published_snapshot` 모양·`masked` 형식 확정(1.1). `experience_public` 실제 뷰로 바꾸고 `visibility` 칸 추가
