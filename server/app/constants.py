@@ -75,7 +75,7 @@ PROFILE_GRADE_MAX = 10
 SNAPSHOT_VERSION = 2             # 11/29: official_activity.id, official_org, role_broad 추가. 공식 활동 고른 기록은 activity_name = 공식 이름
 
 # 흐리기 (소윤, 11/29 지은 "익명 경험 공개 방식"). 공개 기록이 이보다 적으면 학교명 숨김·기간 숨김·직책 넓히기
-# TODO(기획): 표엔 "5개 이하", 예시엔 "5개 미만". 지금은 미만 (공식 활동 record_count·직책 규칙과 같게)
+# 12/1 결정: 5개 미만이면 흐림 (지은 표의 "이하"·예시의 "미만" 중 미만. 공식 활동 record_count 와 같은 숫자)
 BLUR_MIN_RECORDS = 5
 GENRE_SUGGEST_TIMEOUT_S = 2.0    # 분야 추천 ② LLM. 넘으면 추천 안 함 (백로그)
 GENRE_SUGGEST_CACHE_MAX = 2000   # 활동명 → 추천 캐시 (서버 메모리)

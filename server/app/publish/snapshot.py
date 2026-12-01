@@ -24,7 +24,7 @@ SNAPSHOT_FIELDS = (
 MASKABLE_FIELDS = ("activity_name", "official_period", "role", "place", "one_liner")
 
 # 분야 → 넓은 직책. "행사기획팀 팀장" → "행사 운영 담당" (CLAUDE.md 8장)
-# TODO(기획): 분야마다 넓힌 말. 지금은 분야 이름에서 만든 임시 말
+# 12/1 결정: 분야별 "○○ 담당" (기타는 "참여자")
 ROLE_BROAD_BY_GENRE = {
     "행사 운영": "행사 운영 담당", "개발·IT": "개발 담당", "디자인·콘텐츠": "디자인·콘텐츠 담당",
     "음악·공연": "공연 담당", "연구·실험": "연구 담당", "교육·멘토링": "교육 담당",

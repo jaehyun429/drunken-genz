@@ -140,7 +140,7 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
   "snapshot_version": 2
 }
 ```
-- v2 (11/29): 공식 활동을 고르면 `activity_name` = 공식 이름. `official_org` 는 학교명 숨김(`show_org=false`)이면 `null`. `role_broad` 는 같은 역할이 적을 때 카드에 대신 보일 말 (분야로 정함, `TODO(기획)`)
+- v2 (11/29): 공식 활동을 고르면 `activity_name` = 공식 이름. `official_org` 는 학교명 숨김(`show_org=false`)이면 `null`. `role_broad` 는 같은 역할이 적을 때 카드에 대신 보일 말 (분야별 "○○ 담당", 기타는 "참여자" — 12/1 결정)
 - 가림을 받아들인 칸(`activity_name`·`role`·`place`·`one_liner`)은 **가린 값으로 들어감**. 원래 글자는 어디에도 안 남음
 - 기수(`official_period`)는 기본으로 들어가고, 미리보기에서 늘 "가릴까요?"를 물음. 가리면 `null` (11/20)
 - 안 넣는 것: id·user_id, 사진(공개는 나중), `pinned`, 공개 설정, 시각들
@@ -713,6 +713,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
+- 12/1 (소윤) — 흐리기 기준 확정: 5개 미만, 공개된 기록만 셈, 넓힌 직책은 분야별 "○○ 담당". '정부 지원 사업' 카테고리는 안 넣음
 - 11/29 (소윤) — 지은 "익명 경험 공개 방식": `official_activity_org`(1.8a), `experience.official_org_id`·`show_org`, 검색에 `has_orgs`, `GET /activities/{id}/orgs`. PublicCard 흐리기 칸(`period_*`, `blurred`, `official_activity.org`·`period`), 스냅샷 v2. `/publish/preview`·`confirm`·`unpublish`·`settings` 실제 동작 적음, `/publish/status`·`/activities/suggest-genre` 신설. 공개 칸만 바뀔 땐 `updated_at` 안 올림
 - 11/20 (소윤) — `profile` 글자 수 확정, `bio`·`show_bio` 추가, 공개 기본값 전부 false, 닉네임에 연락처 금지(1.7). `published_snapshot` 모양·`masked` 형식 확정(1.1). `experience_public` 실제 뷰로 바꾸고 `visibility` 칸 추가
 - 11/20 (소윤) — 기수: 공식 활동 목록에서 빼고(`period`·`series_key`·검색 `periods` 없앰) 기록에 `official_period`(1~99, 선택)로. 공개 카드에도 들어가고 미리보기에서 가리기 제안

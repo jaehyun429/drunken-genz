@@ -329,7 +329,7 @@ grant update (nickname, school, major_field, grade, bio, show_school, show_major
 --   year_count 같은 운영기관·같은 해(period_start 앞 4자리) 공개 기록 수 → 적으면 기간 숨김
 --   role_count 같은 활동(공식 활동, 없으면 활동명)·같은 역할 공개 기록 수 → 적으면 직책 넓히기
 -- 기준 숫자는 서버 constants.BLUR_MIN_RECORDS. 숫자 자체는 앱에 안 내려간다
--- TODO(기획): 공개된 기록만 센다 (비공개까지 세면 실제로 보이는 사람보다 많게 잡혀 덜 가려짐)
+-- 12/1 결정: 공개된 기록만 센다 (비공개까지 세면 실제로 보이는 사람보다 많게 잡혀 덜 가려짐)
 -- ponytail: 카드마다 공개 기록 전체를 훑음. 공개 카드 수천 장까지 괜찮음. 넘으면 (활동, 기관, 해, 역할) 집계 테이블로
 create or replace function public_blur_counts(snap jsonb) returns jsonb
   language sql stable as $$
