@@ -74,7 +74,6 @@ def to_public_card(row, viewer: uuid.UUID) -> dict | None:
         "did_chips": list(snap.get("did_chips") or []),
         "one_liner": snap.get("one_liner"),
         "official_activity": official,
-        "official_period": snap.get("official_period") if official else None,   # 기수 1~99. 가렸으면 null (소윤 11/20)
         "published_at": row["published_at"].isoformat() if row["published_at"] else None,
         "accept_questions": bool(row["accept_questions"]),
         "qa_count": int(row["qa_count"]),

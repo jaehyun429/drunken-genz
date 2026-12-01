@@ -128,7 +128,7 @@ def test_detail_shows_snapshot_qa_and_my_reaction(env):
     d = r.json()
     assert d["card"]["activity_name"] == f"가린 활동{t}" and d["card"]["accept_questions"] is False
     assert d["card"]["official_activity"] == {"name": "공식 활동", "verified": True, "org": None, "period": 3}
-    assert d["card"]["official_period"] == 3
+    assert "official_period" not in d["card"]      # 기수는 official_activity.period 하나로 (12/1)
     assert d["card"]["period_hidden"] is False and d["detail"]["period_start"] == "2026-01"
     assert d["card"]["qa_count"] == 3 and d["card"]["is_mine"] is False
     assert d["detail"]["situation_chips"] == ["바빴다"] and d["detail"]["conditions"] == {"규모": "혼자"}

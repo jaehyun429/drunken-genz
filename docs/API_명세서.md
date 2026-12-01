@@ -60,7 +60,6 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
   "did_chips": ["..."],
   "one_liner": "...",
   "official_activity": { "name": "...", "verified": false, "org": "수원대학교" | null, "period": 13 | null } | null,
-  "official_period": 3 | null,
   "published_at": "...",
   "accept_questions": true,
   "qa_count": 2,
@@ -77,7 +76,6 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
   - `official_activity.org`: 같은 활동·같은 기관 공개 기록이 5개 미만이거나 작성자가 학교명 숨김을 골랐으면 `null`
   - `official_activity.period`: 기수. 미리보기에서 가리면 `null`
   - `blurred`: 위 중 하나라도 흐렸으면 true → 앱이 "ⓘ 익명 보호를 위해 일부 정보는 넓게 표시돼요" 툴팁
-- `official_period`: `official_activity.period` 와 같은 값 (탐색·카드 PR #21 이 먼저 넣은 이름). 앱은 둘 중 하나만 읽으면 됨 `[v0.3.6]`
 
 ---
 
@@ -738,6 +736,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 - 12/1 (소윤) — 흐리기 기준 확정: 5개 미만, 공개된 기록만 셈, 넓힌 직책은 분야별 "○○ 담당". '정부 지원 사업' 카테고리는 안 넣음
 - 11/29 (소윤) — 지은 "익명 경험 공개 방식": `official_activity_org`(1.8a), `experience.official_org_id`·`show_org`, 검색에 `has_orgs`, `GET /activities/{id}/orgs`. PublicCard 흐리기 칸(`period_*`, `blurred`, `official_activity.org`·`period`), 스냅샷 v2. `/publish/preview`·`confirm`·`unpublish`·`settings` 실제 동작 적음, `/publish/status`·`/activities/suggest-genre` 신설. 공개 칸만 바뀔 땐 `updated_at` 안 올림
+- 12/1 (재현) — PublicCard 의 기수는 `official_activity.period` 하나로. v0.3.6 에서 넣은 맨 바깥 `official_period` 는 뺌 (12/1 에 main 에 들어간 뒤 앱이 쓰기 전에 정리)
 - v0.3.6 (11/23) — 탐색·카드·반응 구현 기준 (재현). PublicCard 에 `official_period`. `GET /cards` 정렬·cursor·필터 기준, `GET /cards/{id}` 의 `detail` 칸 추가·`my_reaction_note`·내 카드 열기, `POST /reactions` 응답과 에러. `reaction` 에 시각 칸, 앱 직접 접근 없음. DB 는 `006_jaehyun_cards.sql`
 - v0.3.3 (11/22) — 분석 응답 처리 11/16 기획 변경 반영 (기능명세서 15장, 이슈 #16). `POST /analysis` 패턴을 근거 수 순으로, `reask`·`reask_new_count`·`reask_count` 추가. `later` 는 다시 분석해도 남음('확인 중'), `no` 는 조건이 맞으면 한 번 다시 보여주고 또 `no` 면 영구 제외. `analysis_pattern` 컬럼 6개 추가. DB 는 `004_jaehyun_analysis_1116.sql`. `criteria`(선택 기준 문장)는 다음 PR
 - 11/20 (소윤) — `profile` 글자 수 확정, `bio`·`show_bio` 추가, 공개 기본값 전부 false, 닉네임에 연락처 금지(1.7). `published_snapshot` 모양·`masked` 형식 확정(1.1). `experience_public` 실제 뷰로 바꾸고 `visibility` 칸 추가
