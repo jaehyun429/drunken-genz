@@ -65,6 +65,21 @@ create index if not exists official_activity_search_idx on official_activity
 alter table official_activity enable row level security;   -- 정책 없음 = 앱은 아무것도 못 함
 revoke all on official_activity from anon, authenticated;
 
+-- ---------- 운영기관 (11/29, 지은 "익명 경험 공개 방식") ----------
+-- 예비창업패키지처럼 큰 사업 아래 학교·기관별 프로그램이 있는 활동만 줄이 있다. 대부분의 활동은 0줄 → 앱이 운영기관 칸을 안 띄움
+-- 묶음(같은 경험)은 공식 활동 단위 그대로. 운영기관은 남에게 보이는 라벨에만 쓴다 (publish/label.py)
+create table if not exists official_activity_org (
+  id          uuid primary key default gen_random_uuid(),
+  activity_id uuid not null references official_activity(id) on delete cascade,
+  name        text not null check (char_length(name) between 2 and 40),
+  created_at  timestamptz not null default now(),
+  unique (activity_id, id)          -- experience 가 (활동, 기관) 짝으로 참조 → 다른 활동의 기관을 못 고름
+);
+create unique index if not exists official_activity_org_name_key
+  on official_activity_org (activity_id, activity_search_text(name, '{}'));
+alter table official_activity_org enable row level security;
+revoke all on official_activity_org from anon, authenticated;
+
 
 -- ---------- 경험 ----------
 -- 보강글 jsonb({칩: 글}) 의 값이 전부 글자이고 max 자 이하인지
@@ -115,13 +130,23 @@ create table if not exists experience (
 );
 -- 11/20 추가. 이미 만든 Supabase 에 다시 돌려도 됨
 alter table experience add column if not exists official_period smallint check (official_period between 1 and 99);
+-- 11/29 지은 "익명 경험 공개 방식": 운영기관(선택) + 학교명까지 보여도 되는지(기본 true = 학교명까지 공개)
+alter table experience
+  add column if not exists official_org_id uuid,
+  add column if not exists show_org boolean not null default true;
+do $$ begin
+  alter table experience add constraint experience_official_org_fk
+    foreign key (official_activity_id, official_org_id) references official_activity_org (activity_id, id);
+exception when duplicate_object then null; end $$;
 create index if not exists experience_user_created_idx on experience (user_id, created_at desc);   -- 보관소 최신순 cursor
 
 -- updated_at = 저장 후 수정의 버전. 앱은 .eq('updated_at', 받은 값 그대로) 로 수정하고 0행이면 VERSION_CONFLICT
--- 재현 서버가 embedding 만 채울 때는 올리지 않는다 (공개 직후 사용자가 고치려다 충돌 나지 않게)
+-- 재현 서버가 embedding 만 채울 때, 공개 API 가 공개 칸만 바꿀 때는 올리지 않는다 (공개 직후 사용자가 고치려다 충돌 나지 않게)
 create or replace function experience_touch_updated_at() returns trigger language plpgsql as $$
+declare server_cols text[] := array['embedding', 'updated_at', 'visibility', 'accept_questions', 'accept_coffeechat',
+                                    'published_snapshot', 'masked', 'published_at'];
 begin
-  if (to_jsonb(new) - 'embedding' - 'updated_at') is distinct from (to_jsonb(old) - 'embedding' - 'updated_at') then
+  if (to_jsonb(new) - server_cols) is distinct from (to_jsonb(old) - server_cols) then
     new.updated_at := now();
   end if;
   return new;
@@ -139,10 +164,12 @@ create policy experience_own on experience for all to authenticated
 revoke all on experience from anon;
 revoke insert, update on experience from authenticated;
 grant select, delete on experience to authenticated;
-grant insert (user_id, status, activity_name, official_activity_id, official_period, genre, type, role, period_start, period_end, place,
+grant insert (user_id, status, activity_name, official_activity_id, official_period, official_org_id, show_org,
+              genre, type, role, period_start, period_end, place,
               did_chips, did_notes, custom_chips, conditions, situation_chips, situation_notes, emotion_chips,
               one_liner, ai_tags, photos, pinned) on experience to authenticated;
-grant update (status, activity_name, official_activity_id, official_period, genre, type, role, period_start, period_end, place,
+grant update (status, activity_name, official_activity_id, official_period, official_org_id, show_org,
+              genre, type, role, period_start, period_end, place,
               did_chips, did_notes, custom_chips, conditions, situation_chips, situation_notes, emotion_chips,
               one_liner, ai_tags, photos, pinned) on experience to authenticated;
 
@@ -297,9 +324,66 @@ grant update (nickname, school, major_field, grade, bio, show_school, show_major
 -- 읽는 곳: 재현 탐색·카드 상세·관련 경험(server/app/cards/public.py), 소윤 프로필 카드. 전부 FastAPI. 앱은 못 읽음
 -- 차단 관계는 뷰가 모름 (서버가 service_role 로 읽음) → 읽는 쿼리에서 block 으로 거른다
 -- 칸을 늘릴 땐 맨 뒤에만 (create or replace view 는 칸 순서·이름을 못 바꿈)
+-- 흐리는 기준에 쓰는 숫자 (11/29 지은 "익명 경험 공개 방식" 3장). 카드를 볼 때마다 다시 센다 → 기록이 지워지면 다시 흐려짐
+--   org_count  같은 공식 활동·같은 운영기관 공개 기록 수 (연도 상관없음) → 적으면 학교명 숨김
+--   year_count 같은 운영기관·같은 해(period_start 앞 4자리) 공개 기록 수 → 적으면 기간 숨김
+--   role_count 같은 활동(공식 활동, 없으면 활동명)·같은 역할 공개 기록 수 → 적으면 직책 넓히기
+-- 기준 숫자는 서버 constants.BLUR_MIN_RECORDS. 숫자 자체는 앱에 안 내려간다
+-- 12/1 결정: 공개된 기록만 센다 (비공개까지 세면 실제로 보이는 사람보다 많게 잡혀 덜 가려짐)
+-- ponytail: 카드마다 공개 기록 전체를 훑음. 공개 카드 수천 장까지 괜찮음. 넘으면 (활동, 기관, 해, 역할) 집계 테이블로
+create or replace function public_blur_counts(snap jsonb) returns jsonb
+  language sql stable as $$
+  with s as (
+    select snap->'official_org'->>'id' as org, left(snap->>'period_start', 4) as yr,
+           coalesce(snap->'official_activity'->>'id', activity_search_text(coalesce(snap->>'activity_name', ''), '{}')) as act,
+           activity_search_text(coalesce(snap->>'role', ''), '{}') as role
+  ), pub as (
+    select p.published_snapshot as p from experience p
+    where p.visibility <> 'private' and p.published_snapshot is not null
+  )
+  select jsonb_build_object(
+    'org_count',  (select count(*) from pub where s.org is not null and pub.p->'official_org'->>'id' = s.org),
+    'year_count', (select count(*) from pub where s.org is not null and pub.p->'official_org'->>'id' = s.org
+                                           and left(pub.p->>'period_start', 4) = s.yr),
+    'role_count', (select count(*) from pub
+                   where coalesce(pub.p->'official_activity'->>'id',
+                                  activity_search_text(coalesce(pub.p->>'activity_name', ''), '{}')) = s.act
+                     and activity_search_text(coalesce(pub.p->>'role', ''), '{}') = s.role))
+  from s
+$$;
+revoke all on function public_blur_counts(jsonb) from public, anon, authenticated;
+
 create or replace view experience_public with (security_invoker = true) as
   select e.id as experience_id, e.user_id, e.published_snapshot, e.masked, e.published_at, e.accept_questions,
-         e.visibility                                    -- anonymous / profile. 프로필 화면은 profile 만
+         e.visibility,                                   -- anonymous / profile. 프로필 화면은 profile 만
+         public_blur_counts(e.published_snapshot) as blur_counts   -- 11/29. 서버만 읽음 (publish/label.py)
   from experience e
   where e.visibility <> 'private' and e.published_snapshot is not null;
 revoke all on experience_public from anon, authenticated;
+
+
+-- ---------- 사진 Storage (11/29) ----------
+-- photos/{user_id}/{experience_id}/파일 — 앱이 직접 올리고 본인만 읽음. 공개 카드에는 안 나감 (CLAUDE.md 13장)
+-- 로컬 Postgres 에는 storage 스키마가 없어서 Supabase 에서만 만든다
+do $$ begin
+  if to_regnamespace('storage') is null then
+    raise notice 'storage 스키마 없음 (로컬). 사진 버킷 건너뜀';
+    return;
+  end if;
+  insert into storage.buckets (id, name, public) values ('photos', 'photos', false) on conflict (id) do nothing;
+  drop policy if exists photos_own_read on storage.objects;
+  drop policy if exists photos_own_write on storage.objects;
+  drop policy if exists photos_own_update on storage.objects;
+  drop policy if exists photos_own_delete on storage.objects;
+  -- 첫 폴더 = 내 user_id. 올릴 때는 둘째 폴더가 내 경험 id 여야 함
+  create policy photos_own_read on storage.objects for select to authenticated
+    using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+  create policy photos_own_write on storage.objects for insert to authenticated
+    with check (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text
+                and exists (select 1 from public.experience e
+                            where e.id::text = (storage.foldername(name))[2] and e.user_id = auth.uid()));
+  create policy photos_own_update on storage.objects for update to authenticated
+    using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+  create policy photos_own_delete on storage.objects for delete to authenticated
+    using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+end $$;

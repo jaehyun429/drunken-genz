@@ -87,7 +87,7 @@ def test_public_view_shows_only_published_with_snapshot():
             "select * from experience_public where experience_id = any($1::uuid[])", [priv, no_snap, pub])}
         assert list(rows) == [pub]
         assert set(rows[pub].keys()) == {"experience_id", "user_id", "published_snapshot", "masked", "published_at",
-                                         "accept_questions", "visibility"}   # 원본 칸(장소·사진 등)은 없음
+                                         "accept_questions", "visibility", "blur_counts"}   # 원본 칸(장소·사진 등)은 없음
         assert rows[pub]["visibility"] == "profile"
         with pytest.raises(asyncpg.InsufficientPrivilegeError):          # 앱은 뷰도 못 읽음 (FastAPI 만)
             await as_app(conn, me, "select * from experience_public", fetch="fetch")
@@ -113,7 +113,7 @@ def test_snapshot_becomes_public_card_and_ignores_later_edits():
         card = to_public_card((await fetch_public_rows(conn, [eid], viewer))[eid], viewer)
         assert card["role"] == "행사 운영 담당" and card["one_liner"] == "줄이 길었다"     # 가린 값 + 공개 당시 글
         assert card["did_chips"] == ["부스 운영", "동선 짜기"] and card["genre"] == "행사 운영"
-        assert card["official_activity"] == {"name": "대학 축제 연합", "verified": True}
+        assert card["official_activity"] == {"name": "대학 축제 연합", "verified": True, "org": None, "period": None}
         assert card["is_mine"] is False and card["accept_questions"] is True
         stored = await conn.fetchrow("select published_snapshot, masked from experience_public where experience_id = $1", eid)
         assert "photos" not in stored["published_snapshot"] and "학생회관 302호" not in json.dumps(stored, default=str, ensure_ascii=False)
