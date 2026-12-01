@@ -7,6 +7,8 @@ import uuid
 
 import asyncpg
 
+from ..publish.label import blur
+
 # 스냅샷 안의 키 이름은 experience 컬럼과 같다고 가정 (embedding/text.py 와 같은 가정).
 # TODO(소윤): published_snapshot 모양이 확정되면 여기와 embedding/text.py 두 곳만 맞춘다.
 # TODO(소윤): 가림 값이 스냅샷에 이미 반영돼 있는지, masked 컬럼에 따로 있는지 확인. 지금은 스냅샷이 가림본이라고 본다.
@@ -28,7 +30,7 @@ async def fetch_public_rows(conn: asyncpg.Connection, ids: list[uuid.UUID], view
     if not ids:
         return {}
     rows = await conn.fetch(
-        "select p.experience_id, p.user_id, p.published_snapshot, p.published_at, p.accept_questions, "
+        "select p.experience_id, p.user_id, p.published_snapshot, p.published_at, p.accept_questions, p.blur_counts, "
         "  (select count(*) from qa where qa.experience_id = p.experience_id) as qa_count, "   # TODO(소윤): 접힌(no_answer)·숨긴 Q&A 를 세는지
         "  exists (select 1 from block b where (b.user_id = $2 and b.blocked_id = p.user_id) "
         "                                  or (b.user_id = p.user_id and b.blocked_id = $2)) as blocked "
@@ -46,7 +48,7 @@ def to_public_card(row, viewer: uuid.UUID) -> dict | None:
         official = None
     else:
         official = {"name": official["name"], "verified": bool(official.get("verified", False))}
-    return {
+    card = {
         "experience_id": str(row["experience_id"]),
         "activity_name": snap.get("activity_name"),
         "genre": snap.get("genre"),
@@ -59,3 +61,6 @@ def to_public_card(row, viewer: uuid.UUID) -> dict | None:
         "qa_count": int(row["qa_count"]),
         "is_mine": row["user_id"] == viewer,
     }
+    # 소윤 11/29: 직책·기간·학교명(운영기관) 흐리기 — 볼 때마다 공개 기록 수로 다시 고름 (publish/label.py)
+    counts = row["blur_counts"] if "blur_counts" in row.keys() else None
+    return blur(card, snap, json.loads(counts) if isinstance(counts, str) else counts)
