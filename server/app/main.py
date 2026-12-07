@@ -15,6 +15,7 @@ from .demo.router import router as demo_router
 from .config import settings
 from .notifications import scheduler as notify_scheduler
 from .activities import router as activities_router
+from .cards.router import router as cards_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -44,6 +45,7 @@ if settings().demo_password:
     # 확인용 페이지를 다른 주소(Vercel 등)에 올려도 이 서버를 부를 수 있게. 쿠키는 안 쓰고 Authorization 헤더만 쓴다
     from fastapi.middleware.cors import CORSMiddleware
     app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.include_router(cards_router, prefix="/v1")
 
 
 @app.get("/v1/health")
