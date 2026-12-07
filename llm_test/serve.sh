@@ -15,6 +15,8 @@
 #   HF_HOME=~/hf TP=2 UTIL=0.85 PORT=18000 bash serve.sh qwen27
 # 메모리를 적게 잡을 때 (GPU 를 같이 쓸 때): UTIL 을 낮추면 SEQS(동시에 받는 요청 수)도 같이 낮춘다
 #   UTIL=0.35 SEQS=16 PORT=18000 bash serve.sh qwen27
+# CUDA 컴파일러(nvcc)가 없는 서버 (12/7 연구실 서버, A6000 두 장): 시작하다 "Could not find nvcc" 로 죽는다. 앞에 VLLM_USE_FLASHINFER_SAMPLER=0 을 붙인다
+#   VLLM_USE_FLASHINFER_SAMPLER=0 HF_HOME=~/hf TP=2 UTIL=0.80 PORT=18000 bash serve.sh qwen27
 # 띄운 뒤 확인: curl localhost:8000/v1/models
 set -euo pipefail
 
