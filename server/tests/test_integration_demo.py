@@ -87,3 +87,40 @@ def test_demo_account_can_save_a_record_and_use_the_real_endpoints(monkeypatch):
         assert client.get("/v1/demo/state", headers=them).json()["experiences"] == [], "계정마다 따로"
         assert client.delete(f"/v1/demo/experiences/{eid}", headers=them).status_code == 404
         assert client.delete(f"/v1/demo/experiences/{eid}", headers=me).status_code == 200
+
+
+def test_demo_record_with_official_activity_can_be_published_and_seen_by_the_other_account(monkeypatch):
+    """소윤님 공개 흐름을 확인용 계정으로: 공식 활동을 고른 기록 저장 → 미리보기 → 확정 → 다른 계정의 탐색에 보임 → 내리기."""
+    uid, other, tag = uuid.uuid4(), uuid.uuid4(), uuid.uuid4().hex[:8]
+
+    async def seed(c):
+        await c.executemany("insert into auth.users (id) values ($1)", [(uid,), (other,)])
+        return await c.fetchval("insert into official_activity (name, status) values ($1, 'verified') returning id", f"확인용 사업 {tag}")
+    aid = db(seed)
+    client, _ = make(monkeypatch, "pw", f"지은:{uid},명금:{other}")
+    me, them = ({"Authorization": f"Bearer demo:pw:{quote(n)}"} for n in ("지은", "명금"))
+    with client:
+        r = client.post("/v1/demo/experiences", headers=me, json={
+            **EXP, "status": "done", "period_end": "2026-10", "official_activity_id": str(aid), "official_period": 3, "place": "충남대학교 대운동장"})
+        assert r.status_code == 201, r.text
+        eid = r.json()["id"]
+        r = client.post("/v1/demo/experiences", headers=me, json={**EXP, "official_activity_id": str(aid), "official_org_id": str(uuid.uuid4())})
+        assert r.status_code == 400, "그 활동의 기관이 아니면 DB 가 막는다"
+
+        [e] = client.get("/v1/demo/state", headers=me).json()["experiences"]
+        assert e["official_activity_name"] == f"확인용 사업 {tag}" and e["official_period"] == 3 and e["place"] == "충남대학교 대운동장"
+        assert e["visibility"] == "private" and e["published"] is False
+
+        p = client.post("/v1/publish/preview", headers=me, json={"experience_id": eid}).json()
+        assert {s["field"] for s in p["mask_suggestions"]} == {"official_period", "place"}
+        r = client.post("/v1/publish/confirm", headers=me, json={
+            "experience_id": eid, "mask_decisions": {"place": "keep"}, "preview_hash": p["preview_hash"]})
+        assert r.status_code == 200, r.text
+        [e] = client.get("/v1/demo/state", headers=me).json()["experiences"]
+        assert e["published"] is True and e["masked"] == ["official_period"] and e["published_at"]
+
+        ids = lambda h: [c["experience_id"] for c in client.get("/v1/cards", headers=h).json()["items"]]
+        assert eid in ids(them) and eid not in ids(me), "남의 탐색에만 나온다"
+        assert client.post("/v1/publish/unpublish", headers=me, json={"experience_id": eid}).status_code == 200
+        assert eid not in ids(them)
+        assert client.get("/v1/demo/state", headers=me).json()["experiences"][0]["published"] is False

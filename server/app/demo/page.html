@@ -60,6 +60,11 @@
   .empty { text-align: center; color: var(--sub); padding: 28px 12px; font-size: 14px; }
   .noti { display: flex; gap: 10px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--line); } .noti:first-child { border-top: 0; padding-top: 0; }
   .noti .body { flex: 1; } .noti .when { font-size: 12px; color: var(--sub); }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0; background: var(--bg); }
+  .card h4 { margin: 0 0 2px; font-size: 15px; } .card.click { cursor: pointer; } .card.click:hover { border-color: var(--sub); }
+  .sub { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+  .hits { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; } .hits button { text-align: left; white-space: normal; font-weight: 500; }
+  label.check { display: flex; align-items: center; gap: 6px; font-weight: 500; margin: 8px 0; } label.check input { width: auto; }
   .hide { display: none !important; }
   ul { margin: 6px 0; padding-left: 20px; } li { margin: 2px 0; }
   #loginBox { max-width: 420px; margin: 48px auto; }
@@ -74,7 +79,7 @@
   </div>
   <nav class="tabs hide" id="tabs">
     <button data-tab="write">기록 쓰기</button><button data-tab="records">내 기록·질문<span class="count" id="cntRecords"></span></button>
-    <button data-tab="analysis">분석</button><button data-tab="noti">알림함<span class="count" id="cntNoti"></span></button>
+    <button data-tab="explore">탐색</button><button data-tab="analysis">분석</button><button data-tab="noti">알림함<span class="count" id="cntNoti"></span></button>
   </nav>
 </header>
 
@@ -103,10 +108,23 @@
         <div class="field"><span>분야*</span><select id="f_genre"></select></div>
         <div class="field"><span>유형</span><select id="f_type"></select></div>
       </div>
+      <label>공식 활동 찾기 <small>선택. 2글자부터, 초성(ㅊㅇㅂ)·줄임말도 됩니다. 목록에 없으면 비워 두고 활동 이름만 쓰면 됩니다</small></label>
+      <input type="text" id="f_official_q" placeholder="예: 소마, 42서울, ㅊㅇ" autocomplete="off">
+      <div class="hits" id="f_official_hits"></div>
+      <div id="f_official_box" class="hide">
+        <div class="row"><span>고른 공식 활동: <b id="f_official_name"></b></span><button class="quiet small" id="f_official_clear">고르지 않기</button></div>
+        <div class="grid">
+          <div class="field"><small>기수 (선택, 1~99)</small><input type="number" id="f_period" min="1" max="99"></div>
+          <div class="field hide" id="f_org_field"><small>운영기관 (선택)</small><select id="f_org"></select></div>
+        </div>
+        <label class="check hide" id="f_show_org_row"><input type="checkbox" id="f_show_org" checked> 공개할 때 운영기관(학교명)을 보여 주기</label>
+        <p class="note">공식 활동을 고르면 남에게는 공식 이름만 보이고, 아래 활동 이름은 나만 봅니다.</p>
+      </div>
       <label>활동 이름* <small>2~40자</small></label><input type="text" id="f_name" maxlength="40">
       <label>역할* <small>2~20자</small></label><input type="text" id="f_role" maxlength="20">
       <label>기간*</label>
       <div class="grid"><input type="month" id="f_start" aria-label="시작"><input type="month" id="f_end" aria-label="끝"></div>
+      <label>장소 <small>선택, 30자. 학교 이름을 넣으면 공개 미리보기에서 "○○ 소재 대학"으로 바꾸자고 제안합니다</small></label><input type="text" id="f_place" maxlength="30">
       <label>주로 한 일* <small>1~3개, 쉼표로 구분. 예: 기획, 현장 진행, 홍보</small></label><input type="text" id="f_did">
       <label>한 일 보강 <small>선택. 위에 적은 일마다 한 줄씩 생깁니다. 80자</small></label><div id="f_notes"></div>
       <label>조건 <small>선택</small></label>
@@ -125,7 +143,28 @@
     <h2>내 기록과 질문</h2>
     <p class="note"><b>더 적어보기</b>는 기록에 빠진 내용을 묻는 질문이고 답을 적을 수 있습니다. <b>해볼 것</b>은 내가 고를 수 있는 것을, <b>상상해보기</b>는 내가 고를 수 없는 것을 바꿔 본 질문입니다.
     다시 만들기는 기록당 24시간에 1번, 더 적어보기에 답할 때마다 1번 더 됩니다.</p>
+    <p class="note">기록은 <b>나만 보기</b>로 저장됩니다. 기록마다 아래 "공개 미리보기"를 누르면 남에게 보일 모습과 가림 제안을 먼저 보고, 확정해야 공개됩니다.
+    공개한 카드는 다른 계정의 "탐색" 탭에 나옵니다 (내 카드는 내 탐색 목록에 안 나옵니다).</p>
     <div id="experiences"></div>
+  </section>
+
+  <section data-tab="explore">
+    <h2>탐색</h2>
+    <p class="note">다른 사람이 공개한 카드입니다. 최신 공개 순으로 20장씩 나옵니다. 같은 활동·역할의 공개 기록이 5개가 안 되면 직책이 넓게 바뀌어 보입니다.
+    카드를 누르면 상세가 열리고 반응을 남길 수 있습니다. 반응은 작성자에게 보이지 않습니다.</p>
+    <div class="row">
+      <select id="x_genre" style="flex:1 1 140px;width:auto"></select>
+      <select id="x_role" style="flex:1 1 140px;width:auto"><option value="">역할 전체</option><option value="same">내 최근 기록과 같은 역할</option><option value="different">다른 역할</option></select>
+      <button id="x_load" class="primary">불러오기</button>
+    </div>
+    <div id="x_detail"></div>
+    <div id="x_cards"></div>
+    <div class="box">
+      <h3>연락처 경고 확인</h3>
+      <p class="note">질문·답변을 보내기 전에 전화번호·이메일·SNS 아이디가 있는지 보는 검사입니다. 막지는 않고 경고만 합니다.</p>
+      <div class="row" style="flex-wrap:nowrap"><input type="text" id="pii_text" placeholder="예: 궁금하면 인스타 abc_123 으로 연락 주세요" style="flex:1;min-width:0"><button id="pii_btn">검사</button></div>
+      <div class="note" id="pii_out"></div>
+    </div>
   </section>
 
   <section data-tab="analysis">
@@ -156,9 +195,15 @@ const NTYPE = { new_question: n => `내 카드에 질문이 왔어요 (질문 ${
                 reminder: () => '이번 주 기록을 남겨볼까요?' };
 const FEEDBACK = [['yes', '맞아요'], ['edit', '수정할게요'], ['no', '아니에요'], ['later', '아직 모르겠어요']];
 const ERRORS = { UNAUTHENTICATED: '비밀번호나 계정이 맞지 않아요.', NOT_FOUND: '찾을 수 없어요.', VALIDATION_FAILED: '입력이 조건에 맞지 않아요.',
-                 LIMIT_EXCEEDED: '횟수 제한에 걸렸어요.', AI_UNAVAILABLE: 'AI 가 지금 답하지 못했어요. 잠시 뒤 다시 눌러 주세요.' };
+                 LIMIT_EXCEEDED: '횟수 제한에 걸렸어요.', AI_UNAVAILABLE: 'AI 가 지금 답하지 못했어요. 잠시 뒤 다시 눌러 주세요.',
+                 PUBLISH_PREVIEW_STALE: '미리보기를 본 뒤에 내용이 바뀌었어요. 새 미리보기를 다시 확인해 주세요.',
+                 PROFILE_VERIFICATION_REQUIRED: '프로필 공개는 학교 인증이 있어야 해요. (베타에서는 쓸 수 없어요)' };
+const REACTIONS = ['나도 그랬어', '나는 반대였어', '다른 상황이었어'];
+const MASK_FIELD = { official_period: '기수', activity_name: '활동 이름', role: '역할', place: '장소', one_liner: '한 줄', did_notes: '한 일 보강', situation_notes: '상황 보강' };
+const PII = { phone: '전화번호', email: '이메일', sns: 'SNS 아이디' };
 
 let token = null, account = null, password = null, state = null, analysis = null, showAll = false, timer = null;
+let official = null, searchTimer = null, previews = {}, cards = null, cardDetail = null;
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const btn = (text, fn, on, kind) => { const b = el('button', text, [on ? 'on' : '', kind || ''].join(' ').trim()); b.onclick = async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } }; return b; };
@@ -178,7 +223,7 @@ async function api(method, path, body) {
     const e = data.error || {};
     showError((ERRORS[e.code] || '문제가 생겼어요.') + '\n(서버 응답: ' + (e.code || res.status) + (e.message ? ' · ' + e.message : '') +
               (e.details && Object.keys(e.details).length ? ' · ' + JSON.stringify(e.details) : '') + ')');
-    throw new Error(e.code || String(res.status));
+    throw Object.assign(new Error(e.code || String(res.status)), { code: e.code, details: e.details });
   }
   return data;
 }
@@ -205,7 +250,7 @@ async function login(pw, as) {
 async function enter(name) {
   // 헤더에는 한글을 못 실어서 URL 인코딩한다
   account = name; token = 'demo:' + encodeURIComponent(password) + ':' + encodeURIComponent(name);
-  analysis = null; showAll = false;
+  analysis = null; showAll = false; previews = {}; cards = null; cardDetail = null; $('x_cards').replaceChildren(); $('x_detail').replaceChildren();
   $('who').textContent = name;
   $('loginBox').classList.add('hide'); ['app', 'tabs', 'whoBox'].forEach(id => $(id).classList.remove('hide')); $('analysis').replaceChildren(); $('anaMsg').textContent = '';
   await refresh();
@@ -223,6 +268,34 @@ $('refreshBtn').onclick = () => refresh();
 GENRES.forEach(g => $('f_genre').append(new Option(g, g)));
 TYPES.forEach(t => $('f_type').append(new Option(t || '(안 고름)', t)));
 for (const [id, [, opts]] of Object.entries(CONDS)) opts.forEach(o => $(id).append(new Option(o || '(안 고름)', o)));
+// 공식 활동 검색 (소윤님 GET /v1/activities/search). 2글자부터, 0.3초 기다렸다가
+function pickOfficial(a) {
+  official = a; $('f_official_hits').replaceChildren(); $('f_official_q').value = '';
+  $('f_official_box').classList.toggle('hide', !a); $('f_period').value = ''; $('f_show_org').checked = true;
+  ['f_org_field', 'f_show_org_row'].forEach(id => $(id).classList.add('hide')); $('f_org').replaceChildren();
+  if (!a) return;
+  $('f_official_name').textContent = a.name + (a.organizer ? ` (${a.organizer})` : '');
+  if (a.genre) $('f_genre').value = a.genre; if (a.type) $('f_type').value = a.type;      // 분야·유형은 검색 결과로 채운다
+  if (!$('f_name').value) $('f_name').value = a.name.slice(0, 40);
+  if (a.has_orgs) api('GET', `/v1/activities/${a.id}/orgs`).then(({ items }) => {
+    if (!items.length || official !== a) return;
+    $('f_org').append(new Option('(안 고름)', '')); items.forEach(o => $('f_org').append(new Option(o.name, o.id)));
+    ['f_org_field', 'f_show_org_row'].forEach(id => $(id).classList.remove('hide'));
+  }).catch(() => {});
+}
+$('f_official_clear').onclick = () => pickOfficial(null);
+$('f_official_q').oninput = () => {
+  clearTimeout(searchTimer);
+  const q = $('f_official_q').value.trim(), box = $('f_official_hits');
+  if (q.replace(/\s/g, '').length < 2) { box.replaceChildren(); return; }
+  searchTimer = setTimeout(async () => {
+    const { items } = await api('GET', '/v1/activities/search?q=' + encodeURIComponent(q));
+    if ($('f_official_q').value.trim() !== q) return;
+    box.replaceChildren();
+    if (!items.length) box.append(el('span', '목록에 없어요. 활동 이름만 쓰고 넘어가면 됩니다.', 'note'));
+    items.forEach(a => box.append(btn(a.name + (a.organizer ? ` · ${a.organizer}` : '') + (a.record_count ? ` · 기록 ${a.record_count}개` : ''), async () => pickOfficial(a), false, 'small')));
+  }, 300);
+};
 $('f_did').oninput = () => {
   const box = $('f_notes'), old = {}; box.querySelectorAll('input').forEach(i => old[i.dataset.chip] = i.value); box.replaceChildren();
   split($('f_did').value).slice(0, 3).forEach(chip => {
@@ -238,7 +311,7 @@ $('fillBtn').onclick = () => {
   $('f_notes').querySelectorAll('input').forEach(i => i.value = notes[i.dataset.chip] || '');
   $('c_scale').value = '6~15명'; $('c_mode').value = '오프라인'; $('c_role').value = '리더'; $('c_auto').value = '높음';
   $('f_sit').value = '시간이 부족했다, 의견이 갈렸다'; $('f_emo').value = '뿌듯함, 지침';
-  $('f_line').value = '당일엔 줄이 길었는데 홍보는 안 먹혔다. 뭐가 통한 건지 모르겠다.';
+  $('f_line').value = '당일엔 줄이 길었는데 홍보는 안 먹혔다. 뭐가 통한 건지 모르겠다.'; $('f_place').value = '충남대학교 대운동장';
 };
 $('saveBtn').onclick = async () => {
   const notes = {}; $('f_notes').querySelectorAll('input').forEach(i => { if (i.value.trim()) notes[i.dataset.chip] = i.value; });
@@ -246,9 +319,11 @@ $('saveBtn').onclick = async () => {
   await api('POST', '/v1/demo/experiences', {
     status: $('f_status').value, activity_name: $('f_name').value, genre: $('f_genre').value, type: $('f_type').value || null, role: $('f_role').value,
     period_start: $('f_start').value, period_end: $('f_end').value || null, did_chips: split($('f_did').value), did_notes: notes, conditions,
-    situation_chips: split($('f_sit').value), emotion_chips: split($('f_emo').value), one_liner: $('f_line').value });
+    situation_chips: split($('f_sit').value), emotion_chips: split($('f_emo').value), one_liner: $('f_line').value, place: $('f_place').value,
+    official_activity_id: official ? official.id : null, official_period: official && $('f_period').value ? Number($('f_period').value) : null,
+    official_org_id: official && $('f_org').value ? $('f_org').value : null, show_org: $('f_show_org').checked });
   $('saveMsg').textContent = '';
-  ['f_name', 'f_role', 'f_did', 'f_sit', 'f_emo', 'f_line'].forEach(id => $(id).value = ''); $('f_notes').replaceChildren();
+  ['f_name', 'f_role', 'f_did', 'f_sit', 'f_emo', 'f_line', 'f_place'].forEach(id => $(id).value = ''); $('f_notes').replaceChildren(); pickOfficial(null);
   await refresh();
   showTab('records');
 };
@@ -269,8 +344,12 @@ function renderExperiences() {
   for (const e of state.experiences) {
     const box = el('div', null, 'box');
     const title = el('h3', e.activity_name); title.append(el('span', e.status === 'in_progress' ? '진행 중' : '끝', 'pill')); box.append(title);
+    title.append(el('span', e.published ? '익명 공개 중' : '나만 보기', 'pill'));
     box.append(el('div', `${e.genre} · ${e.role} · ${e.period_start}${e.period_end && e.period_end !== e.period_start ? ' ~ ' + e.period_end : ''}`, 'note'));
-    const lines = [['한 일', e.did_chips.map(c => c + (e.did_notes[c] ? ` (${e.did_notes[c]})` : '')).join(', ')]];
+    const lines = [];
+    if (e.official_activity_name) lines.push(['공식 활동', e.official_activity_name + (e.official_period ? ` ${e.official_period}기` : '')]);
+    if (e.place) lines.push(['장소', e.place]);
+    lines.push(['한 일', e.did_chips.map(c => c + (e.did_notes[c] ? ` (${e.did_notes[c]})` : '')).join(', ')]);
     const cond = Object.entries(e.conditions).map(([k, v]) => `${k} ${v}`).join(', '); if (cond) lines.push(['조건', cond]);
     if (e.situation_chips.length) lines.push(['상황', e.situation_chips.join(', ')]);
     if (e.emotion_chips.length) lines.push(['감정', e.emotion_chips.join(', ')]);
@@ -318,6 +397,8 @@ function renderExperiences() {
     actions.append(btn('기록 삭제', async () => { await api('DELETE', `/v1/demo/experiences/${e.id}`); await refresh(); }, false, 'danger small'));
     box.append(actions);
 
+    box.append(publishBox(e));
+
     if (e.status === 'in_progress') {
       const line = el('div', null, 'row'), sit = el('input'), emo = el('input'), one = el('input');
       [sit, emo, one].forEach(i => { i.type = 'text'; i.style.flex = '1 1 140px'; });
@@ -334,6 +415,115 @@ function renderExperiences() {
     const ul = el('ul'); state.saved_without_experience.forEach(q => ul.append(el('li', `${q.text} (삭제된 기록: ${q.source_activity_name || '-'})`))); box.append(ul); root.append(box);
   }
 }
+
+// ---------- 공개 (소윤님 /v1/publish/*) ----------
+// PublicCard 한 장. 미리보기, 탐색 목록, 카드 상세가 같은 모양을 쓴다
+function cardView(c, onClick) {
+  const box = el('div', null, 'card' + (onClick ? ' click' : ''));
+  const off = c.official_activity;
+  const h = el('h4', c.activity_name); if (off) h.append(el('span', '공식 활동', 'pill')); if (c.is_mine) h.append(el('span', '내 카드예요', 'pill')); box.append(h);
+  const period = c.period_hidden ? '기간 숨김' : [c.period_start, c.period_end && c.period_end !== c.period_start ? c.period_end : null].filter(Boolean).join(' ~ ');
+  box.append(el('div', [c.genre, c.role, period, off && off.period ? off.period + '기' : null, off && off.org ? off.org : null].filter(Boolean).join(' · '), 'note'));
+  if (c.did_chips.length) box.append(el('div', '한 일: ' + c.did_chips.join(', ')));
+  if (c.one_liner) box.append(el('div', '“' + c.one_liner + '”'));
+  const foot = [];
+  if (c.blurred) foot.push('ⓘ 익명 보호를 위해 일부 정보는 넓게 표시돼요');
+  if (c.published_at) foot.push(`질문 ${c.qa_count}개 · 질문 받기 ${c.accept_questions ? '켬' : '끔'}`);
+  if (foot.length) box.append(el('div', foot.join(' · '), 'note'));
+  if (onClick) box.onclick = onClick;
+  return box;
+}
+
+function publishBox(e) {
+  const wrap = el('div', null, 'sub'), p = previews[e.id];
+  const head = el('div', null, 'row'); head.style.margin = '0';
+  const label = el('span', e.published ? `익명으로 공개 중 (${new Date(e.published_at).toLocaleString('ko-KR')})` : '나만 보기', 'note'); label.style.flex = '1';
+  head.append(label);
+  const loadPreview = async () => { previews[e.id] = Object.assign(await api('POST', '/v1/publish/preview', { experience_id: e.id, visibility: 'anonymous' }), { decisions: {}, accept: e.accept_questions }); renderExperiences(); };
+  head.append(btn(e.published ? '다시 공개 미리보기' : '공개 미리보기', loadPreview, false, 'small'));
+  if (e.published) {
+    head.append(btn('질문 받기 ' + (e.accept_questions ? '끄기' : '켜기'), async () => { await api('POST', '/v1/publish/settings', { experience_id: e.id, accept_questions: !e.accept_questions }); await refresh(); }, false, 'small'));
+    head.append(btn('공개 내리기', async () => { await api('POST', '/v1/publish/unpublish', { experience_id: e.id }); delete previews[e.id]; await refresh(); }, false, 'small'));
+  }
+  wrap.append(head);
+  if (e.published && e.masked.length) wrap.append(el('div', '가리고 공개한 칸: ' + e.masked.map(f => MASK_FIELD[f] || f).join(', '), 'note'));
+  if (!p) return wrap;
+
+  wrap.append(el('div', '남에게 이렇게 보여요 (가림 제안을 모두 받아들였을 때의 모습)', 'note'), cardView(p.preview));
+  if (p.mask_suggestions.length) {
+    wrap.append(el('div', '가림 제안', 'note'));
+    for (const m of p.mask_suggestions) {
+      const row = el('div', null, 'row'), keep = p.decisions[m.field] === 'keep';
+      const txt = el('span', `${MASK_FIELD[m.field] || m.field} (${m.reason}): “${m.original}” → ${m.suggested == null ? '안 보이게' : '“' + m.suggested + '”'}`); txt.style.flex = '1 1 240px';
+      row.append(txt, btn('가리기', async () => { p.decisions[m.field] = 'accept'; renderExperiences(); }, !keep, 'small'),
+                 btn('그대로 두기', async () => { p.decisions[m.field] = 'keep'; renderExperiences(); }, keep, 'small'));
+      wrap.append(row);
+    }
+  } else wrap.append(el('div', '가림 제안이 없어요. (기수와 글 속 학교 이름만 제안합니다)', 'note'));
+  for (const w of p.pii_warnings) wrap.append(el('div', `⚠ ${MASK_FIELD[w.field] || w.field}${w.chip ? ' (' + w.chip + ')' : ''}에 ${PII[w.pattern] || w.pattern}로 보이는 글이 있어요. 막지는 않아요.`, 'note'));
+  const row = el('div', null, 'row'), chk = el('label', null, 'check'), box = el('input'); box.type = 'checkbox'; box.checked = p.accept; box.onchange = () => p.accept = box.checked;
+  chk.append(box, document.createTextNode('질문 받기')); chk.style.flex = '1';
+  row.append(chk, btn('닫기', async () => { delete previews[e.id]; renderExperiences(); }, false, 'quiet small'), btn('이대로 공개 확정', async () => {
+    try {
+      await api('POST', '/v1/publish/confirm', { experience_id: e.id, visibility: 'anonymous', mask_decisions: p.decisions, accept_questions: p.accept, preview_hash: p.preview_hash });
+      delete previews[e.id]; await refresh();
+    } catch (err) {      // 미리보기 뒤에 바뀌었으면 서버가 새 미리보기를 같이 준다
+      if (err.code === 'PUBLISH_PREVIEW_STALE' && err.details && err.details.preview) { previews[e.id] = Object.assign(err.details, { decisions: p.decisions, accept: p.accept }); renderExperiences(); }
+    }
+  }, false, 'primary small'));
+  wrap.append(row);
+  return wrap;
+}
+
+// ---------- 탐색 (GET /v1/cards, /v1/cards/{id}, POST /v1/reactions) ----------
+$('x_genre').append(new Option('분야 전체', '')); GENRES.forEach(g => $('x_genre').append(new Option(g, g)));
+async function loadCards(more) {
+  const q = new URLSearchParams(); if ($('x_genre').value) q.set('genre', $('x_genre').value); if ($('x_role').value) q.set('role_filter', $('x_role').value);
+  if (more && cards && cards.next_cursor) q.set('cursor', cards.next_cursor);
+  const page = await api('GET', '/v1/cards?' + q);
+  cards = { items: (more && cards ? cards.items : []).concat(page.items), next_cursor: page.next_cursor };
+  renderCards();
+}
+$('x_load').onclick = () => { cardDetail = null; renderDetail(); return loadCards(false); };
+async function openCard(id) { cardDetail = await api('GET', '/v1/cards/' + id); renderDetail(); window.scrollTo(0, 0); }
+function renderCards() {
+  const root = $('x_cards'); root.replaceChildren();
+  if (!cards) return;
+  if (!cards.items.length) root.append(el('div', '조건에 맞는 공개 카드가 없어요. 다른 계정으로 기록을 쓰고 공개해 보세요.', 'box empty'));
+  cards.items.forEach(c => root.append(cardView(c, () => openCard(c.experience_id).catch(() => {}))));
+  if (cards.next_cursor) root.append(btn('더 보기', () => loadCards(true)));
+}
+function renderDetail() {
+  const root = $('x_detail'); root.replaceChildren();
+  if (!cardDetail) return;
+  const { card: c, detail: d, qa } = cardDetail, box = el('div', null, 'box');
+  const top = el('div', null, 'row'); top.style.marginTop = '0'; const t = el('h3', '카드 상세'); t.style.flex = '1'; t.style.margin = '0';
+  top.append(t, btn('닫기', async () => { cardDetail = null; renderDetail(); }, false, 'quiet small')); box.append(top, cardView(c));
+  const lines = [];
+  if (d.status) lines.push(['상태', d.status === 'in_progress' ? '진행 중' : '끝']);
+  if (d.type) lines.push(['유형', d.type]);
+  if (d.place) lines.push(['장소', d.place]);
+  const notes = Object.entries(d.did_notes || {}).map(([k, v]) => `${k}: ${v}`).join(' / '); if (notes) lines.push(['한 일 보강', notes]);
+  const cond = Object.entries(d.conditions || {}).map(([k, v]) => `${k} ${v}`).join(', '); if (cond) lines.push(['조건', cond]);
+  if (d.situation_chips.length) lines.push(['상황', d.situation_chips.join(', ')]);
+  if (d.emotion_chips.length) lines.push(['감정', d.emotion_chips.join(', ')]);
+  const meta = el('dl', null, 'meta'); lines.forEach(([k, v]) => meta.append(el('dt', k), el('dd', v))); box.append(meta);
+  box.append(el('div', qa.length ? `질문·답변 ${qa.length}개` : '질문·답변은 아직 없어요. (질문 남기기는 아직 만들지 않은 기능이에요)', 'note'));
+  qa.forEach(x => box.append(el('div', `Q. ${x.question}${x.is_mine ? ' (내 질문)' : ''} — ${x.answer ? 'A. ' + x.answer : '답변 기다리는 중'}`)));
+  const sub = el('div', null, 'sub');
+  if (c.is_mine) sub.append(el('div', '내 카드에는 반응을 남길 수 없어요.', 'note'));
+  else {
+    sub.append(el('div', '이 경험, 나는 어땠나요? (작성자에게 보이지 않고 추천에만 씁니다)', 'note'));
+    const row = el('div', null, 'row'), note = el('input'); note.type = 'text'; note.maxLength = 80; note.placeholder = '어떤 점이 달랐나요? (선택, 80자)'; note.value = cardDetail.my_reaction_note || '';
+    REACTIONS.forEach(chip => row.append(btn(chip, async () => { await api('POST', '/v1/reactions', { experience_id: c.experience_id, chip, note: note.value }); await openCard(c.experience_id); }, cardDetail.my_reaction === chip, 'small')));
+    sub.append(row, note);
+  }
+  box.append(sub); root.append(box);
+}
+$('pii_btn').onclick = async () => {
+  const { found } = await api('POST', '/v1/pii-check', { text: $('pii_text').value }), text = $('pii_text').value;
+  $('pii_out').textContent = found.length ? '경고: ' + found.map(f => `${PII[f.type] || f.type} “${text.slice(f.span[0], f.span[1])}”`).join(', ') : '연락처로 보이는 글이 없어요.';
+};
 
 // ---------- 분석 ----------
 async function loadAnalysis(force) {

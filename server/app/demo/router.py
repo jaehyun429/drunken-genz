@@ -62,6 +62,12 @@ class ExperienceIn(BaseModel):
     situation_chips: list[str] = Field(default_factory=list)
     emotion_chips: list[str] = Field(default_factory=list)
     one_liner: str | None = None
+    # 소윤님 기록 칸 (공식 활동 검색에서 고른 것). 다른 활동의 기관을 넣으면 DB 가 막는다
+    official_activity_id: uuid.UUID | None = None
+    official_period: int | None = None
+    official_org_id: uuid.UUID | None = None
+    show_org: bool = True
+    place: str | None = None
 
 
 def _clean(xs: list[str]) -> list[str]:
@@ -77,14 +83,17 @@ async def save_experience(body: ExperienceIn, bg: BackgroundTasks, user_id: uuid
         try:
             eid = await conn.fetchval(
                 "insert into experience (user_id, status, activity_name, genre, type, role, period_start, period_end, "
-                " did_chips, did_notes, conditions, situation_chips, emotion_chips, one_liner) "
-                "values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13, $14) returning id",
+                " did_chips, did_notes, conditions, situation_chips, emotion_chips, one_liner, "
+                " official_activity_id, official_period, official_org_id, show_org, place) "
+                "values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13, $14, $15, $16, $17, $18, $19) returning id",
                 user_id, body.status, body.activity_name.strip(), body.genre, body.type or None, body.role.strip(),
                 body.period_start, body.period_end or None, did,
                 {k: v.strip() for k, v in body.did_notes.items() if k in did and v.strip()},
                 {k: v for k, v in body.conditions.items() if v}, _clean(body.situation_chips), _clean(body.emotion_chips),
-                (body.one_liner or "").strip() or None)
-        except (asyncpg.CheckViolationError, asyncpg.NotNullViolationError) as err:
+                (body.one_liner or "").strip() or None,
+                body.official_activity_id, body.official_period if body.official_activity_id else None,
+                body.official_org_id if body.official_activity_id else None, body.show_org, (body.place or "").strip() or None)
+        except (asyncpg.CheckViolationError, asyncpg.NotNullViolationError, asyncpg.ForeignKeyViolationError) as err:
             raise AppError("VALIDATION_FAILED", "기록이 DB 제한에 걸림", {"constraint": err.constraint_name or err.column_name})
         if not await conn.fetchval("select 1 from question_batch where experience_id = $1 limit 1", eid):
             batch = await questions.start_batch(conn, eid, user_id, trigger="save")
@@ -170,13 +179,20 @@ async def state(user_id: uuid.UUID = Depends(current_user_id)):
             "order by experience_id, generation desc", user_id)
         qs = await conn.fetch("select * from question where user_id = $1 order by created_at, id", user_id)
         notis = await conn.fetch("select * from notification where user_id = $1 order by created_at desc limit 30", user_id)
+        official = {r["id"]: r["name"] for r in await conn.fetch(
+            "select id, name from official_activity where id = any($1::uuid[])",
+            [e["official_activity_id"] for e in exps if e["official_activity_id"]])}
     batch_of = {b["experience_id"]: b for b in batches}
     out = []
     for e in exps:
         b = batch_of.get(e["id"])
         out.append({
             "id": str(e["id"]), "status": e["status"], "activity_name": e["activity_name"], "genre": e["genre"], "type": e["type"],
-            "role": e["role"], "period_start": e["period_start"], "period_end": e["period_end"],
+            "role": e["role"], "period_start": e["period_start"], "period_end": e["period_end"], "place": e["place"],
+            "official_activity_name": official.get(e["official_activity_id"]), "official_period": e["official_period"],
+            # 공개 상태 (소윤님 /publish/*). 공개 중인지는 visibility 와 스냅샷 둘 다 본다 (뷰와 같은 기준)
+            "visibility": e["visibility"], "published_at": _iso(e["published_at"]), "accept_questions": e["accept_questions"],
+            "published": e["visibility"] != "private" and e["published_snapshot"] is not None, "masked": list(e["masked"] or []),
             "did_chips": list(e["did_chips"]), "did_notes": e["did_notes"], "conditions": e["conditions"],
             "situation_chips": list(e["situation_chips"]), "emotion_chips": list(e["emotion_chips"]), "one_liner": e["one_liner"],
             "logs": [{"log_date": str(lg["log_date"]), "situation_chips": list(lg["situation_chips"]),
