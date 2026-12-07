@@ -23,7 +23,8 @@ def test_masking_replaces_value_and_is_independent_of_source():
     exp["did_chips"].append("나중에 추가")
     assert snap["place"] == "교내 행사장" and masked == ["place"]
     assert snap["did_chips"] == ["부스 운영"]
-    assert snap["official_activity"] == {"name": "축제 연합", "verified": False}
+    assert snap["official_activity"] == {"id": None, "name": "축제 연합", "verified": False}
+    assert snap["activity_name"] == "축제 연합"            # 공식 활동을 고르면 공식 이름으로 (자유 입력은 본인만)
 
 
 def test_period_is_kept_unless_hidden():

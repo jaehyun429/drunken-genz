@@ -7,6 +7,8 @@ import uuid
 
 import asyncpg
 
+from ..publish.label import blur
+
 # 스냅샷 안의 키 이름은 experience 컬럼과 같고, 글자는 이미 가려진 값이다 (소윤 publish/snapshot.py, 11/20 확정).
 # masked 는 가린 칸의 이름 목록뿐이라 카드에는 쓰지 않는다.
 
@@ -48,7 +50,7 @@ async def fetch_public_rows(conn: asyncpg.Connection, ids: list[uuid.UUID], view
         return {}
     qa_count = qa_count_sql() if await has_qa_table(conn) else "0"
     rows = await conn.fetch(
-        "select p.experience_id, p.user_id, p.published_snapshot, p.published_at, p.accept_questions, "
+        "select p.experience_id, p.user_id, p.published_snapshot, p.published_at, p.accept_questions, p.blur_counts, "
         f"  {qa_count} as qa_count, {BLOCKED_SQL} as blocked "
         "from experience_public p where p.experience_id = any($1::uuid[])", ids, viewer)
     return {r["experience_id"]: r for r in rows}
@@ -64,7 +66,7 @@ def to_public_card(row, viewer: uuid.UUID) -> dict | None:
         official = None
     else:
         official = {"name": official["name"], "verified": bool(official.get("verified", False))}
-    return {
+    card = {
         "experience_id": str(row["experience_id"]),
         "activity_name": snap.get("activity_name"),
         "genre": snap.get("genre"),
@@ -72,9 +74,11 @@ def to_public_card(row, viewer: uuid.UUID) -> dict | None:
         "did_chips": list(snap.get("did_chips") or []),
         "one_liner": snap.get("one_liner"),
         "official_activity": official,
-        "official_period": snap.get("official_period") if official else None,   # 기수 1~99. 가렸으면 null (소윤 11/20)
         "published_at": row["published_at"].isoformat() if row["published_at"] else None,
         "accept_questions": bool(row["accept_questions"]),
         "qa_count": int(row["qa_count"]),
         "is_mine": row["user_id"] == viewer,
     }
+    # 소윤 11/29: 직책·기간·학교명(운영기관) 흐리기 — 볼 때마다 공개 기록 수로 다시 고름 (publish/label.py)
+    counts = row["blur_counts"] if "blur_counts" in row.keys() else None
+    return blur(card, snap, json.loads(counts) if isinstance(counts, str) else counts)

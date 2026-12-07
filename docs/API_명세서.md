@@ -59,16 +59,23 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
   "role": "...",
   "did_chips": ["..."],
   "one_liner": "...",
-  "official_activity": { "name": "...", "verified": false } | null,
-  "official_period": 3 | null,
+  "official_activity": { "name": "...", "verified": false, "org": "수원대학교" | null, "period": 13 | null } | null,
   "published_at": "...",
   "accept_questions": true,
   "qa_count": 2,
-  "is_mine": false
+  "is_mine": false,
+  "period_start": "2026-03" | null, "period_end": "2026-06" | null, "period_hidden": false,
+  "blurred": false
 }
 ```
 `activity_name`·`role`·`place` 등은 **가림 적용된 값**. 원본은 절대 안 나감.
-`official_period` 는 기수(1~99). 공식 활동이 없거나 작성자가 가렸으면 null `[v0.3.6]`
+- 공식 활동을 고른 기록은 `activity_name` = 공식 이름. 자유 입력 활동명은 본인만 봄 (11/29 지은 "익명 경험 공개 방식")
+- **흐리기 (11/29)** — 카드를 내려줄 때마다 공개 기록 수를 다시 셈. 기록이 지워지면 다시 흐려짐. 기준 숫자는 앱에 안 내려감
+  - `role`: 같은 활동·같은 역할 공개 기록이 5개 미만이면 넓힌 말 ("행사기획팀 팀장" → "행사 운영 담당")
+  - `period_*`: 운영기관이 있는 기록이고 같은 기관·같은 해가 5개 미만이면 `null`, `period_hidden: true`
+  - `official_activity.org`: 같은 활동·같은 기관 공개 기록이 5개 미만이거나 작성자가 학교명 숨김을 골랐으면 `null`
+  - `official_activity.period`: 기수. 미리보기에서 가리면 `null`
+  - `blurred`: 위 중 하나라도 흐렸으면 true → 앱이 "ⓘ 익명 보호를 위해 일부 정보는 넓게 표시돼요" 툴팁
 
 ---
 
@@ -86,6 +93,8 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
 | activity_name | text | 2~40자 |
 | official_activity_id | uuid | nullable |
 | official_period | smallint | nullable, 1~99. 기수 (공식 활동을 고른 뒤 선택). 공개 카드에도 들어감 — 미리보기에서 가리기 제안 (11/20) |
+| official_org_id | uuid | nullable. 운영기관 (11/29). 고른 공식 활동의 기관 목록(`GET /activities/{id}/orgs`)에서만 — 다른 활동의 기관이면 DB가 막음 |
+| show_org | bool | 기본 true. 남에게 학교명(운영기관)까지 보여도 되는지. false 면 스냅샷에 기관이 안 들어감 (11/29) |
 | genre | text | **분야** 9개 중 1 (화면 말은 "분야", 컬럼 이름은 그대로): `행사 운영` `개발·IT` `디자인·콘텐츠` `음악·공연` `연구·실험` `교육·멘토링` `경영·마케팅` `서비스·응대` `기타` |
 | type | text | **유형**, nullable: `동아리·학회` `팀플·공모전` `대외활동` `학생회·행사` `아르바이트` `봉사·멘토링` `수업·캡스톤` |
 | role | text | 2~20자 |
@@ -110,7 +119,7 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
 | **masked** | jsonb | 가림 처리된 필드. 앱이 못 바꿈 |
 | **published_at** | timestamptz | 공개 시각. "다시 공개할까요?" 판단용. 앱이 못 바꿈 |
 | **embedding** | vector(1024) | 재현이 웹훅으로 채움. 앱이 못 바꿈 |
-| created_at, updated_at | timestamptz | `updated_at`은 버전 체크용. 수정할 때마다 DB 트리거로 자동 갱신 `[수정 #5]` |
+| created_at, updated_at | timestamptz | `updated_at`은 버전 체크용. 수정할 때마다 DB 트리거로 자동 갱신 `[수정 #5]`. 굵은 칸(공개 설정·임베딩)만 바뀔 때는 안 올라감 (11/29) |
 
 *v0.1의 `draft_step` 삭제 — 임시저장은 폰에만.*
 
@@ -125,17 +134,20 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
   "period_start": "2026-03", "period_end": "2026-06" | null, "place": "..." | null,
   "did_chips": [], "did_notes": {}, "custom_chips": [], "conditions": {},
   "situation_chips": [], "situation_notes": {}, "emotion_chips": [], "one_liner": "..." | null, "ai_tags": [],
-  "official_activity": { "name": "...", "verified": true } | null,
-  "snapshot_version": 1
+  "official_activity": { "id": "uuid", "name": "...", "verified": true } | null,
+  "official_org": { "id": "uuid", "name": "수원대학교" } | null,
+  "role_broad": "행사 운영 담당",
+  "snapshot_version": 2
 }
 ```
+- v2 (11/29): 공식 활동을 고르면 `activity_name` = 공식 이름. `official_org` 는 학교명 숨김(`show_org=false`)이면 `null`. `role_broad` 는 같은 역할이 적을 때 카드에 대신 보일 말 (분야별 "○○ 담당", 기타는 "참여자" — 12/1 결정)
 - 가림을 받아들인 칸(`activity_name`·`role`·`place`·`one_liner`)은 **가린 값으로 들어감**. 원래 글자는 어디에도 안 남음
 - 기수(`official_period`)는 기본으로 들어가고, 미리보기에서 늘 "가릴까요?"를 물음. 가리면 `null` (11/20)
 - 안 넣는 것: id·user_id, 사진(공개는 나중), `pinned`, 공개 설정, 시각들
 - `masked` = 가린 칸 이름 목록 `["place", "role"]`
 - 만드는 곳: `server/app/publish/snapshot.py` `make_snapshot()`. 모양을 바꾸면 `snapshot_version`을 올림
 
-**뷰 experience_public** — `visibility != 'private'`이고 `published_snapshot`이 있는 행만. 칸: `experience_id, user_id, published_snapshot, masked, published_at, accept_questions, visibility` (원본 칸은 없음. 11/20 `visibility` 추가 — 프로필 화면은 `profile`만). 뷰는 `security_invoker`로 만들어 RLS가 적용되게 하고, 차단 관계 필터는 FastAPI 쿼리에서 건다 (요청한 사용자 id 기준 — 서버는 `service_role`로 읽어서 DB가 누가 보는지 모름). **앱은 이 뷰도 직접 안 읽음** — FastAPI가 읽어서 PublicCard로 내려줌. `[수정 #2]`
+**뷰 experience_public** — `visibility != 'private'`이고 `published_snapshot`이 있는 행만. 칸: `experience_id, user_id, published_snapshot, masked, published_at, accept_questions, visibility, blur_counts` (원본 칸은 없음. 11/20 `visibility` 추가 — 프로필 화면은 `profile`만. 11/29 `blur_counts` = 흐리기 숫자 `{org_count, year_count, role_count}`, 서버만 읽음). 뷰는 `security_invoker`로 만들어 RLS가 적용되게 하고, 차단 관계 필터는 FastAPI 쿼리에서 건다 (요청한 사용자 id 기준 — 서버는 `service_role`로 읽어서 DB가 누가 보는지 모름). **앱은 이 뷰도 직접 안 읽음** — FastAPI가 읽어서 PublicCard로 내려줌. `[수정 #2]`
 
 **앱이 하는 호출**
 ```js
@@ -325,6 +337,16 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 
 검색은 FastAPI `/activities/search`로. 앱 직접 접근 없음. 목록은 소윤이 직접 넣음 (사용자 등록 없음, 11/18).
 
+### 1.8a official_activity_org — 운영기관 (소윤, 11/29)
+
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| id | uuid | |
+| activity_id | uuid | 공식 활동 |
+| name | text | 2~40자. 예: 수원대학교. 같은 활동 안에서 띄어쓰기·대소문자 무시하고 하나만 |
+
+예비창업패키지처럼 큰 사업 아래 학교·기관별 프로그램이 있는 활동만 줄이 있음. **같은 경험 묶음은 공식 활동 단위 그대로**이고, 운영기관은 남에게 보이는 라벨에만 씀. 목록은 CSV(`activity,org`)로 소윤이 넣음 (`scripts/import_activities.py`). 앱 직접 접근 없음.
+
 ### 1.9 qa (소윤)
 
 | 컬럼 | 타입 | 설명 |
@@ -391,6 +413,22 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
                "genre": "행사 운영" | null, "type": "대외활동" | null } ] }
 ```
 `record_count`는 그 활동에 연결된 기록 수 (기수 상관없이). 5 미만이면 null. ~~`period`, `periods`~~ 없앰 (11/20)
+항목에 `"has_orgs": true | false` 추가 (11/29) — true 면 앱이 운영기관 칸을 띄우고 아래 목록에서 고르게 함
+
+#### GET /activities/{id}/orgs — 운영기관 목록 (11/29)
+```json
+{ "items": [ { "id": "uuid", "name": "수원대학교" } ] }
+```
+고른 값은 앱이 `experience.official_org_id`에 직접 저장. 학교명 숨김은 `experience.show_org = false`.
+
+#### POST /activities/suggest-genre — 분야 추천 (11/29)
+```json
+{ "official_activity_id": "uuid" | null, "activity_name": "..." }
+```
+```json
+{ "genre": "개발·IT" | null, "type": "동아리·학회" | null, "source": "official" | "ai" | null }
+```
+① 공식 활동을 골랐으면 그 활동의 분야·유형. ② 아니면 활동 이름으로 LLM이 분야만 (캐시, 2초 넘으면 `null`). 추천이 없으면 앱은 그냥 사용자가 고름. 에러 안 냄
 
 #### ~~POST /activities~~ — 없앰 (11/18)
 ~~새 공식 활동 등록. `pending`으로 저장, 내 기록에만 연결.~~
@@ -428,19 +466,25 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
   "preview": { ...PublicCard 형태... },
   "mask_suggestions": [
     { "field": "place", "original": "학생회관 302호", "suggested": "교내 행사장", "reason": "건물명" },
-    { "field": "role", "original": "행사기획팀 팀장", "suggested": "행사 운영 담당", "reason": "같은 활동·역할 5명 미만" }
+    { "field": "official_period", "original": "13기", "suggested": null, "reason": "기수" }
   ],
-  "pii_warnings": [ { "field": "one_liner", "pattern": "email" } ],
+  "pii_warnings": [ { "field": "one_liner", "pattern": "email" }, { "field": "did_notes", "chip": "부스 운영", "pattern": "phone" } ],
   "preview_hash": "..."
 }
 ```
+- 11/29 실제 동작: 가림 제안은 **기수**(있으면 늘)와 **글 속 학교 이름**(`activity_name`·`role`·`place`·`one_liner` → "경기 소재 대학", reason `"학교 이름"`). 건물·팀 단어 안내는 3주차(익명 처리 ③)
+- 직책 넓히기·기간 숨김·학교명 숨김은 제안이 아니라 **볼 때마다** 정해짐 (0번 "흐리기"). `preview`는 제안을 다 받아들이고 흐리기까지 적용한 모습
+- `visibility: "profile"` 인데 학교 인증이 없으면 403 `PROFILE_VERIFICATION_REQUIRED` (미리보기부터)
+- 남의 경험·없는 경험은 404 `NOT_FOUND`
 
 #### POST /publish/confirm — 확정
 ```json
 { "experience_id": "uuid", "visibility": "anonymous", "mask_decisions": { "place": "accept", "role": "keep" }, "accept_questions": true, "preview_hash": "..." }
 ```
 - `accept_questions`: 질문 받기 스위치. 생략하면 true (기능명세서 PUB-01-②) `[수정 #4]`
-- 서버가 익명 규칙 **재검사**. 결과가 preview와 다르면 409 `PUBLISH_PREVIEW_STALE` + 새 preview 반환
+- `mask_decisions`에 없는 제안은 받아들인 것으로 봄 (가리는 쪽이 안전)
+- 서버가 익명 규칙 **재검사**. 결과가 preview와 다르면 409 `PUBLISH_PREVIEW_STALE` + `error.details` 에 새 preview (미리보기와 같은 모양)
+- 응답: `{ "experience_id", "visibility", "published_at", "accept_questions", "masked": ["official_period"] }`
 - 통과하면 `published_snapshot`·`masked`·`visibility`·`published_at` 갱신, 임베딩 웹훅 트리거
 - 멱등키는 안 함 (11/09). 앱은 재진입 시 서버 상태로 화면을 그림
 - `profile`로 올릴 때 `school_verified = false`면 403 `PROFILE_VERIFICATION_REQUIRED`
@@ -455,7 +499,13 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 ```json
 { "experience_id": "uuid" }
 ```
-preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여부는 지은 확인.
+preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여부는 지은 확인. 스냅샷은 남겨 둠 (뷰가 안 보여 줌). 응답 `{ "experience_id", "visibility": "private" }`
+
+#### GET /publish/status/{experience_id} — "다시 공개할까요?" 판단 (11/29)
+```json
+{ "experience_id": "uuid", "visibility": "anonymous", "published_at": "..." | null, "accept_questions": true, "changed_since_publish": true }
+```
+지금 원본으로 스냅샷을 다시 만들어(가린 칸은 공개본 값 그대로) 공개본과 비교. 다르면 앱이 "다시 공개할까요?" → 미리보기부터 다시
 
 #### POST /pii-check — 연락처 감지
 ```json
@@ -703,6 +753,9 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
+- 12/1 (소윤) — 흐리기 기준 확정: 5개 미만, 공개된 기록만 셈, 넓힌 직책은 분야별 "○○ 담당". '정부 지원 사업' 카테고리는 안 넣음
+- 11/29 (소윤) — 지은 "익명 경험 공개 방식": `official_activity_org`(1.8a), `experience.official_org_id`·`show_org`, 검색에 `has_orgs`, `GET /activities/{id}/orgs`. PublicCard 흐리기 칸(`period_*`, `blurred`, `official_activity.org`·`period`), 스냅샷 v2. `/publish/preview`·`confirm`·`unpublish`·`settings` 실제 동작 적음, `/publish/status`·`/activities/suggest-genre` 신설. 공개 칸만 바뀔 땐 `updated_at` 안 올림
+- 12/1 (재현) — PublicCard 의 기수는 `official_activity.period` 하나로. v0.3.6 에서 넣은 맨 바깥 `official_period` 는 뺌 (12/1 에 main 에 들어간 뒤 앱이 쓰기 전에 정리)
 - v0.3.7 (11/27) — 알림을 11/24 회의·기능명세서 16장에 맞춤 (이슈 #22). 방해 금지 시간과 아침 묶음 푸시 없앰, `notification_setting.types` 를 6가지 분류로, 내 경험이 닿은 곳(`helpful`·`saved`) 푸시는 18:00, 리마인드는 그 주에 회차 기록이 있으면 건너뜀, 푸시에 `collapseId`·`tag`. DB 는 안 바뀜
 - v0.3.5 (11/23) — 알림 나머지 (이슈 #18). 09:00 `related_found`, 리마인드, `reminders.days` 요일 숫자 정의, `question.related_notified_at` (DB 는 `005` 에 추가)
 - v0.3.4 (11/22) — 알림 구현 기준 갱신 (이슈 #18). `notification.push_checked_at`, DB 함수 `notification_add`, Q&A 트리거 함수 수정(같은 날 두 번째 질문에서 유니크 충돌), 푸시 `data`·문구, 끈 종류는 푸시만 안 보냄. DB 는 `005_jaehyun_notification.sql`. 관련 경험 09:00 알림과 리마인드는 다음 커밋
