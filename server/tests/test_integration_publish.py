@@ -181,14 +181,6 @@ def test_org_label_blurs_and_unblurs_with_counts(client, tok):
     assert p["preview"]["official_activity"]["org"] is None and p["preview"]["period_hidden"] is False
 
 
-def test_suggest_genre_from_official(client, tok):
-    me = _user()
-    aid = run(_q("insert into official_activity (name, status, genre, type) values ($1, 'verified', '개발·IT', '동아리·학회') "
-                 "returning id", f"멋사 {tok}"))
-    r = client.post("/v1/activities/suggest-genre", json={"official_activity_id": str(aid)}, headers=h(me)).json()
-    assert r == {"genre": "개발·IT", "type": "동아리·학회", "source": "official"}
-
-
 def test_pii_check(client):
     r = client.post("/v1/pii-check", json={"text": "메일 a@b.co"}, headers=h(_user())).json()
     assert r == {"found": [{"type": "email", "span": [3, 9]}]}

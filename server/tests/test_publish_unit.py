@@ -56,6 +56,9 @@ def test_school_names_broadened(tmp_path, monkeypatch):
                         ("고려대 세종캠에서", "국내 대학에서"), ("고려대 세종캠퍼스와", "국내 대학과"),
                         ("수원대 여름캠프 스태프", "경기 소재 대학 여름캠프 스태프")]:
             assert schools.replace_schools(t) == want, t
+        # "○○대학" 줄임말. 대학원도 깨지지 않게
+        assert schools.replace_schools("수원대학 축제") == "경기 소재 대학 축제"
+        assert schools.replace_schools("수원대학원 연구실") == "경기 소재 대학원 연구실"
         assert schools.broaden_school("수원대학교") == "경기 소재 대학" and schools.broaden_school("모름대") is None
     finally:
         schools._table.cache_clear()

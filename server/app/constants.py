@@ -83,9 +83,6 @@ SNAPSHOT_VERSION = 2             # 11/29: official_activity.id, official_org, ro
 # 흐리기 (소윤, 11/29 지은 "익명 경험 공개 방식"). 공개 기록이 이보다 적으면 학교명 숨김·기간 숨김·직책 넓히기
 # 12/1 결정: 5개 미만이면 흐림 (지은 표의 "이하"·예시의 "미만" 중 미만. 공식 활동 record_count 와 같은 숫자)
 BLUR_MIN_RECORDS = 5
-GENRE_SUGGEST_TIMEOUT_S = 2.0    # 분야 추천 ② LLM. 넘으면 추천 안 함 (백로그)
-GENRE_SUGGEST_CACHE_MAX = 2000   # 활동명 → 추천 캐시 (서버 메모리)
-GENRE_SUGGEST_PROMPT = "genre_suggest_v1"   # app/llm/prompts/<이름>.md
 
 # 분석 (CLAUDE.local.md 6장). 아래에서 ANALYSIS_MIN_RECORDS·PATTERN_MIN_EVIDENCE 말고는 명세에 없어 11/15 구현하면서 정한 값
 ANALYSIS_MIN_RECORDS = 3         # 미만이면 잠김. 회차 기록도 셈

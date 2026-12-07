@@ -361,29 +361,3 @@ create or replace view experience_public with (security_invoker = true) as
   where e.visibility <> 'private' and e.published_snapshot is not null;
 revoke all on experience_public from anon, authenticated;
 
-
--- ---------- 사진 Storage (11/29) ----------
--- photos/{user_id}/{experience_id}/파일 — 앱이 직접 올리고 본인만 읽음. 공개 카드에는 안 나감 (CLAUDE.md 13장)
--- 로컬 Postgres 에는 storage 스키마가 없어서 Supabase 에서만 만든다
-do $$ begin
-  if to_regnamespace('storage') is null then
-    raise notice 'storage 스키마 없음 (로컬). 사진 버킷 건너뜀';
-    return;
-  end if;
-  insert into storage.buckets (id, name, public) values ('photos', 'photos', false) on conflict (id) do nothing;
-  drop policy if exists photos_own_read on storage.objects;
-  drop policy if exists photos_own_write on storage.objects;
-  drop policy if exists photos_own_update on storage.objects;
-  drop policy if exists photos_own_delete on storage.objects;
-  -- 첫 폴더 = 내 user_id. 올릴 때는 둘째 폴더가 내 경험 id 여야 함
-  create policy photos_own_read on storage.objects for select to authenticated
-    using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
-  create policy photos_own_write on storage.objects for insert to authenticated
-    with check (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text
-                and exists (select 1 from public.experience e
-                            where e.id::text = (storage.foldername(name))[2] and e.user_id = auth.uid()));
-  create policy photos_own_update on storage.objects for update to authenticated
-    using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
-  create policy photos_own_delete on storage.objects for delete to authenticated
-    using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
-end $$;
