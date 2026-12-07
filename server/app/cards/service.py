@@ -74,7 +74,7 @@ async def list_cards(conn: asyncpg.Connection, viewer: uuid.UUID, *, genre: str 
 
     qa_count = qa_count_sql() if await has_qa_table(conn) else "0"
     rows = await conn.fetch(
-        "select p.experience_id, p.user_id, p.published_snapshot, p.published_at, p.accept_questions, "
+        "select p.experience_id, p.user_id, p.published_snapshot, p.published_at, p.accept_questions, p.blur_counts, "
         f"  {qa_count} as qa_count "
         f"from experience_public p where {' and '.join(where)} "
         "order by p.published_at desc, p.experience_id desc limit $1", *args)
@@ -132,7 +132,10 @@ async def card_detail(conn: asyncpg.Connection, viewer: uuid.UUID, experience_id
     """카드 + 상세 + Q&A + 내 반응. 내 카드도 볼 수 있다 (card.is_mine = true → 앱이 '내 카드예요', EXP-02-⑦)."""
     row = await _visible_row(conn, viewer, experience_id)
     my = await conn.fetchrow("select chip, note from reaction where experience_id = $1 and user_id = $2", experience_id, viewer)
-    return {"card": to_public_card(row, viewer), "detail": _detail(snapshot_of(row)),
+    card, detail = to_public_card(row, viewer), _detail(snapshot_of(row))
+    if card.get("period_hidden"):      # 카드에서 흐린 기간이 상세로 새지 않게 (소윤 흐리기, publish/label.py)
+        detail["period_start"] = detail["period_end"] = None
+    return {"card": card, "detail": detail,
             "qa": await _qa_list(conn, viewer, experience_id),
             "my_reaction": my["chip"] if my else None, "my_reaction_note": my["note"] if my else None}
 

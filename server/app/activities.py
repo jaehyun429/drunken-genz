@@ -40,7 +40,8 @@ with p as (
   where a.status = 'verified'
 )
 select h.id, h.name, h.organizer, h.genre, h.type,
-       (select count(*) from experience e where e.official_activity_id = h.id) as record_count
+       (select count(*) from experience e where e.official_activity_id = h.id) as record_count,
+       exists (select 1 from official_activity_org o where o.activity_id = h.id) as has_orgs
 from keyed h, p
 where strpos(h.k, p.q) > 0
 order by strpos(h.k, p.q) = 1 desc, similarity(h.k, p.q) desc, h.name
@@ -53,7 +54,8 @@ def _item(r) -> dict:
     return {"id": str(r["id"]), "name": r["name"], "organizer": r["organizer"],
             "record_count": n if n >= ACTIVITY_RECORD_COUNT_MIN else None,
             # 아래는 명세 1.8 에 더한 것 (필드 추가는 호환 규칙상 자유)
-            "genre": r["genre"], "type": r["type"]}
+            "genre": r["genre"], "type": r["type"],
+            "has_orgs": r["has_orgs"]}     # 11/29: true 면 앱이 운영기관 칸을 띄움 (GET /activities/{id}/orgs)
 
 
 @router.get("/activities/search")
@@ -64,3 +66,11 @@ async def search(q: str = "", _: uuid.UUID = Depends(current_user_id)):
     async with db.pool().acquire() as conn:
         rows = await conn.fetch(_SEARCH, t, has_initials(t), ACTIVITY_SEARCH_LIMIT)
     return {"items": [_item(r) for r in rows]}
+
+
+@router.get("/activities/{activity_id}/orgs")
+async def orgs(activity_id: uuid.UUID, _: uuid.UUID = Depends(current_user_id)):
+    """운영기관 목록 (11/29 지은 2장). 고른 공식 활동이 has_orgs 일 때 앱이 부름. 없으면 빈 목록."""
+    async with db.pool().acquire() as conn:
+        rows = await conn.fetch("select id, name from official_activity_org where activity_id = $1 order by name", activity_id)
+    return {"items": [{"id": str(r["id"]), "name": r["name"]} for r in rows]}

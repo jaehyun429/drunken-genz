@@ -127,7 +127,9 @@ def test_detail_shows_snapshot_qa_and_my_reaction(env):
     assert r.status_code == 200, r.text
     d = r.json()
     assert d["card"]["activity_name"] == f"가린 활동{t}" and d["card"]["accept_questions"] is False
-    assert d["card"]["official_activity"] == {"name": "공식 활동", "verified": True} and d["card"]["official_period"] == 3
+    assert d["card"]["official_activity"] == {"name": "공식 활동", "verified": True, "org": None, "period": 3}
+    assert "official_period" not in d["card"]      # 기수는 official_activity.period 하나로 (12/1)
+    assert d["card"]["period_hidden"] is False and d["detail"]["period_start"] == "2026-01"
     assert d["card"]["qa_count"] == 3 and d["card"]["is_mine"] is False
     assert d["detail"]["situation_chips"] == ["바빴다"] and d["detail"]["conditions"] == {"규모": "혼자"}
     assert d["detail"]["did_notes"] == {"응대": "단골 응대"} and d["detail"]["flow_summary"] is None
@@ -180,3 +182,17 @@ def test_app_roles_cannot_touch_reaction_table(env):
     for role in ("anon", "authenticated"):
         for priv in ("select", "insert", "update", "delete"):
             assert run(_sql("select has_table_privilege($1, 'reaction', $2)", role, priv, fetch="val")) is False
+
+
+def test_detail_hides_period_when_card_blurs_it(env):
+    """소윤 흐리기: 운영기관이 있고 같은 기관·같은 해 공개 기록이 적으면 카드가 기간을 숨긴다. 상세로도 새지 않아야 한다."""
+    client, _ = env
+    t = tok()
+    eid, _owner = card(t)
+    snap = {"activity_name": f"기관 활동{t}", "genre": "서비스·응대", "role": "운영 담당", "did_chips": ["응대"],
+            "period_start": "2026-01", "period_end": "2026-03", "official_org": {"name": f"학교{t}"},
+            "official_activity": {"name": f"공식{t}", "verified": True}}
+    run(_sql("update experience set published_snapshot = $2::jsonb where id = $1", eid, json.dumps(snap, ensure_ascii=False)))
+    d = client.get(f"/v1/cards/{eid}", headers=h(me_with_role("보는 사람"))).json()
+    assert d["card"]["period_hidden"] is True and d["card"]["period_start"] is None and d["card"]["blurred"] is True
+    assert d["detail"]["period_start"] is None and d["detail"]["period_end"] is None
