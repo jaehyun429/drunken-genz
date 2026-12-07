@@ -14,6 +14,7 @@ from .questions import sweep
 from .activities import router as activities_router
 from .publish.router import router as publish_router
 from .pii import router as pii_router
+from .cards.router import router as cards_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -38,6 +39,7 @@ app.include_router(activities_router, prefix="/v1")   # 소윤
 app.include_router(publish_router, prefix="/v1")      # 소윤
 app.include_router(pii_router, prefix="/v1")          # 소윤
 app.include_router(analysis_router, prefix="/v1")
+app.include_router(cards_router, prefix="/v1")
 
 
 @app.get("/v1/health")
