@@ -183,4 +183,4 @@ def test_org_label_blurs_and_unblurs_with_counts(client, tok):
 
 def test_pii_check(client):
     r = client.post("/v1/pii-check", json={"text": "메일 a@b.co"}, headers=h(_user())).json()
-    assert r == {"found": [{"type": "email", "span": [3, 9]}]}
+    assert r == {"found": [{"type": "email", "span": [3, 9]}], "cleaned": "메일"}
