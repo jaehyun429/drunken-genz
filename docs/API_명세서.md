@@ -395,6 +395,7 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 ```
 `record_count`는 그 활동에 연결된 기록 수 (기수 상관없이). 5 미만이면 null. ~~`period`, `periods`~~ 없앰 (11/20)
 항목에 `"has_orgs": true | false` 추가 (11/29) — true 면 앱이 운영기관 칸을 띄우고 아래 목록에서 고르게 함
+**12/7 회의로 운영기관을 뺌 → `has_orgs` 는 늘 `false`.** 칸은 호환 규칙 때문에 남김. 목록과 아래 API 는 지우지 않고 보관
 
 #### GET /activities/{id}/orgs — 운영기관 목록 (11/29)
 ```json
