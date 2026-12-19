@@ -419,10 +419,120 @@ export interface components {
              */
             force: boolean;
         };
+        /** AnalysisOut */
+        AnalysisOut: {
+            /** Locked */
+            locked: boolean;
+            /** Record Count */
+            record_count: number;
+            /** Patterns */
+            patterns: components["schemas"]["Pattern"][];
+            criteria: components["schemas"]["Criteria"];
+            /** Saved Questions */
+            saved_questions: components["schemas"]["SavedQuestion"][];
+            /** Last Updated */
+            last_updated: string | null;
+            /** Has New Records */
+            has_new_records: boolean;
+            /** Reask Count */
+            reask_count: number;
+        };
         /** AnswerIn */
         AnswerIn: {
             /** Text */
             text: string;
+        };
+        /** AnswerOut */
+        AnswerOut: {
+            /** Id */
+            id: string;
+            /** Answered At */
+            answered_at: string;
+        };
+        /** BatchStarted */
+        BatchStarted: {
+            /** Batch Id */
+            batch_id: string;
+            /**
+             * Status
+             * @constant
+             */
+            status: "pending";
+            /** Generation */
+            generation?: number | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** CardDetail */
+        CardDetail: {
+            card: components["schemas"]["PublicCard"];
+            detail: components["schemas"]["CardDetailBody"];
+            /** Qa */
+            qa: components["schemas"]["CardQa"][];
+            /** My Reaction */
+            my_reaction: string | null;
+            /** My Reaction Note */
+            my_reaction_note: string | null;
+        };
+        /** CardDetailBody */
+        CardDetailBody: {
+            /** Situation Chips */
+            situation_chips: string[];
+            /** Situation Notes */
+            situation_notes: {
+                [key: string]: string;
+            } | null;
+            /** Emotion Chips */
+            emotion_chips: string[];
+            /** Conditions */
+            conditions: {
+                [key: string]: unknown;
+            };
+            /** Did Notes */
+            did_notes: {
+                [key: string]: string;
+            };
+            /** Flow Summary */
+            flow_summary: string | null;
+            /** Status */
+            status: string | null;
+            /** Type */
+            type: string | null;
+            /** Period Start */
+            period_start: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Place */
+            place: string | null;
+        };
+        /** CardList */
+        CardList: {
+            /** Items */
+            items: components["schemas"]["PublicCard"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** CardQa */
+        CardQa: {
+            /** Id */
+            id: string;
+            /** Type */
+            type: string;
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "answered" | "no_answer";
+            /** Answered At */
+            answered_at: string | null;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Helpful Reasons */
+            helpful_reasons: components["schemas"]["HelpfulReason"][];
         };
         /** ConfirmReq */
         ConfirmReq: {
@@ -451,6 +561,24 @@ export interface components {
             accept_questions: boolean;
             /** Preview Hash */
             preview_hash: string;
+        };
+        /** Criteria */
+        Criteria: {
+            /** Private */
+            private: string | null;
+            /** Public */
+            public: string | null;
+        };
+        /** Evidence */
+        Evidence: {
+            /** Experience Id */
+            experience_id: string;
+            /** Activity Name */
+            activity_name: string;
+            /** Log Id */
+            log_id: string | null;
+            /** Log Date */
+            log_date: string | null;
         };
         /** ExpReq */
         ExpReq: {
@@ -508,10 +636,68 @@ export interface components {
             /** Edited Text */
             edited_text?: string | null;
         };
+        /** FeedbackOut */
+        FeedbackOut: {
+            pattern: components["schemas"]["FeedbackPattern"];
+        };
+        /** FeedbackPattern */
+        FeedbackPattern: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+            /** Feedback */
+            feedback: ("yes" | "edit" | "no" | "later") | null;
+            /** Edited Text */
+            edited_text: string | null;
+            /** Reask */
+            reask: ("more_evidence" | "repeated") | null;
+            /** Reask New Count */
+            reask_new_count: number | null;
+            /** Hidden */
+            hidden: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HelpfulReason */
+        HelpfulReason: {
+            /** Chip */
+            chip: string;
+            /** Text */
+            text: string | null;
+        };
+        /** OfficialActivity */
+        OfficialActivity: {
+            /** Name */
+            name: string;
+            /** Verified */
+            verified: boolean;
+            /** Org */
+            org?: string | null;
+            /** Period */
+            period?: number | null;
+        };
+        /** Pattern */
+        Pattern: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+            /** Feedback */
+            feedback: ("yes" | "edit" | "no" | "later") | null;
+            /** Edited Text */
+            edited_text: string | null;
+            /** Reask */
+            reask: ("more_evidence" | "repeated") | null;
+            /** Reask New Count */
+            reask_new_count: number | null;
         };
         /** PiiReq */
         PiiReq: {
@@ -535,6 +721,41 @@ export interface components {
              */
             visibility: "anonymous" | "profile";
         };
+        /**
+         * PublicCard
+         * @description 탐색 목록, 카드 상세, 관련 경험, 검색에서 같은 모양.
+         */
+        PublicCard: {
+            /** Experience Id */
+            experience_id: string;
+            /** Activity Name */
+            activity_name: string | null;
+            /** Genre */
+            genre: string | null;
+            /** Role */
+            role: string | null;
+            /** Did Chips */
+            did_chips: string[];
+            /** One Liner */
+            one_liner: string | null;
+            official_activity: components["schemas"]["OfficialActivity"] | null;
+            /** Published At */
+            published_at: string | null;
+            /** Accept Questions */
+            accept_questions: boolean;
+            /** Qa Count */
+            qa_count: number;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Period Start */
+            period_start: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Period Hidden */
+            period_hidden: boolean;
+            /** Blurred */
+            blurred: boolean;
+        };
         /** ReactionIn */
         ReactionIn: {
             /**
@@ -546,6 +767,15 @@ export interface components {
             chip: string;
             /** Note */
             note?: string | null;
+        };
+        /** ReactionOut */
+        ReactionOut: {
+            /** Experience Id */
+            experience_id: string;
+            /** Chip */
+            chip: string;
+            /** Note */
+            note: string | null;
         };
         /** RegenerateIn */
         RegenerateIn: {
@@ -567,6 +797,49 @@ export interface components {
              * @default all
              */
             filter: string;
+        };
+        /** RelatedItem */
+        RelatedItem: {
+            card: components["schemas"]["PublicCard"];
+            /** Reason */
+            reason: string | null;
+        };
+        /** RelatedOut */
+        RelatedOut: {
+            /** Items */
+            items: components["schemas"]["RelatedItem"][];
+        };
+        /**
+         * SavedQuestion
+         * @description question 테이블 컬럼 이름 그대로.
+         */
+        SavedQuestion: {
+            /** Id */
+            id: string;
+            /** Experience Id */
+            experience_id: string | null;
+            /** Source Activity Name */
+            source_activity_name: string | null;
+            /** Type */
+            type: string;
+            /** Axis */
+            axis: string | null;
+            /** Text */
+            text: string;
+            /** Source */
+            source: string | null;
+            /** Memo */
+            memo: string | null;
+            /** Is Done */
+            is_done: boolean;
+            /** Done Dismissed */
+            done_dismissed: boolean;
+            /** Linked Experience Id */
+            linked_experience_id: string | null;
+            /** Related New */
+            related_new: boolean;
+            /** Created At */
+            created_at: string;
         };
         /** SettingsReq */
         SettingsReq: {
@@ -656,7 +929,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["BatchStarted"];
                 };
             };
             /** @description Validation Error */
@@ -693,7 +966,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AnswerOut"];
                 };
             };
             /** @description Validation Error */
@@ -728,7 +1001,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["BatchStarted"];
                 };
             };
             /** @description Validation Error */
@@ -829,7 +1102,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RelatedOut"];
                 };
             };
             /** @description Validation Error */
@@ -1138,7 +1411,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AnalysisOut"];
                 };
             };
             /** @description Validation Error */
@@ -1173,7 +1446,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["FeedbackOut"];
                 };
             };
             /** @description Validation Error */
@@ -1208,7 +1481,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CardList"];
                 };
             };
             /** @description Validation Error */
@@ -1241,7 +1514,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CardDetail"];
                 };
             };
             /** @description Validation Error */
@@ -1276,7 +1549,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ReactionOut"];
                 };
             };
             /** @description Validation Error */
