@@ -1,4 +1,5 @@
-"""OpenAI 호환 LLM 호출 (GPU 서버 vLLM). 실패를 '연결 문제'와 '모델 문제'로 나눈다 (CLAUDE.md 4장 '실패했을 때')."""
+"""Claude API 호출 (공식 anthropic SDK). 실패를 '연결 문제'와 '모델 문제'로 나눈다 (CLAUDE.md 4장 '실패했을 때').
+   12/19: 교수님이 연구실 GPU 서버를 서비스에도 쓰지 말라고 해서 vLLM(OpenAI 호환)에서 Claude API 로 옮겼다. 모델은 Sonnet 5.5 (재현님 결정)."""
 from __future__ import annotations
 import asyncio
 import json
@@ -6,22 +7,22 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-import openai
-from openai import AsyncOpenAI
+import anthropic
+from anthropic import AsyncAnthropic
 
 from ..config import settings
-from ..constants import LLM_MAX_ATTEMPTS, LLM_MAX_TOKENS, LLM_RETRY_BACKOFF_S
+from ..constants import LLM_FALLBACK_BETA, LLM_MAX_ATTEMPTS, LLM_MAX_TOKENS, LLM_RETRY_BACKOFF_S
 
 log = logging.getLogger("llm")
 PROMPT_DIR = Path(__file__).parent / "prompts"
 
 
 class LLMConnectionError(Exception):
-    """요청이 안 감·시간 초과·모델 서버 다운. 앱에 '다시 시도' 버튼."""
+    """요청이 안 감·시간 초과·API 과부하. 앱에 '다시 시도' 버튼."""
 
 
 class LLMModelError(Exception):
-    """모델이 응답은 했지만 깨짐·형식 위반. 다시 눌러도 안 되니 안내만."""
+    """모델이 응답은 했지만 깨짐·형식 위반·거절. 다시 눌러도 안 되니 안내만."""
 
 
 @dataclass
@@ -41,59 +42,70 @@ def load_prompt(name: str) -> tuple[str, str]:
     return first.split(":", 1)[1].strip(), body.strip()
 
 
-_client: AsyncOpenAI | None = None
+_client: AsyncAnthropic | None = None
 
 
-def client() -> AsyncOpenAI:
+def client() -> AsyncAnthropic:
+    """키는 LLM_API_KEY. 비워 두면 SDK 가 ANTHROPIC_API_KEY 를 읽는다. 재시도는 아래에서 직접 센다 (max_retries=0)."""
     global _client
     if _client is None:
         s = settings()
-        _client = AsyncOpenAI(base_url=s.llm_base_url, api_key=s.llm_api_key, timeout=s.llm_timeout_s, max_retries=0)
+        _client = AsyncAnthropic(api_key=s.llm_api_key or None, timeout=s.llm_timeout_s, max_retries=0)
     return _client
 
 
+class _Refused(Exception):
+    """대체 모델까지 거절 (stop_reason refusal)."""
+
+
+class _Truncated(Exception):
+    """max_tokens 에서 잘림."""
+
+
 def classify(exc: Exception) -> type[Exception]:
-    """openai 예외 → 연결 / 모델."""
-    if isinstance(exc, (openai.APIConnectionError, openai.APITimeoutError)):
+    """anthropic 예외 → 연결 / 모델."""
+    if isinstance(exc, (anthropic.APIConnectionError, anthropic.APITimeoutError)):
         return LLMConnectionError
-    if isinstance(exc, openai.APIStatusError):
-        # 502/503/504 는 vLLM 앞단이 죽은 것. 그 외 4xx/500 은 요청·모델 쪽
-        return LLMConnectionError if exc.status_code in (502, 503, 504, 429) else LLMModelError
-    if isinstance(exc, (json.JSONDecodeError, KeyError, ValueError)):
-        return LLMModelError
+    if isinstance(exc, anthropic.APIStatusError):
+        # 429 한도, 529 과부하, 502~504 는 잠시 뒤 다시 하면 된다. 400·401·404·500 은 요청·키·모델 쪽
+        return LLMConnectionError if exc.status_code in (429, 502, 503, 504, 529) else LLMModelError
     return LLMModelError
 
 
 async def complete_json(system: str, user: str, schema: dict, *, max_tokens: int = LLM_MAX_TOKENS,
                         max_attempts: int = LLM_MAX_ATTEMPTS) -> LLMResult:
-    """JSON 스키마 강제 + temperature 0 + 재시도(기본 3회). 마지막 실패는 분류된 예외로 올린다."""
+    """JSON 스키마 강제(output_config.format) + 재시도(기본 3회). 마지막 실패는 분류된 예외로 올린다.
+       Sonnet 5.5 는 temperature·seed 를 받지 않아 같은 입력에도 답이 조금씩 다르다."""
     s = settings()
-    extra: dict = {}
-    if s.llm_disable_thinking:
-        extra["chat_template_kwargs"] = {"enable_thinking": False}
+    output_config: dict = {"format": {"type": "json_schema", "schema": schema}}
+    if s.llm_effort:
+        output_config["effort"] = s.llm_effort
     last: Exception | None = None
     for attempt in range(1, max_attempts + 1):
         try:
-            kwargs: dict = {"temperature": 0, "seed": 0} if s.llm_deterministic else {}
-            resp = await client().chat.completions.create(
-                model=s.llm_model, max_tokens=max_tokens, **kwargs,
-                messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-                response_format={"type": "json_schema", "json_schema": {"name": "out", "strict": True, "schema": schema}},
-                extra_body=extra,
+            resp = await client().beta.messages.create(
+                model=s.llm_model, max_tokens=max_tokens, system=system,
+                messages=[{"role": "user", "content": user}],
+                output_config=output_config,
+                betas=[LLM_FALLBACK_BETA], fallbacks="default",   # 안전 분류기가 거절하면 서버가 대체 모델로 다시 돌림
             )
-            raw = resp.choices[0].message.content or ""
+            if resp.stop_reason == "refusal":
+                raise _Refused(getattr(resp.stop_details, "category", None) or "refusal")
+            if resp.stop_reason == "max_tokens":
+                raise _Truncated()
+            raw = "".join(b.text for b in resp.content if b.type == "text")
             try:
                 data = json.loads(raw)
             except json.JSONDecodeError:
-                # 사용자 글 원문이 섞일 수 있어 앞부분 길이만 남긴다
-                log.warning("LLM 응답이 JSON 아님 finish=%s len=%d", resp.choices[0].finish_reason, len(raw))
+                # 사용자 글 원문이 섞일 수 있어 길이만 남긴다
+                log.warning("LLM 응답이 JSON 아님 stop=%s len=%d", resp.stop_reason, len(raw))
                 raise
             if not isinstance(data, dict):
                 raise ValueError("JSON 최상위가 객체가 아님")
             u = resp.usage
             return LLMResult(data=data, model=resp.model or s.llm_model, attempts=attempt,
-                             prompt_tokens=getattr(u, "prompt_tokens", None),
-                             completion_tokens=getattr(u, "completion_tokens", None))
+                             prompt_tokens=getattr(u, "input_tokens", None),
+                             completion_tokens=getattr(u, "output_tokens", None))
         except Exception as e:  # noqa: BLE001 — 분류해서 다시 던짐
             last = e
             kind = classify(e)
