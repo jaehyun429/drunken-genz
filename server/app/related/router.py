@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from .. import db
+from .. import responses as R
 from ..auth import current_user_id
 from . import service
 
@@ -16,7 +17,7 @@ class RelatedIn(BaseModel):
     filter: str = "all"      # all / same_role / different_role / genre:{장르}
 
 
-@router.post("/related")
+@router.post("/related", responses={200: {"model": R.RelatedOut}})
 async def related(body: RelatedIn, user_id: uuid.UUID = Depends(current_user_id)):
     """items 는 최대 10개, 관련 큰 순서. 맞는 게 없으면 빈 목록. reason 은 null 일 수 있다. 페이지 없음."""
     async with db.pool().acquire() as conn:

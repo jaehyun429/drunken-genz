@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from .. import db
+from .. import responses as R
 from ..auth import current_user_id
 from . import service
 
@@ -21,14 +22,14 @@ class FeedbackIn(BaseModel):
     edited_text: str | None = None
 
 
-@router.post("/analysis")
+@router.post("/analysis", responses={200: {"model": R.AnalysisOut}})
 async def analysis(body: AnalysisIn | None = None, user_id: uuid.UUID = Depends(current_user_id)):
     """기록(경험 + 회차 기록) 3개 미만이면 locked. 패턴은 기록 2개 이상에서 되풀이된 것만, 근거와 같이."""
     async with db.pool().acquire() as conn:
         return await service.analyze(conn, user_id, bool(body and body.force))
 
 
-@router.post("/analysis/feedback")
+@router.post("/analysis/feedback", responses={200: {"model": R.FeedbackOut}})
 async def feedback(body: FeedbackIn, user_id: uuid.UUID = Depends(current_user_id)):
     """맞아요 / 수정할게요 / 아니에요 / 아직 모르겠어요. '아니에요'는 숨기고 다시 만들지 않는다."""
     async with db.pool().acquire() as conn:
