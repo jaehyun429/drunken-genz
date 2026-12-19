@@ -47,7 +47,10 @@ EMBED_SWEEP_MIN_AGE_S = 60       # 공개 직후 웹훅이 오는 중일 수 있
 EMBED_SWEEP_BATCH_LIMIT = 50
 
 # 관련 경험
-RELATED_MAX = 10
+RELATED_MAX = 10                 # POST /related 한 번에 주는 기본 개수 (limit 을 안 보냈을 때). EXP-01 화면의 첫 목록
+RELATED_LIST_MAX = 30            # 질문 하나의 관련 경험 전체 상한 = LLM 이 고를 수 있는 최대 개수 (EXP-01d 더보기, 12/10 명세)
+                                 # 결정: 명세엔 "스크롤로 더 불러옴"만 있고 끝 개수가 없음. 후보 수(RELATED_CANDIDATES)와 같게
+RELATED_PAGE_MAX = 30            # limit 상한
 RELATED_CANDIDATES = 30
 RELATED_MIN_SIMILARITY = 0.55    # BGE-M3 코사인. 11/14 유튜브 추출본 481장 실측: 질문만 넣으면 전체 중앙값 0.36~0.41, 상위 0.5~0.58 로
                                  # 0.35 는 아무것도 못 거름. 질문을 "출처 경험 맥락 + 질문" 으로 넣으면 맞는 카드 0.64~0.70, 중앙값 0.41~0.47
