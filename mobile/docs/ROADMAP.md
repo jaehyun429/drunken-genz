@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.5 · 최종 갱신: 2026-12-20
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.6 · 최종 갱신: 2026-12-20
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -93,8 +93,9 @@ Phase      몇 주짜리 큰 목표.          "왜 이 순서인가"가 있다
 - [x] **T3** `(app)/(tabs)` 탭 4개 (홈 / 내 경험 / 탐색 / 프로필, 기본 탭바), `(app)/_layout`에 `initialRouteName='(tabs)'`
 - [x] **T4** `<ScreenStub>` 컴포넌트: 화면 ID·이름·받은 params·데이터 출처(DB/API/로컬)·나가는 길 버튼. 화면 정의는 `src/navigation/screens.ts` **한 곳**(ROUTING 4장을 코드로 옮긴 표)에서 읽음
   - 12/20 완료: 화면 38개(ROUTING 4장 + 기록 시작 `/record`)를 `screens.ts` 표로. 기존 라우트 6개(탭 4·welcome·onboarding)를 stub 으로 교체. 나머지 32개 화면 파일은 T5
-- [ ] **T5** 나머지 라우트 파일 전부 생성 (ROUTING 3장 트리), 각 파일은 `<ScreenStub id="..."/>` 한 줄. 표시 방식(push/modal/full/sheet/overlay)은 레이아웃 `options`로
+- [x] **T5** 나머지 라우트 파일 전부 생성 (ROUTING 3장 트리), 각 파일은 `<ScreenStub id="..."/>` 한 줄. 표시 방식(push/modal/full/sheet/overlay)은 레이아웃 `options`로
   - 완료 기준: ROUTING 2장 흐름 F1~F7을 끝까지 눌러 이동. 뒤로가기 목적지가 ROUTING과 같음
+  - 12/20 완료: 라우트 파일 32개 추가(전체 38), 표시 방식은 `presentation.ts`가 `screens.ts`에서 읽음. 웹에서 F1~F7 클릭 확인. 모달·시트 모양은 폰 확인 필요. 기록 모달 전체 닫기는 T6
 - [ ] **T6** 기록 플로우 draft 스토어 (Zustand + AsyncStorage persist, 7일), 수정 모드는 칸 분리·persist 안 함, 닫기 확인, 저장 후 `replace`로 기록 화면 제거
 - [ ] **T7** 딥링크: 알림 응답 리스너 + 앱 시작 때 마지막 알림 응답 확인 → ROUTING 5장 표대로 이동 (`src/navigation/deeplink.ts` 한 곳). 가드 리다이렉트(`write_more`, `/user/{me}`)
   - 완료 기준: ROUTING 9장 검증 체크리스트 중 딥링크·리다이렉트 항목 통과 (`npx uri-scheme open`)
@@ -204,7 +205,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 | 항목 | 값 |
 |---|---|
 | 지금 Phase | **P1** (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
-| 다음 Task | P1-T5 나머지 라우트 파일 32개 + 표시 방식 |
+| 다음 Task | P1-T6 기록 draft 스토어 + 수정 모드 + 닫기 확인 + 저장 후 기록 모달 전체 닫기 |
 | 막고 있는 것 | P2: 서버 주소·테스트 계정 비밀번호 (재현). P1은 막힌 것 없음 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9 (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
@@ -219,6 +220,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
 | 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-20 | v2.0.6: P1-T5 완료 (라우트 38개, F1~F7 웹 확인) |
 | 2026-12-20 | v2.0.5: P1-T4 완료 (ScreenStub, screens.ts 38행) |
 | 2026-12-20 | v2.0.4: P1-T3 완료 (탭 4개, 글자 라벨만) |
 | 2026-12-20 | v2.0.3: P1-T2 완료 (가드 3개, 가짜 세션 값 셋) |

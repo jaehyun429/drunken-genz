@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.2 (2026-12-20, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.3 (2026-12-20, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 **`jaehyun/notification` 브랜치(미머지, PR 없음)** 기준, 루트 `CLAUDE.md`
 > `CLAUDE_DESIGN.md`·`ROADMAP.md`는 아직 레포에 없음 → `mobile/docs/`에 같이 커밋할 것
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -253,8 +253,8 @@ app/
 
 | 상황 | 처리 위치 | 동작 |
 |---|---|---|
-| 세션 없음 | `Stack.Protected` | `(auth)`만 보임 |
-| 세션 있고 `profile` 없음 | `Stack.Protected` | `/onboarding/profile` |
+| 세션 없음 | `Stack.Protected` | `(auth)`만 보임. 막힌 주소로 오면 `/welcome` (`(auth)` `initialRouteName`) |
+| 세션 있고 `profile` 없음 | `Stack.Protected` | `/onboarding/profile`. 이때는 `/dev/*`도 숨김 — 막힌 주소는 열 수 있는 화면 중 폴더 알파벳 순 첫 화면으로 가서, 안 숨기면 `dev`가 `onboarding`보다 앞 |
 | API 401 `UNAUTHENTICATED` | API 클라이언트 한 곳 | signOut → 가드가 자동으로 `(auth)` |
 | 404 `NOT_FOUND` (비공개·차단·삭제) | 화면 | `<Unavailable />` |
 | 403 `FORBIDDEN` | 화면 | `<Unavailable />` (남의 데이터). **예외: `/card/[id]/ask`의 `POST /qa` 403 = 질문 받기 꺼짐 → 화면 안에서 안내** |
@@ -314,6 +314,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-20 | v0.3.3 6장 가드: 로그아웃이면 `/welcome`부터, 프로필 없으면 `/dev/*`도 숨김 (P1-T5 에서 발견) |
 | 2026-12-20 | v0.3.2 가짜 세션 값 셋 (`0` / `1` / `no-profile`), 값 바꾸면 `expo start -c` |
 | 2026-12-20 | v0.3.1 레포에 커밋 (`mobile/docs/`). R-1·R-2·R-7 확정 (12/19), R-9 행을 R-8 아래로 |
 | 2026-12-19 | v0.1 작성 (PRD ver.1·API v0.3.6·CLAUDE.md 기준). 화면 ID는 기능명세서 대조 전 |

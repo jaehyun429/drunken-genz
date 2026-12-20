@@ -34,6 +34,12 @@ function RootStack() {
       <Stack.Protected guard={session && profile}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>
+      {/* 개발용 갤러리. 프로필이 없을 때는 온보딩만 보여야 해서(ROUTING E2) 숨긴다.
+          가드에 막힌 주소는 열 수 있는 화면 중 폴더 이름 알파벳 순 첫 화면으로 가는데, dev 가 onboarding 보다 앞이라
+          숨기지 않으면 프로필 없는 사용자가 갤러리로 간다 */}
+      <Stack.Protected guard={!session || profile}>
+        <Stack.Screen name="dev" />
+      </Stack.Protected>
     </Stack>
   );
 }

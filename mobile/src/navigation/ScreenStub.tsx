@@ -41,8 +41,14 @@ export function ScreenStub({ id }: { id: ScreenKey }) {
   );
 
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+    // overlay(투명 모달)는 뒤 화면이 비쳐 글자가 겹치므로 기본 화면 배경과 같은 흰색을 깐다. P3 에서 토큰으로 바꾼다
+    <SafeAreaView
+      style={{ flex: 1, backgroundColor: screen.presentation === 'overlay' ? 'white' : undefined }}
+      edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+        {/* 헤더를 숨겨 두어서(뼈대) 폰에서도 누를 수 있는 뒤로가기. 탭 화면엔 없음.
+            갈 곳이 있는지는 누를 때 본다 — 그릴 때 계산하면 값이 갱신되지 않는다 */}
+        {screen.presentation !== 'tab' ? <Button title="← 뒤로" onPress={() => go({ label: '← 뒤로', kind: 'back' }, params, id)} /> : null}
         <Text>{screen.specId} · {screen.presentation}</Text>
         <Text style={{ fontSize: 20, fontWeight: 'bold' }}>{screen.name}</Text>
         <Text>{screen.route}</Text>
@@ -52,8 +58,8 @@ export function ScreenStub({ id }: { id: ScreenKey }) {
 
         <Text style={{ fontWeight: 'bold' }}>데이터 출처</Text>
         {screen.data.length === 0 ? <Text>없음</Text> : null}
-        {screen.data.map((d) => (
-          <Text key={d.detail}>
+        {screen.data.map((d, i) => (
+          <Text key={`${i}-${d.detail}`}>
             [{VIA_LABEL[d.via]}] {d.detail}
             {d.missing ? ' (서버 미구현 → mock)' : ''}
           </Text>
@@ -62,7 +68,7 @@ export function ScreenStub({ id }: { id: ScreenKey }) {
         {screen.notes?.length ? (
           <>
             <Text style={{ fontWeight: 'bold' }}>메모</Text>
-            {screen.notes.map((n) => <Text key={n}>· {n}</Text>)}
+            {screen.notes.map((n, i) => <Text key={`${i}-${n}`}>· {n}</Text>)}
           </>
         ) : null}
 
@@ -73,8 +79,8 @@ export function ScreenStub({ id }: { id: ScreenKey }) {
         ) : null}
 
         <Text style={{ fontWeight: 'bold' }}>나가는 길</Text>
-        {screen.exits.map((exit) => (
-          <Button key={exit.label} title={exit.label} onPress={() => go(exit, params, id)} />
+        {screen.exits.map((exit, i) => (
+          <Button key={`${i}-${exit.label}`} title={exit.label} onPress={() => go(exit, params, id)} />
         ))}
       </ScrollView>
     </SafeAreaView>
