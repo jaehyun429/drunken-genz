@@ -1,0 +1,320 @@
+# ROUTING.md — 앱 라우팅 설계
+
+> 위치: `mobile/docs/ROUTING.md` · v0.3.1 (2026-12-20, 하영 + Claude)
+> 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 **`jaehyun/notification` 브랜치(미머지, PR 없음)** 기준, 루트 `CLAUDE.md`
+> `CLAUDE_DESIGN.md`·`ROADMAP.md`는 아직 레포에 없음 → `mobile/docs/`에 같이 커밋할 것
+> 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
+> **Claude Code: 화면을 만들기 전에 이 문서를 읽는다. 라우트를 추가·변경하면 이 문서를 먼저 고친다.**
+
+---
+
+## 0. 원칙 7개 (이 표의 모든 칸은 이 원칙에서 나왔다)
+
+1. **URL = 화면의 주소.** 모든 화면은 URL 하나로 직접 열 수 있어야 한다. 푸시 알림 10종이 앱 아무 곳으로나 바로 들어오기 때문
+2. **URL에는 id만.** 객체를 넘기지 않는다. 화면은 id로 TanStack Query 훅을 불러 스스로 데이터를 가져온다 (캐시에 있으면 즉시 표시) — CLAUDE_DESIGN 9장 12/01 결정
+3. **딥링크로 살아남아야 하는 상태만 search param.** (탐색에서 고른 내 경험, 보관소 탭, 관련 경험 필터). 시트 열림·선택한 블록 같은 일회성 UI 상태는 넣지 않는다
+4. **라우트 파일은 얇게.** `app/**` 파일은 `src/features/*/screens/*`의 화면을 import해서 내보내기만 한다. 로직·스타일은 features에
+5. **인증은 레이아웃 가드로 한 곳에서.** 화면마다 로그인 체크하지 않는다 (`Stack.Protected`)
+6. **상세 화면은 탭 위에 하나만.** 카드 상세·경험 상세·질문 상세는 어느 탭에서 와도 같은 라우트 (탭마다 복제하지 않음)
+7. **라우트 이름은 순서가 아니라 의미로.** `record/step-4` ❌ → `record/did` ✅ (단계 순서는 기획이 바꿀 수 있음)
+
+URL 규칙: 영어 소문자 kebab-case, 명사, 복수형 안 씀 (`/card/[id]`), 동작은 하위 경로 (`/card/[id]/ask`).
+
+---
+
+## 0.5 뼈대 1차 범위 — 12/19 하영 결정
+
+- **디자인 0.** 모든 화면은 `<ScreenStub>` 하나로 그린다: 화면 ID·이름·받은 params·데이터 출처를 글자로 보여주고, 이 문서 2장 흐름의 **나가는 길을 버튼으로** 단다. 결과물 = 눌러서 돌아다닐 수 있는 흐름 지도. 디자인이 오면 stub 자리에 화면을 끼운다
+- **로그인은 건너뜀.** 앱은 "이미 로그인했다"고 보고 시작한다. `(auth)`·`onboarding` 라우트는 파일만 두고, 가드는 개발용 가짜 세션(`EXPO_PUBLIC_DEV_SESSION=1`)으로 늘 통과. **가짜 세션이면 세션과 프로필이 둘 다 있다고 본다** (안 그러면 첫 화면부터 온보딩에 막힘). 로그인이 붙으면 가드 조건만 바꾼다
+  - **가짜 세션은 mock 단계까지만.** 실제 데이터(ROADMAP P2)부터는 RLS가 진짜 JWT로 사용자를 가리므로: 팀 Supabase에 이미 있는 **확인용 사용자 중 "하영" 계정에 비밀번호를 걸어 재사용**(재현에게 요청) → `__DEV__`에서 `signInWithPassword` → 그 계정에 `profile` 행 확인. 계정 정보는 커밋 안 하는 `.env.local`, 배포 빌드엔 넣지 않음
+- **시작점은 홈(`/`).** 홈의 나가는 길부터 뚫고, 나머지 화면으로 넓힌다
+- **데이터 연결 0.** 훅은 mock을 돌려준다. 실제 연결은 ROADMAP P2
+- 3D는 이번 범위 밖. 홈·보관소 stub 안에 "3D 자리" 박스만 둔다
+- 뼈대 1차는 Expo Go로도 돈다. 푸시·딥링크 확인은 개발 빌드 (R-6)
+
+## 0.6 환경 (P2 실제 연결부터)
+
+| 변수 | 내용 |
+|---|---|
+| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | 팀 Supabase. anon 키만 (`service_role` 금지) |
+| `EXPO_PUBLIC_API_URL` | FastAPI 주소 (아래 중 하나) |
+| `EXPO_PUBLIC_DEV_SESSION` | `1`이면 가짜 세션 (뼈대 1차) |
+| 테스트 계정 이메일·비밀번호 | `.env.local` (커밋 금지) |
+
+서버 후보 (배포 주소는 **미정**, 이슈 #19):
+1. **재현 확인용 서버** — 학교 GPU 서버 + ngrok 고정 주소(이슈 #22). `jaehyun/demo-page` 브랜치 코드라 main과 다를 수 있음. 주소는 재현에게
+2. **내 맥에서 로컬 서버** — `server/README.md` 대로 (`uvicorn … --port 8080`). 조건:
+   - `DATABASE_URL`은 **팀 Supabase** (로컬 Docker DB 쓰면 앱이 직접 읽는 데이터와 갈라짐)
+   - LLM은 vLLM 대신 Anthropic OpenAI 호환 주소 + `claude-haiku-5-5` (`LLM_DISABLE_THINKING=0`, `LLM_DETERMINISTIC=0`)
+   - 임베딩은 `EMBED_BACKEND=local`
+   - 저장 직후 질문 생성 웹훅은 내 로컬로 안 옴 (Vault에 등록된 주소로 감) → 5분 sweep이 대신 만듦. **확인용 서버도 같은 DB를 sweep 하므로 둘을 동시에 켜면 같은 경험을 두 서버가 집으려 할 수 있음** → 재현에게 확인 (8장)
+
+---
+
+## 1. 진입점
+
+| # | 진입점 | 도착 |
+|---|---|---|
+| E1 | 앱 첫 실행 (로그인 안 됨) | `/welcome` |
+| E2 | 로그인됨 + 프로필 없음 | `/onboarding/profile` |
+| E3 | 로그인됨 + 프로필 있음 | `/` (홈) |
+| E4 | 하단 탭 4개 | `/` · `/archive` · `/explore` · `/profile` |
+| E5 | 홈 바로가기 "기록하기" | `/record` |
+| E6 | 푸시 알림 탭 (앱 꺼짐 / 백그라운드 / 앞) | 5장 딥링크 표 |
+| E7 | 알림함 항목 | 5장 딥링크 표와 같음 |
+| E8 | 로컬 알림 (임시저장만. 리마인드는 서버 푸시) | 5장 |
+| E9 | 공유 링크 | **없음 (MVP)**. 내보내기는 PDF |
+
+## 2. 핵심 흐름 (화면 → 화면)
+
+| # | 흐름 | 경로 |
+|---|---|---|
+| F1 | 가입 | `/welcome` → `/login` → `/onboarding/profile` → `/` |
+| F2 | 기록 | `/` → `/record`(activity → genre → role → **did, 여기서 저장 가능** → conditions → feelings → one-liner) → `/record/saved` → (한 줄·보강 썼으면) `/experience/[id]/summarize` → `/experience/[id]` |
+| F3 | 질문 → 남의 경험 | `/explore?experienceId=` → `/question/[id]` → `/card/[id]` → `/card/[id]/ask` |
+| F4 | 공개 | `/archive` → `/experience/[id]` → `/experience/[id]/publish` → 완료 후 `/experience/[id]` |
+| F5 | 회차 기록 | 푸시 리마인드 → `/experience/[id]/log/new` → 저장 → `/experience/[id]` |
+| F6 | 분석 | `/` 분석 카드 → `/analysis` → 근거 탭 → `/experience/[id]` |
+| F7 | 받은 질문에 답 | 푸시 → `/card/[myId]?qa=` → `/card/[myId]/qa/[qaId]/answer` |
+
+## 3. 네비 계층
+
+```
+app/
+├─ _layout.tsx                    Root Stack: 폰트·SafeArea·테마·QueryClient·Auth Provider, 알림 응답 리스너
+├─ +not-found.tsx
+│
+├─ (auth)/                        Stack.Protected guard = !session
+│   ├─ welcome.tsx
+│   └─ login.tsx                  (가입 = 로그인 화면 안의 분기, 방식은 TODO(기획))
+│
+├─ onboarding/                    Stack.Protected guard = session && !profile
+│   └─ profile.tsx
+│
+├─ (app)/                         Stack.Protected guard = session && profile
+│   ├─ _layout.tsx                Stack. unstable_settings.initialRouteName = '(tabs)'  ← 딥링크 뒤로가기용
+│   ├─ (tabs)/
+│   │   ├─ _layout.tsx            Tabs + 커스텀 TabBar (탭 순서: 홈 / 내 경험 / 탐색 / 프로필, PRD 11/03)
+│   │   ├─ index.tsx              홈
+│   │   ├─ archive.tsx            내 경험(보관소)
+│   │   ├─ explore.tsx            탐색
+│   │   └─ profile.tsx            내 프로필
+│   │
+│   ├─ record/                    기록 플로우 — fullScreenModal 로 띄우는 Stack
+│   │   ├─ _layout.tsx            draft 스토어 연결, 닫기 = "임시저장하고 나갈까요?"
+│   │   ├─ index.tsx              → 이어쓰기 확인 후 activity 로 redirect
+│   │   ├─ activity.tsx · genre.tsx · role.tsx · did.tsx
+│   │   ├─ conditions.tsx · feelings.tsx · one-liner.tsx
+│   │   └─ saved.tsx              저장 완료 (transparentModal)
+│   │
+│   ├─ experience/[id]/           내 경험 — 탭 위에 push
+│   │   ├─ index.tsx · summarize.tsx · questions.tsx · publish.tsx
+│   │   └─ log/new.tsx
+│   ├─ question/[id]/  index.tsx · answer.tsx
+│   ├─ card/[id]/      index.tsx · ask.tsx · qa/[qaId]/answer.tsx · qa/[qaId]/helpful.tsx
+│   ├─ user/[id].tsx
+│   ├─ analysis.tsx
+│   ├─ notifications.tsx
+│   ├─ profile-edit.tsx
+│   ├─ settings/       index.tsx · notifications.tsx · reminder/[experienceId].tsx
+│   ├─ search.tsx                 찾아보기 검색 (PR #31, R-7)
+│   ├─ export.tsx
+│   └─ report.tsx                 formSheet
+│
+└─ dev/gallery.tsx                __DEV__ 에서만
+```
+
+**상세 화면을 탭 밖(루트 Stack)에 둔 이유**: 원칙 6. 탭마다 Stack을 두면 `card/[id]`가 탐색 탭·홈 탭·알림에서 각각 다른 주소가 되고, 딥링크가 어느 탭에 열려야 할지 애매해진다. 대가는 **상세 화면에서 하단 탭바가 사라지는 것**. 시안에서 상세 화면에도 탭바가 보이면 이 결정을 다시 본다 → R-1
+
+---
+
+## 4. 라우트 표
+
+표시 방식: `tab` 탭 / `push` 기본 / `modal` 아래에서 올라옴 / `full` 전체 화면 모달 / `sheet` formSheet / `overlay` 투명 모달
+데이터: **DB** = Supabase 직접 (내 데이터, RLS) / **API** = FastAPI / **로컬** = 폰 저장소
+디자인: ✅ 시안 있음 / 🟨 일부 / ⬜ 없음(레이아웃만, 색·아이콘 금지 — CLAUDE.md 13장) / ❓ 확인 필요
+
+### 4.1 인증·온보딩
+
+| 화면 ID | 화면 | URL | 표시 | params | 데이터 | 뒤로가기 | 디자인 |
+|---|---|---|---|---|---|---|---|
+| ❓ | 시작 | `/welcome` | push | — | — | 앱 종료 | ❓ |
+| ❓ | 로그인·가입 | `/login` | push | — | Supabase Auth | `/welcome` | ❓ |
+| PRF-⑨ | 프로필 만들기 (닉네임 필수) | `/onboarding/profile` | push | — | DB `profile` insert | 없음 (로그아웃 버튼만) | ❓ |
+
+### 4.2 탭
+
+| 화면 ID | 화면 | URL | params | 데이터 | 디자인 |
+|---|---|---|---|---|---|
+| HOME-01 | 홈 (나가는 길: 3D 블록 → `/experience/[id]` · 미뤄둔 경험 중 **쓰다 만 기록 → `/record`(폰 임시저장 이어쓰기)**, **이번 주 안 쓴 진행 중 활동 → `/experience/[id]/log/new`** · 질문 카드 → `/question/[id]` · 질문 더보기 → `/explore?experienceId=` · 분석 카드 → `/analysis` · 알림 → `/notifications` · 기록하기 → `/record`) | `/` | — | DB `experience`·`experience_log`(주간 체크·미뤄둔 경험) · DB `question` 2개 · DB `notification` 안 읽은 수 · API `POST /analysis` (잠김·요약·`reask_count`) · 로컬 draft | 🟨 |
+| ARC-01/03 | 내 경험 (블록/리스트 · 담은 질문 · 내 분석) | `/archive` | `?view=block\|list` `?section=experiences\|questions` | DB `experience` (cursor 20) · DB `question` `saved=true` · DB `analysis_pattern` (`feedback in (yes,edit) and not hidden`) | 🟨 ⛔D-09 |
+| ❓ | 탐색 | `/explore` | `?experienceId=` (고른 내 경험) `?mode=questions\|cards` | DB `experience`(내 경험 고르기) · DB `question` + `question_batch` · API `GET /cards?genre=&role_filter=&cursor=` | ❓ |
+| PRF | 내 프로필 | `/profile` | — | DB `profile` (명세 1.7). 내 공개 카드 목록은 TODO(소윤). 남의 프로필과 **컴포넌트는 같게, 훅은 따로** (`useMyProfile` / `useUserProfile(id)`) | ❓ |
+
+### 4.3 기록 플로우 `/record/*` (full)
+
+| 화면 ID | 화면 | URL | 필수 | 데이터 |
+|---|---|---|---|---|
+| REC-01 | 활동 찾기 (상태·활동명·공식 활동·기수) | `/record/activity` | ✅ | API `GET /activities/search` · 공식 활동 고르면 분야·유형 미리 채움 · ~~`GET /activities/{id}/orgs`~~ 운영기관 빠짐 (12/7 회의, PR #29 → `has_orgs` 늘 false). 운영기관 칸 안 만듦 |
+| REC-02 | 분류 (분야·유형) | `/record/genre` | ✅ | 로컬 칩 상수 |
+| REC-03 | 역할·기간·장소 | `/record/role` | ✅ | — |
+| REC-04 | 주로 한 일 (칩 1~3 + 보강 80자) | `/record/did` | ✅ **저장 버튼 등장** | — |
+| REC-05 | 조건 | `/record/conditions` | | — |
+| REC-06 | 상황·감정 | `/record/feelings` | | — |
+| REC-07 | 한 줄 | `/record/one-liner` | | — |
+| ❓ | 저장 완료 | `/record/saved` (overlay) | | 저장: DB `experience` insert **한 번** · 여기서 첫 저장이면 푸시 권한 요청 (CLAUDE.md 11장) |
+
+- 모든 단계 params: `?editId=` (있으면 수정 모드. 저장은 `update ... eq(updated_at)` → 0행이면 `VERSION_CONFLICT`)
+- 상태: **draft 스토어**(Zustand + AsyncStorage persist, 7일). 단계 화면은 스토어만 읽고 쓴다. 서버 저장은 `saved`로 갈 때 한 번
+- **수정 모드는 draft와 칸을 따로 쓴다** (`newDraft` / `editDraft`). 같은 칸을 쓰면 쓰다 만 새 기록(폰 임시저장)을 덮어씀. 수정 모드는 persist 하지 않고, `record/index`의 "이어서 쓸까요?"도 건너뛴다
+- 4단계 이후 어느 단계에서든 "저장" → 남은 단계는 건너뜀
+- 저장 후 이동: 한 줄·보강이 있으면 `/experience/[id]/summarize`, 없으면 `/experience/[id]` (`router.replace`, 기록 모달은 닫힘 → 뒤로가기로 기록 화면에 안 돌아감)
+- 단계별 라우트를 고른 이유 → R-2
+
+### 4.4 내 경험
+
+| 화면 ID | 화면 | URL | 표시 | params | 데이터 | 디자인 |
+|---|---|---|---|---|---|---|
+| ARC-? | 경험 상세 (수정·추가 기록·내보내기·공개 설정·삭제·질문 보기) | `/experience/[id]` | push | id | DB `experience` · DB `experience_log` · API `POST /flow-summary` **(서버 미구현)** · API `GET /publish/status/{id}` ("다시 공개할까요?") | ❓ |
+| REC-08 | 정리 확인 (+ 더 적어보기) | `/experience/[id]/summarize` | push | id | API `POST /summarize` **(서버 미구현)** (503이면 조용히 `/experience/[id]`로) · DB `experience` `ai_tags` update | ❓ |
+| ❓ | 이 경험의 질문 | `/experience/[id]/questions` | push | id | DB `question`·`question_batch`(준비 중·실패) · API `/questions/regenerate`·`/retry` | ❓ |
+| PUB-01 | 공개 설정 (범위 → 미리보기·가림 → 확정) | `/experience/[id]/publish` | modal | id | API `/publish/preview`·`/confirm`(409 STALE 처리)·`/settings`·`/unpublish` | ❓ |
+| ❓ | 회차 기록 | `/experience/[id]/log/new` | sheet | id | DB `experience_log` insert. **id는 화면이 열릴 때 앱이 UUID 생성** (재전송 중복 방지). **경험이 `in_progress`가 아니면 RLS가 거부** → 화면이 열릴 때 먼저 확인하고 "끝난 활동이에요" 표시 | ❓ |
+
+### 4.5 질문
+
+| 화면 ID | 화면 | URL | 표시 | params | 데이터 |
+|---|---|---|---|---|---|
+| ❓ | 질문 상세 + 관련 경험 | `/question/[id]` | push | `?filter=all\|same_role\|different_role\|genre:{분야}` | DB `question` (담기·메모·해봤어요·`notify_on_related`) · API `POST /related` · `related_new` 끄기 |
+| ❓ | 더 적어보기 답하기 | `/question/[id]/answer` | sheet | id | API `POST /questions/{id}/answer` |
+
+- `type = write_more` 질문으로 `/question/[id]`에 들어오면 → `/question/[id]/answer`로 redirect (`/related`가 400이라서)
+- 모르는 `type`이면 "지금은 볼 수 없는 질문이에요"
+
+### 4.6 남의 카드
+
+| 화면 ID | 화면 | URL | 표시 | params | 데이터 |
+|---|---|---|---|---|---|
+| EXP-02 | 카드 상세 (Q&A·도움 이유·반응) | `/card/[id]` | push | `?qa=` (그 Q&A로 스크롤) | API `GET /cards/{id}` · API `POST /reactions` · 내 카드면 `is_mine` → "내 카드예요" |
+| QA-01 | 질문 남기기 | `/card/[id]/ask` | modal | id | API `POST /pii-check` → 연락처 있으면 "지우고 보낼까요?" → 응답 `cleaned`를 입력창에 다시 넣음 (PR #30) → `POST /qa` **(서버 미구현)** (429 한도, **403 = 질문 받기 꺼짐 → 이 화면 안에서 안내**, 6장 예외) |
+| QA-02 | 답하기 (카드 주인만) | `/card/[id]/qa/[qaId]/answer` | modal | id, qaId | API `POST /qa/{id}/answer` **(서버 미구현)** |
+| ❓ | 도움이 된 이유 | `/card/[id]/qa/[qaId]/helpful` | sheet | id, qaId | API `POST /qa/{id}/helpful` **(서버 미구현)** (409 중복) |
+| ❓ | 남의 프로필 | `/user/[id]` | push | id | API `GET /profiles/{id}` **(서버 미구현)**. **id가 나면 `/profile`로 replace**. 베타는 프로필 공개가 없어서 카드 목록이 늘 빈 상태 → 빈 상태 화면 필수 |
+| ❓ | 신고·차단 | `/report` | sheet | `?targetType=experience\|qa\|user&targetId=` | API `POST /reports` **(서버 미구현)** → 성공 시 이전 화면 닫고 목록 갱신 |
+
+### 4.7 분석·알림·설정·기타
+
+| 화면 ID | 화면 | URL | 표시 | params | 데이터 |
+|---|---|---|---|---|---|
+| ANA-01 | 분석 | `/analysis` | push | — | API `POST /analysis`·`/analysis/feedback`. 잠김이면 화면 안에서 잠김 상태 (redirect 안 함) |
+| ❓ | 알림함 | `/notifications` | push | — | DB `notification` (cursor=created_at, `read`만 update) |
+| ❓ | 설정 | `/settings` | push | — | 로그아웃(`push_device` delete), 계정 — TODO(기획) |
+| ❓ | 알림 설정 | `/settings/notifications` | push | — | DB `notification_setting` **upsert** (행이 없을 수 있음). `types` 키 = 분류 6개 `qa·recommend·reach·reminder·draft·verification`. 방해 금지 칸 없음 (11/24). 안드로이드 알림 채널 6개는 앱 시작 때 생성 |
+| ❓ | 활동별 리마인드 | `/settings/reminder/[experienceId]` | push | experienceId | DB `notification_setting.reminders` (`days` 0=일 … 6=토) |
+| EXP-03a | 찾아보기 검색 | `/search` | push | `?q=&group=` | API `GET /search?q=&group=&cursor=` (PR #31). 최근 검색어 = 로컬. 탐색 탭에서 진입 → R-7 |
+| PRF-⑩ | 프로필 편집 | `/profile-edit` | modal | — | DB `profile` update (셋 다 공개하면 "특정될 수 있어요") |
+| ❓ | 내보내기 | `/export` | modal | `?ids=` (경험 상세에서 오면 미리 선택) | DB `experience` → 로컬 expo-print → 공유 시트 |
+| — | 컴포넌트 갤러리 | `/dev/gallery` | push | — | `__DEV__` 아니면 not-found |
+
+### 4.8 만들지 않는 라우트 (자리만 알아둠)
+
+커피챗 신청·수락, 학교 메일 인증, 증빙 올리기, 경험 지도, 비교 화면, 사진 공개 — CLAUDE.md 13장. 이 기능으로 가는 버튼·알림은 **라우트를 만들지 않고** `/notifications`나 "곧 열려요" 시트로 처리.
+`403 PROFILE_VERIFICATION_REQUIRED` → 공개 화면 안에서 "프로필 공개는 학교 인증 후에 열려요" 안내 (인증 화면 없음).
+
+---
+
+## 5. 딥링크 표 (알림 → 화면)
+
+공통:
+- 푸시 data = `{ notification_id, type, payload }`. 아래 표의 payload는 `data.payload`
+- 탭하면 `data.notification_id`로 `notification.read = true` (로컬 알림은 id 없음 → 생략)
+- **5장 전체가 `jaehyun/notification` 브랜치 기준.** main에는 알림 생성 코드가 없음 (Q&A 트리거 함수만 있고 안 붙어 있음)
+- 구현 메모: 리스너는 앱이 켜진 뒤 온 알림만 잡는다. **앱이 꺼진 상태에서 알림을 눌러 열린 경우**는 앱 시작 때 마지막 알림 응답(`getLastNotificationResponseAsync` / `useLastNotificationResponse`)을 확인해서 이동 (9장 체크리스트 항목)
+- 앱이 꺼져 있다가 열리면 `(app)/_layout`의 `initialRouteName='(tabs)'` 덕에 **뒤로가기 = 홈**
+- 로그인 전에 알림을 탭하면 목적지를 기억해 뒀다가 로그인 후 이동
+- 목적지 글이 없어졌으면(404) 화면 안에서 `<Unavailable />` "지금은 볼 수 없는 글이에요" — redirect 하지 않음
+
+| type | payload | 이동 | 비고 |
+|---|---|---|---|
+| `new_question` | `experience_id, qa_id` | `/card/{experience_id}?qa={qa_id}` | 내 카드 상세 → 답하기 버튼 |
+| `answer` | `experience_id, qa_id` | `/card/{experience_id}?qa={qa_id}` | |
+| `helpful` | 생성 코드 없음 | 임시 `/notifications` | 18:00 발송 규칙만 있음. 목적지 후보: reach 화면 → TODO(기획) |
+| `saved` | 생성 코드 없음 | 임시 `/notifications` | 문구 "오늘 N명이 내 경험을 담았어요"(18:00) → 남이 내 카드를 담은 알림. 목적지 후보: reach 화면 → TODO(기획) |
+| `related_found` | `question_ids[]` | 1개: `/question/{id}` · 여러 개: **임시 `/question/{question_ids[0]}`** | 대상은 `notify_on_related` 켠 질문이지 담은 질문이 아님 → 보관소 담은 질문으로 보내면 안 보일 수 있음. 여러 개일 때 목적지 → R-8 |
+| `reminder` | `experience_id` | `/experience/{id}/log/new` | **서버 푸시만** (진행 중 활동, 그 주에 회차 기록 있으면 안 보냄). 누를 때 이미 끝난 활동이면 회차 화면이 "끝난 활동이에요" |
+| `draft` | — | `/record` | 앱 로컬 알림 (API 3장) → 이어쓰기 확인 |
+| `verification` | — | `/notifications` | 기능 없음 |
+| `coffeechat_request` · `coffeechat_result` | — | `/notifications` | 2순위, 만들지 않음 |
+| 모르는 type | — | `/notifications` | API 1.4 |
+
+~~방해 금지 묶음 "밤사이 알림 N개"~~ — 11/24 회의로 방해 금지 시간 없앰 (알림 브랜치 v0.3.7)
+
+## 6. 가드·리다이렉트·에러 → 화면
+
+| 상황 | 처리 위치 | 동작 |
+|---|---|---|
+| 세션 없음 | `Stack.Protected` | `(auth)`만 보임 |
+| 세션 있고 `profile` 없음 | `Stack.Protected` | `/onboarding/profile` |
+| API 401 `UNAUTHENTICATED` | API 클라이언트 한 곳 | signOut → 가드가 자동으로 `(auth)` |
+| 404 `NOT_FOUND` (비공개·차단·삭제) | 화면 | `<Unavailable />` |
+| 403 `FORBIDDEN` | 화면 | `<Unavailable />` (남의 데이터). **예외: `/card/[id]/ask`의 `POST /qa` 403 = 질문 받기 꺼짐 → 화면 안에서 안내** |
+| DB 직접 호출 거부 (PostgREST·트리거·check 에러) | 저장소(`src/api`) | `{error:{code}}` 형식이 아님 → 저장소에서 앱 에러 코드로 바꿔 올림. 예: 트리거 메시지 `QUESTION_SAVE_LIMIT`·`FORBIDDEN` → 같은 코드, `experience_log` RLS 거부 → `FORBIDDEN` (회차 화면이 먼저 막으므로 거의 안 남), `profile.nickname` check 위반 → `VALIDATION_FAILED` |
+| 503 `AI_UNAVAILABLE` | 화면 | 조용히 넘어감 (정리 확인은 건너뛰고 경험 상세로) |
+| 409 `VERSION_CONFLICT` | 기록 수정 | "다른 곳에서 고쳐졌어요" → 다시 불러오기 |
+| 기록 중 닫기 | `record/_layout` | draft 남기고 닫기 확인 |
+| `/user/{me}` | 화면 | `/profile`로 replace |
+| `write_more` 질문 상세 | 화면 | `/question/{id}/answer`로 replace |
+| `__DEV__` 아님 + `/dev/*` | 레이아웃 | not-found |
+
+에러 code → 문구 매핑은 `src/constants/errors.ts` 한 곳 (CLAUDE.md 14장). 화면은 **에러가 어디서 왔는지(서버/DB) 모른다** — 저장소가 둘 다 같은 `AppError { code }`로 바꿔서 올린다. `VERSION_CONFLICT`도 "0행 갱신"을 보고 저장소가 만든다.
+
+---
+
+## 7. 결정 필요 (하영 확정 → 이 문서 반영)
+
+| ID | 질문 | 추천 | 이유 / 대가 | 상태 |
+|---|---|---|---|---|
+| R-1 | 상세 화면을 탭 위 루트 Stack에 둘지, 탭마다 Stack을 둘지 | **루트 Stack** | 주소가 하나라 딥링크가 단순. 대가: 상세에서 탭바가 안 보임. 시안 확인 필요 | ✅ 12/19 |
+| R-2 | 기록 7단계: 단계별 라우트 vs 한 라우트 + 내부 상태 | **단계별 라우트 + draft 스토어** | 안드로이드 뒤로가기·iOS 스와이프가 단계마다 자연스러움, 단계 화면을 각자 테스트. 대가: 단계 전환 애니메이션은 Stack 기본값에 묶임 (시안에 특별한 전환이 있으면 재검토) | ✅ 12/19 |
+| R-3 | 기록 수정 진입: 1단계부터 vs 고칠 단계로 바로 | **고칠 단계로 바로** `/record/{step}?editId=` | 한 칸 고치려고 7단계를 넘기는 건 나쁨. TODO(디자인) | ⬜ |
+| R-4 | 탐색 탭 안의 두 흐름(내 경험 → 질문 / 공개 카드 목록) 전환 | **탭 안 세그먼트** (`?mode=questions\|cards`) | 라우트를 늘리지 않음. 시안 보고 확정 | ⬜ |
+| R-5 | 이 경험의 질문(`/experience/[id]/questions`)과 탐색 탭 질문 목록을 같은 컴포넌트로 | **같은 컴포넌트, 다른 라우트** | PRD 7.2.1: 세 곳이 같은 질문 | ⬜ |
+| R-6 | Expo Go vs 개발 빌드 | **개발 빌드** | 레포 CLAUDE.md 3장에서 확정 (11/09, 푸시 때문). 뼈대 1차는 Expo Go로도 돌지만 푸시·딥링크 확인은 개발 빌드 | ✅ 11/09 |
+| R-7 | 찾아보기 검색: 별도 라우트 `/search` vs 탐색 탭 안 모드 | **별도 라우트** | 검색은 입력창·최근 검색어·결과가 있는 독립 화면이고, 뒤로가기로 탐색에 돌아오는 게 자연스러움. 탐색 탭 상태를 안 건드림 | ✅ 12/19 |
+| R-8 | `related_found` 여러 개일 때 목적지 | 임시: 첫 질문. 기획 답 후 확정 | 후보: (a) 첫 질문 (b) 탐색 탭에 `related_new` 질문만 모아 보기 (c) 알림함. (b)가 맞지만 화면이 새로 필요 | ⬜ |
+| R-9 | 앱 스킴 이름 (`app.json` `scheme`, 딥링크 주소 앞부분) | **임시 `drunkengenz`** | 서비스 이름이 미정(D-08)이라 레포 이름으로. 바꾸면 테스트용 링크만 바뀌고 라우트는 그대로. 배포 전에 서비스 이름으로 교체 | ⬜ |
+
+## 8. 열린 질문 (기획·디자인)
+
+- 화면 ID `❓`: 기능명세서 1장 화면 목록·피그마 섹션과 맞춰 채울 것 (P0-T2 인벤토리 때)
+- 기능명세서 12.3 "화면 아직 없는 것" 9개가 위 표의 어느 행인지 → 디자인 ⬜ 표시
+- 가입 방식 (이메일? 소셜?) — `/login` 구성
+- `saved`, `helpful` 알림 payload와 목적지
+- 내 분석 화면이 보관소 섹션인지 `/analysis`와 같은 화면인지
+- **`/analysis` 진입점이 홈 분석 카드 하나뿐** — 보관소 '내 분석'에서도 `/analysis`로 가야 하는지 (기획). 홈 카드는 기록 3개 미만이면 잠김이라 그땐 분석으로 가는 길이 없음 (의도된 동작인지 확인)
+- **"내 경험이 닿은 곳"(reach) 화면**이 있는지 (CLAUDE.md 15장 용어, 알림 분류 `reach`, `helpful`·`saved` 알림 목적지 후보) — 생기면 `/reach` 라우트 추가
+- 안드로이드 알림 채널 6개 이름·중요도 (재현)
+- `jaehyun/notification` 브랜치 머지 시점 (재현) — 5장 확정 조건
+- **배포 위치·vLLM 상시 가동** (재현, 이슈 #19), 확인용 서버 ngrok 주소, Vault에 등록된 웹훅 주소, 로컬 서버와 확인용 서버가 같은 DB를 동시에 sweep 해도 되는지 (재현)
+- 서버 미구현 7개(`/profiles/{id}`·`/summarize`·`/flow-summary`·`/qa`·`/qa/{id}/answer`·`/qa/{id}/helpful`·`/reports`) 일정 (소윤)
+
+## 9. 검증 체크리스트 (뼈대 만든 뒤 직접 눌러보기)
+
+- [ ] F1~F7 흐름을 끝까지 이동, 각 화면에서 뒤로가기 목적지가 3장·4장과 같음
+- [ ] 앱 종료 상태에서 5장의 각 알림 URL을 `npx uri-scheme open drunkengenz://card/<id>` 로 열기 → 화면 표시 + 뒤로가기 = 홈 (R-9)
+- [ ] 앱 종료 상태에서 실제 알림을 눌러 열기 → 마지막 알림 응답으로 이동 (개발 빌드)
+- [ ] 로그아웃 상태에서 딥링크 → 로그인 후 목적지로 이동
+- [ ] 없는 id로 `/card/x`, `/experience/x`, `/question/x` → `<Unavailable />`
+- [ ] 기록 중 앱 종료 → 재실행 → "이어서 쓸까요?"
+- [ ] 기록 저장 후 뒤로가기로 기록 화면에 돌아가지 않음
+- [ ] `/user/{내 id}` → `/profile`
+- [ ] 화면 파일 중 `supabase`·`fetch`를 직접 import 하는 곳 0개
+
+## 변경 이력
+
+| 날짜 | 변경 |
+|---|---|
+| 2026-12-20 | v0.3.1 레포에 커밋 (`mobile/docs/`). R-1·R-2·R-7 확정 (12/19), R-9 행을 R-8 아래로 |
+| 2026-12-19 | v0.1 작성 (PRD ver.1·API v0.3.6·CLAUDE.md 기준). 화면 ID는 기능명세서 대조 전 |
+| 2026-12-19 | v0.3 클코 검토 11건: 0.5 제목 "뼈대 1차 범위", 가짜 세션 = 세션+프로필, 테스트 계정은 확인용 "하영" 계정 재사용, 0.6 환경 절 신설(서버 후보·로컬 서버 조건·sweep 겹침), 수정 모드 draft 분리, 꺼진 앱 알림 처리, `experience_log` 거부 → FORBIDDEN, R-6 확정(개발 빌드), R-9 스킴 임시 `drunkengenz`, E6·E7 → 5장, 8장에 배포·vLLM. P6 언급을 ROADMAP v2 P2로 |
+| 2026-12-19 | v0.2 레포 대조 반영 (클코 보고 17건): 기준 문서 버전 정정, 서버 미구현 7개 표시, 내 프로필 DB 직접, 운영기관 제거(PR #29), 연락처 지우기(PR #30), `/search` 추가(PR #31), 알림을 notification 브랜치 기준으로(방해 금지 삭제, reminder 서버만, related_found·helpful·saved 목적지), DB 에러 매핑, R-7·R-8 추가 |

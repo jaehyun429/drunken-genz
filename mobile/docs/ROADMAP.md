@@ -1,0 +1,220 @@
+# ROADMAP.md — 앱 프론트엔드 로드맵 & 작업 지침
+
+> 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
+> Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.1 · 최종 갱신: 2026-12-20
+> 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
+
+---
+
+## 0. 북극성
+
+> **같은 데이터를 여러 화면이 보여주고, 바꾸기 쉬운 구조.**
+
+모든 순서 결정은 이 질문 하나로 한다: **"나중에 이걸 바꾸려면 몇 군데를 고쳐야 하나?"**
+답이 "한 군데"가 되도록 **바꾸기 어려운 것(라우터·데이터 경로) → 눈에 보이는 것(부품·화면·3D)** 순으로 쌓는다.
+
+### v2.0에서 바뀐 전제 (12/19)
+- 앱 코드는 **`mobile/`에 새로 시작**한다 (레포에 앱 코드 0개 확인). v1의 "기존 `App.tsx`·`Tower.tsx` 이전" 작업은 없어짐. 3D 프로토타입이 따로 있으면 P5에서 가져온다
+- **디자인보다 구조 먼저.** 모든 화면을 `<ScreenStub>`으로 먼저 깔고, 디자인이 오면 stub 자리에 끼운다 (ROUTING 0.5장)
+- 백엔드가 상당 부분 만들어져 있으므로 **화면 디자인 전에 실제 서버를 붙여본다** (P2). 서버 미구현 7개는 mock 유지 (ROUTING 4장 "(서버 미구현)")
+
+---
+
+## 1. 이 문서를 읽는 법
+
+```
+Phase      몇 주짜리 큰 목표.          "왜 이 순서인가"가 있다
+  └ Milestone  눈으로 확인 가능한 결과.    "앱을 켜면 ~가 보인다"
+      └ Task       한 세션 = 한 커밋 크기.    리뷰 15분 안에 끝나는 크기
+          └ 완료 기준  체크리스트.              전부 ✅여야 Task 완료
+```
+
+### Task 크기 판단 기준 (하나라도 넘으면 쪼갠다)
+- 한 문장으로 설명이 안 된다
+- 변경이 대략 300줄을 넘는다 (생성 파일·stub 일괄 생성은 예외)
+- 화면이 2개 이상 걸려 있다 (같은 화면의 상태 여러 개는 OK, P1 stub 일괄 생성은 예외)
+- 하영이 15분 안에 리뷰할 수 없다
+
+### 모든 Task 공통 완료 기준 (Definition of Done)
+- [ ] `npm run check` 통과 (타입 검사 + 린트. P1-T1에서 만든다)
+- [ ] 기기(또는 웹)에서 직접 눈으로 확인함
+- [ ] P3 이후: 하드코딩된 색·간격 없음 (토큰만 사용)
+- [ ] 라우트를 바꿨으면 `ROUTING.md` 먼저 고침
+- [ ] 이 문서의 Task 체크박스 + 3장 "현재 위치" 갱신
+- [ ] 커밋 메시지: 루트 `CLAUDE.md` 규칙 따름 — `feat(P1-T2): 탭 라우터 구성`. 명세 화면이면 `feat(REC-04): …`
+
+---
+
+## 2. 전체 지도
+
+| Phase | 이름 | 끝나면 보이는 것 | 왜 이 순서 |
+|---|---|---|---|
+| **P0** | 문서 | 레포에 ROUTING·ROADMAP·CLAUDE_DESIGN이 있다 | 클코가 읽을 기준이 레포 안에 있어야 함 |
+| **P1** | 뼈대 | **모든 화면이 간판(stub)으로 있고, 눌러서 다 돌아다닌다.** 딥링크도 된다 | 화면을 만든 뒤 라우터를 넣으면 전부 옮겨야 함 |
+| **P2** | 데이터 층 + 실제 연결 | **stub 화면에 진짜 서버 데이터가 뜬다** (미구현 API는 mock) | 화면이 "어디서 가져오는지" 모르게 만들어야 갈아끼우기 쉬움. 서버와 어긋나는 곳을 디자인 전에 찾음 |
+| **P3** | 토큰·부품 | 버튼·칩·카드가 갤러리에 다 있다 | 화면은 부품 조립. 부품 없이 화면부터 만들면 같은 버튼이 세 벌 |
+| **P4** | 화면 | stub이 하나씩 진짜 화면으로 바뀐다 | 디자인 "뒤집어씌우기". 데이터는 이미 붙어 있음 |
+| **P5** | 3D | 홈·보관소에 블록이 들어간다 | 화면 틀 안에 끼우는 것. 성능 작업이 따로 큼 |
+| **P6** | 품질 | 실기기에서 빠르고, 예외 상황에 안 깨진다 | 마지막에 측정해서 고침 |
+
+> P3·P4는 디자인이 오는 순서대로 화면 단위로 겹쳐 진행해도 된다.
+
+---
+
+## P0. 문서
+
+- [x] **T1** `mobile/docs/`에 `ROUTING.md`·`ROADMAP.md`·`CLAUDE_DESIGN.md` 커밋 — ROUTING·ROADMAP 커밋 완료 (12/20), CLAUDE_DESIGN 은 P3 전에
+- [x] **T2** 루트 `CLAUDE.md`에 "앱 작업 전에 `mobile/docs/ROUTING.md`·`ROADMAP.md`를 읽는다. 라우트를 바꾸면 `ROUTING.md` 먼저" 추가
+- [x] **T3** ROUTING 7장 R-1·R-2·R-7 "확정 12/19" 표시
+  - 완료 기준: 새 클코 세션에서 "작업 전에 뭘 읽어야 해?"에 세 문서를 답한다
+
+**사람이 할 일 (코드와 병행):**
+- [ ] 재현 (P2 막힘): ① 확인용 서버 ngrok 주소 ② 확인용 "하영" 계정에 비밀번호 걸기 ③ Vault 웹훅 주소 ④ 로컬 서버와 확인용 서버 동시 sweep 괜찮은지 (ROUTING 0.6)
+- [ ] 재현: `jaehyun/notification` 머지 시점, 안드로이드 알림 채널 6개, 배포 위치(이슈 #19)
+- [ ] 소윤: 서버 미구현 7개 일정
+- [ ] 지은: ROUTING 8장 질문 (D-10 미뤄둔 경험, 분석 진입점, reach 화면, 로그인 방식)
+- [x] ~~팀: Expo Go vs 개발 빌드~~ → 개발 빌드 확정 (CLAUDE.md 3장, 11/09). 뼈대 1차는 Expo Go로도 확인 가능
+
+---
+
+## P1. 뼈대 — "간판만 있는 앱"
+
+**목표:** ROUTING.md 3장 트리 그대로 모든 라우트가 존재하고, 각 화면은 `<ScreenStub>`. 체험판(라우팅 뼈대 체험판 artifact)과 같은 동작을 진짜 앱에서.
+
+### M1-1. 프로젝트
+- [ ] **T1** `mobile/`에 Expo(TypeScript) 생성, Expo Router, `app.json` scheme `drunkengenz`(ROUTING R-9 임시), `tsconfig` 경로 별칭(`@/`), `npm run check`, `.gitignore`(node_modules·.expo·ios·android), `.env.example`(ROUTING 0.6 변수)
+  - 완료 기준: 기기·웹에서 빈 화면이 뜸. `npm run check` 통과
+
+### M1-2. 라우터
+- [ ] **T2** `app/_layout.tsx`: SafeArea·QueryClient·세션 Provider 자리. `Stack.Protected` 가드 3개 (`(auth)` / `onboarding` / `(app)`) + 개발용 가짜 세션 `EXPO_PUBLIC_DEV_SESSION=1`
+- [ ] **T3** `(app)/(tabs)` 탭 4개 (홈 / 내 경험 / 탐색 / 프로필, 기본 탭바), `(app)/_layout`에 `initialRouteName='(tabs)'`
+- [ ] **T4** `<ScreenStub>` 컴포넌트: 화면 ID·이름·받은 params·데이터 출처(DB/API/로컬)·나가는 길 버튼. 화면 정의는 `src/navigation/screens.ts` **한 곳**(ROUTING 4장을 코드로 옮긴 표)에서 읽음
+- [ ] **T5** 나머지 라우트 파일 전부 생성 (ROUTING 3장 트리), 각 파일은 `<ScreenStub id="..."/>` 한 줄. 표시 방식(push/modal/full/sheet/overlay)은 레이아웃 `options`로
+  - 완료 기준: ROUTING 2장 흐름 F1~F7을 끝까지 눌러 이동. 뒤로가기 목적지가 ROUTING과 같음
+- [ ] **T6** 기록 플로우 draft 스토어 (Zustand + AsyncStorage persist, 7일), 수정 모드는 칸 분리·persist 안 함, 닫기 확인, 저장 후 `replace`로 기록 화면 제거
+- [ ] **T7** 딥링크: 알림 응답 리스너 + 앱 시작 때 마지막 알림 응답 확인 → ROUTING 5장 표대로 이동 (`src/navigation/deeplink.ts` 한 곳). 가드 리다이렉트(`write_more`, `/user/{me}`)
+  - 완료 기준: ROUTING 9장 검증 체크리스트 중 딥링크·리다이렉트 항목 통과 (`npx uri-scheme open`)
+
+**하지 말 것:** 색·아이콘·레이아웃 디자인. 서버 호출.
+
+---
+
+## P2. 데이터 층 + 실제 연결
+
+**목표:** 화면은 훅만 부른다. 훅 뒤에서 실제 서버 또는 mock이 돈다. stub 화면에 **응답 원본(JSON)을 그대로** 띄워 확인한다.
+
+```
+Supabase / FastAPI   ← 진짜 원본
+      ↑
+src/api/*            ← 저장소: 서버와 대화하는 유일한 곳. 영역별로 real / mock 구현
+      ↑                 DB 에러·서버 에러를 같은 AppError { code }로 바꿔 올림 (ROUTING 6장)
+src/features/*/hooks ← TanStack Query 훅: 앱 안의 단 하나의 사본(캐시)
+      ↑
+app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
+```
+
+### M2-1. 기반
+- [ ] **T1** 타입: `supabase gen types typescript` → `src/types/supabase.ts`, 서버 타입은 PR #34 `gen_app_types.sh` 결과를 `src/types/server-api.ts`로 (위치는 재현과 합의). 앱 모델 `models.ts` + mapper
+- [ ] **T2** Supabase 클라이언트(anon 키) + FastAPI 클라이언트(JWT 첨부, `{error:{code}}` 파싱) + `AppError` + `src/constants/errors.ts`
+- [ ] **T3** 개발용 로그인: `__DEV__`에서 확인용 "하영" 계정 `signInWithPassword` (`.env.local`, 커밋 금지). 가드를 실제 세션으로 전환. 서버 주소는 ROUTING 0.6 후보 중 하나
+  - 완료 기준: 앱 실행 → 자동 로그인 → 홈. 로그아웃 → `(auth)` stub
+
+### M2-2. 관통 한 줄 (walking skeleton) ⭐
+- [ ] **T4** 보관소: `experience` 목록을 실제 Supabase에서 → `/archive` stub에 JSON으로. 경험 하나 눌러 `/experience/[id]`에서 단건 조회
+  - 완료 기준: 실제 데이터가 보임. 명세와 다른 점을 `CLAUDE_DESIGN.md` 8장에 B-xx로 기록
+
+### M2-3. 영역별 연결 (영역 1개 = Task 1개, 서버 구현된 것부터)
+- [ ] **T5** 기록 저장: draft → `experience` insert, 수정(`updated_at` 체크 → `VERSION_CONFLICT`), `/activities/search`
+- [ ] **T6** 질문: `question`·`question_batch` 읽기, 담기·메모, `/questions/regenerate`·`/retry`·`/{id}/answer`, `/related`
+- [ ] **T7** 탐색·카드: `GET /cards`, `GET /cards/{id}`, `/reactions`, `/search`
+- [ ] **T8** 공개: `/publish/preview`·`/confirm`(409 STALE)·`/settings`·`/unpublish`·`/status`
+- [ ] **T9** 분석: `/analysis`·`/analysis/feedback`
+- [ ] **T10** 프로필·알림함·알림 설정·회차 기록 (DB 직접)
+- [ ] **T11** 서버 미구현 7개는 mock 저장소로 (`/profiles/{id}`·`/summarize`·`/flow-summary`·`/qa`·`/qa/{id}/answer`·`/qa/{id}/helpful`·`/reports`). 서버가 생기면 저장소만 교체
+
+각 Task 완료 기준: 해당 stub 화면들에 실제 응답 표시 · 에러 코드별 동작 확인(404 → `<Unavailable />` 등) · **화면 파일에 `supabase`·`fetch` import 0개**
+
+---
+
+## P3. 토큰·부품
+
+**목표:** 화면을 만들 때 필요한 부품이 전부 미리 있다. 화면 작업은 조립만.
+
+- [ ] **T1** Figma `get_variable_defs`로 토큰 → `src/theme/` (1층 primitive / 2층 semantic). CLAUDE_DESIGN 2장
+- [ ] **T2** SUIT 폰트 굵기별 정적 파일 + `expo-font`, 로딩 전 스플래시 유지
+- [ ] **T3** 개발용 갤러리 `app/dev/gallery.tsx` (`__DEV__`에서만)
+- [ ] **T4~** 부품 (CLAUDE_DESIGN 4장 순서, 부품 1~2개 = Task 1개): Button · Icon · Chip · Card · Header · TabBar · BottomSheet · BlockTag · LockedCard · Check · `<Unavailable />` · 빈 상태 · 로딩
+
+각 부품 완료 기준: 갤러리에 모든 상태 · 긴 텍스트/빈 값으로도 안 깨짐 · 토큰만 사용 · CLAUDE_DESIGN 4장 ✅
+
+---
+
+## P4. 화면 — stub을 진짜 화면으로
+
+**목표:** 디자인된 화면이 실제 데이터로 동작한다. **화면 1개 = Milestone 1개.** 디자인 없는 화면은 stub 유지 (CLAUDE.md 13장).
+
+권장 순서 (사용자 핵심 흐름 순, 디자인이 온 것부터):
+1. **M4-1 HOME-01 홈** (기본 · 분석 잠김/해제 · 미뤄둔 경험 · 알림 진입) — 3D 자리는 박스
+2. **M4-2 ARC 보관소** (블록/리스트 · 담은 질문 · 내 분석) ⛔ D-09
+3. **M4-3 REC 기록 7단계 + 저장 완료 + 정리 확인**
+4. **M4-4 이후** 질문 상세 → 카드 상세 → 탐색 → 공개 → 분석 → 프로필 → 알림 …
+
+### 화면 하나를 만드는 레시피 (모든 M4-x 공통, 단계 = Task)
+| 단계 | 할 일 | 결과물 |
+|---|---|---|
+| ① 읽기 | 해당 화면 프레임들 + 주석, CLAUDE_DESIGN 5장, ROUTING 4장 그 줄 | 상태 목록, 질문 목록 |
+| ② 계획 | 상태 목록(로딩/빈/에러 포함), 쓰는 훅(이미 P2에 있음), 재사용 부품, 부족한 부품을 **코드 전에 하영에게 보여줌** | 짧은 계획 (승인 후 진행) |
+| ③ 정적 레이아웃 | stub을 지우고 기본 상태 하나 | 화면이 보임 |
+| ④ 상태 분기 | 나머지 상태들 | 모든 상태 전환 가능 |
+| ⑤ 인터랙션 | 탭·시트·이동·애니메이션 | 시안 흐름대로 동작 |
+| ⑥ 예외 | 긴 텍스트, 데이터 0개/많을 때, 작은 화면, 에러 코드 | 안 깨짐 |
+| ⑦ 기록 | CLAUDE_DESIGN 5장 ✅, 새 질문 8장 | 문서 최신 |
+
+> ②에서 부족한 부품이 나오면 화면 작업을 멈추고 P3 방식으로 부품부터.
+
+---
+
+## P5. 3D
+
+**목표:** "무엇을 그리나(렌더링)"와 "어디에 놓나(레이아웃)"를 분리해서 홈과 보관소가 같은 재료를 쓴다. 기준: `블록탑_구현명세_SPEC.md`
+
+- [ ] **T1** 3D 프로토타입 코드 가져오기(있으면) → `src/three/`. 3D import는 `src/three/r3f`에서만
+- [ ] **T2** 공통 재료 추출: 블록 메시·재질, 회전 제스처, 선택 애니메이션 → `src/three/blocks/`
+- [ ] **T3** 레이아웃 인터페이스 `(blocks) => 위치·회전 배열`. `TowerLayout`(보관소: 쌓기)
+- [ ] **T4** `HomeLayout`(홈: 흩어놓기) + 블록 탭 → 가운데로 → `/experience/[id]`
+- [ ] **T5** 안 보이는 탭의 캔버스 `frameloop` 정지 (SPEC T4)
+
+---
+
+## P6. 품질
+
+- [ ] **T1** 실기기 성능표 (SPEC T8): 기준 기기, 경험 8/32/128개, fps
+- [ ] **T2** 모션 줄이기 대응 (SPEC T3)
+- [ ] **T3** 접근성: 터치 영역 44pt, 스크린리더 라벨
+- [ ] **T4** 엣지 케이스 순회: 오프라인, 긴 텍스트, 경험 0개, 세션 만료, 딥링크 전체 (ROUTING 9장)
+
+---
+
+## 3. 현재 위치
+
+| 항목 | 값 |
+|---|---|
+| 지금 Phase | **P1** (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
+| 다음 Task | P1-T1 `mobile/` Expo 프로젝트 생성 |
+| 막고 있는 것 | P2: 서버 주소·테스트 계정 비밀번호 (재현). P1은 막힌 것 없음 |
+| 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9 (R-1·R-2·R-7 확정 12/19) |
+| 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
+| 대기 중인 기획/서버 답 | D-08, D-10, ROUTING 8장 |
+
+> Claude Code: Task를 끝낼 때마다 이 표를 갱신한다.
+
+---
+
+## 4. 변경 이력
+| 날짜 | 변경 |
+|---|---|
+| 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
+| 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-20 | v2.0.1: P0 완료 체크 (CLAUDE_DESIGN 은 P3 전에 따로 커밋), 현재 위치 P1 |
+| 2026-12-19 | **v2.0**: 앱 새로 시작 전제로 재구성. 순서 = 문서 → 뼈대(stub) → 데이터+실제 연결 → 토큰·부품 → 화면 → 3D → 품질. 서버 미구현 7개 mock, 커밋 규칙을 루트 CLAUDE.md에 맞춤 |
