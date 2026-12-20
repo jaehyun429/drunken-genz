@@ -1,11 +1,13 @@
 // 루트 레이아웃 (ROUTING 3장). Provider 를 감싸고, 인증 가드 세 개로 보이는 그룹을 고른다 (원칙 5: 가드는 여기 한 곳)
-// 폰트·테마·알림 응답 리스너는 뒤 Task 에서 (P3, P1-T7)
+// 폰트·테마는 P3
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '@/auth/session';
+import { useDraftReminderSync } from '@/features/record/draftReminder';
+import { useNotificationRouting } from '@/navigation/notificationRouting';
 
 export default function RootLayout() {
   // 앱 안의 단 하나의 캐시 (ROADMAP P2). 다시 그려져도 새로 만들지 않게 state 에 둔다
@@ -23,6 +25,10 @@ export default function RootLayout() {
 
 function RootStack() {
   const { session, profile } = useSession();
+  // 알림을 누르면 ROUTING 5장대로 이동. 로그인 전이면 목적지를 기억했다가 (app) 가드를 통과한 뒤
+  useNotificationRouting(session && profile);
+  // "쓰다 만 기록" 2일째 로컬 알림 예약 맞추기
+  useDraftReminderSync();
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!session}>

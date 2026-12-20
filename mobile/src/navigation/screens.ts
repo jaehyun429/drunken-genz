@@ -2,6 +2,8 @@
 // 라우트를 바꾸면 ROUTING.md 를 먼저 고치고 이 표를 맞춘다.
 // 뼈대 단계(P1)의 <ScreenStub> 이 이 표를 읽어 화면 ID·이름·데이터 출처·나가는 길 버튼을 그린다.
 
+import { DEV_USER_ID } from '@/auth/session';
+
 // 화면 키 (ROUTING 4장 행 하나 = 키 하나). 아래 SCREENS 표와 같은 순서
 export type ScreenKey =
   | 'welcome'
@@ -83,6 +85,9 @@ export const MOCK_ID = {
   card: 'card-1',
   qa: 'qa-1',
   user: 'user-2',
+  // 'wm-' 로 시작하면 더 적어보기 질문으로 본다 (redirects.ts isWriteMoreQuestion, 뼈대 mock 규칙)
+  writeMoreQuestion: 'wm-1',
+  me: DEV_USER_ID,
 } as const;
 
 // 공통으로 쓰는 버튼
@@ -271,7 +276,10 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
       { via: 'DB', detail: 'question · question_batch (준비 중·실패)' },
       { via: 'API', detail: 'POST /questions/regenerate · /questions/retry' },
     ],
-    exits: [{ label: '질문 → 질문 상세', to: 'question', params: { id: MOCK_ID.question } }],
+    exits: [
+      { label: '질문 → 질문 상세', to: 'question', params: { id: MOCK_ID.question } },
+      { label: '더 적어보기 질문 → 답하기로 바뀜', to: 'question', params: { id: MOCK_ID.writeMoreQuestion } },
+    ],
     notes: ['탐색 탭 질문 목록과 같은 컴포넌트 (R-5)'],
   },
   experiencePublish: {
@@ -299,7 +307,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
       { label: '같은 역할만', kind: 'replace', to: 'question', params: { id: '$id', filter: 'same_role' } },
       { label: '더 적어보기 답하기', to: 'questionAnswer', params: { id: '$id' } },
     ],
-    notes: ['?filter=all|same_role|different_role|genre:{분야}', 'type=write_more 면 /question/[id]/answer 로 replace (P1-T7)'],
+    notes: ['?filter=all|same_role|different_role|genre:{분야}', 'type=write_more 면 /question/[id]/answer 로 replace (redirects.ts)'],
   },
   questionAnswer: {
     specId: '❓', name: '더 적어보기 답하기', route: '/question/[id]/answer', presentation: 'sheet',
@@ -319,6 +327,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
       { label: '답하기 (카드 주인)', to: 'cardQaAnswer', params: { id: '$id', qaId: MOCK_ID.qa } },
       { label: '도움이 된 이유', to: 'cardQaHelpful', params: { id: '$id', qaId: MOCK_ID.qa } },
       { label: '작성자 프로필', to: 'user', params: { id: MOCK_ID.user } },
+      { label: '내 카드의 작성자(나) → 내 프로필로 바뀜', to: 'user', params: { id: MOCK_ID.me } },
       { label: '신고·차단', to: 'report', params: { targetType: 'experience', targetId: '$id' } },
     ],
     notes: ['?qa= 면 그 Q&A 로 스크롤'],
@@ -348,7 +357,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
       { label: '카드 → 카드 상세', to: 'card', params: { id: MOCK_ID.card } },
       { label: '신고·차단', to: 'report', params: { targetType: 'user', targetId: '$id' } },
     ],
-    notes: ['id 가 나면 /profile 로 replace (P1-T7)', '베타는 카드 목록이 늘 빈 상태'],
+    notes: ['id 가 나면 /profile 로 replace (redirects.ts)', '베타는 카드 목록이 늘 빈 상태'],
   },
   report: {
     specId: '❓', name: '신고·차단', route: '/report', presentation: 'sheet',
@@ -371,7 +380,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
       { label: 'related_found → 질문', to: 'question', params: { id: MOCK_ID.question } },
       { label: 'reminder → 회차 기록', to: 'experienceLogNew', params: { id: MOCK_ID.experience } },
     ],
-    notes: ['목적지는 ROUTING 5장 표와 같음 (P1-T7 deeplink.ts)'],
+    notes: ['목적지는 ROUTING 5장 표와 같음 (deeplink.ts)', '가짜 알림 버튼: 폰은 로컬 알림을 띄우고 누르면 이동, 웹은 누른 것처럼 바로 이동'],
   },
   settings: {
     specId: '❓', name: '설정', route: '/settings', presentation: 'push',

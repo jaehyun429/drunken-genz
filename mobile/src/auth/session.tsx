@@ -7,17 +7,22 @@ export type SessionState = {
   session: boolean;
   // 내 profile 행이 있는지 (없으면 온보딩). P2 에서 profile 조회 결과로 바뀐다
   profile: boolean;
+  // 내 사용자 id. 로그아웃이면 null. P2 에서 Supabase 세션의 user.id
+  userId: string | null;
 };
+
+// 가짜 세션의 내 id. 뼈대에서 /user/{내 id} → /profile 확인용 (screens.ts 의 MOCK_ID.me)
+export const DEV_USER_ID = 'user-me';
 
 // 0 = 로그아웃 / 1 = 세션+프로필 (기본) / no-profile = 세션만
 export function devSessionFromEnv(value: string | undefined): SessionState {
   switch (value) {
     case '0':
-      return { session: false, profile: false };
+      return { session: false, profile: false, userId: null };
     case 'no-profile':
-      return { session: true, profile: false };
+      return { session: true, profile: false, userId: DEV_USER_ID };
     default:
-      return { session: true, profile: true };
+      return { session: true, profile: true, userId: DEV_USER_ID };
   }
 }
 
