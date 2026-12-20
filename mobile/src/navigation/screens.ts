@@ -175,35 +175,35 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
   // ---------- 4.3 기록 플로우 (full) ----------
   record: {
     specId: '❓', name: '기록 시작 (이어쓰기 확인)', route: '/record', presentation: 'full',
-    data: [{ via: 'local', detail: 'draft 스토어 (P1-T6)' }],
-    exits: [
-      { label: '새로 쓰기 → 활동 찾기', kind: 'replace', to: 'recordActivity' },
-      BACK,
+    data: [{ via: 'local', detail: 'draft 스토어 (폰에 7일)' }],
+    exits: [BACK],
+    notes: [
+      '쓰다 만 새 기록이 있을 때만 이 화면 ("이어서 쓸까요?"). 없으면 활동 찾기로 바로',
+      '?editId= 면 확인 없이 활동 찾기로 (수정 모드)',
     ],
-    notes: ['이어쓰기 확인 후 activity 로 redirect (P1-T6)'],
   },
   recordActivity: {
     specId: 'REC-01', name: '활동 찾기 (상태·활동명·공식 활동·기수)', route: '/record/activity', presentation: 'full',
     data: [{ via: 'API', detail: 'GET /activities/search (운영기관 칸 없음, PR #29)' }],
-    exits: [{ label: '다음 → 분류', to: 'recordGenre' }, BACK],
+    exits: [{ label: '다음 → 분류', to: 'recordGenre', params: { editId: '$editId' } }, BACK],
     notes: ['모든 단계 ?editId= 면 수정 모드 (R-3)'],
   },
   recordGenre: {
     specId: 'REC-02', name: '분류 (분야·유형)', route: '/record/genre', presentation: 'full',
     data: [{ via: 'local', detail: '칩 상수' }],
-    exits: [{ label: '다음 → 역할·기간·장소', to: 'recordRole' }, BACK],
+    exits: [{ label: '다음 → 역할·기간·장소', to: 'recordRole', params: { editId: '$editId' } }, BACK],
   },
   recordRole: {
     specId: 'REC-03', name: '역할·기간·장소', route: '/record/role', presentation: 'full',
     data: [],
-    exits: [{ label: '다음 → 주로 한 일', to: 'recordDid' }, BACK],
+    exits: [{ label: '다음 → 주로 한 일', to: 'recordDid', params: { editId: '$editId' } }, BACK],
   },
   recordDid: {
     specId: 'REC-04', name: '주로 한 일 (칩 1~3 + 보강 80자)', route: '/record/did', presentation: 'full',
     data: [],
     exits: [
-      { label: '저장 (여기서부터 가능)', kind: 'replace', to: 'recordSaved' },
-      { label: '다음 → 조건', to: 'recordConditions' },
+      { label: '저장 (여기서부터 가능)', kind: 'replace', to: 'recordSaved', params: { editId: '$editId' } },
+      { label: '다음 → 조건', to: 'recordConditions', params: { editId: '$editId' } },
       BACK,
     ],
   },
@@ -211,8 +211,8 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     specId: 'REC-05', name: '조건', route: '/record/conditions', presentation: 'full',
     data: [],
     exits: [
-      { label: '저장', kind: 'replace', to: 'recordSaved' },
-      { label: '다음 → 상황·감정', to: 'recordFeelings' },
+      { label: '저장', kind: 'replace', to: 'recordSaved', params: { editId: '$editId' } },
+      { label: '다음 → 상황·감정', to: 'recordFeelings', params: { editId: '$editId' } },
       BACK,
     ],
   },
@@ -220,15 +220,15 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     specId: 'REC-06', name: '상황·감정', route: '/record/feelings', presentation: 'full',
     data: [],
     exits: [
-      { label: '저장', kind: 'replace', to: 'recordSaved' },
-      { label: '다음 → 한 줄', to: 'recordOneLiner' },
+      { label: '저장', kind: 'replace', to: 'recordSaved', params: { editId: '$editId' } },
+      { label: '다음 → 한 줄', to: 'recordOneLiner', params: { editId: '$editId' } },
       BACK,
     ],
   },
   recordOneLiner: {
     specId: 'REC-07', name: '한 줄', route: '/record/one-liner', presentation: 'full',
     data: [],
-    exits: [{ label: '저장', kind: 'replace', to: 'recordSaved' }, BACK],
+    exits: [{ label: '저장', kind: 'replace', to: 'recordSaved', params: { editId: '$editId' } }, BACK],
   },
   recordSaved: {
     specId: '❓', name: '저장 완료', route: '/record/saved', presentation: 'overlay',
@@ -237,7 +237,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
       { label: '한 줄·보강 썼으면 → 정리 확인', kind: 'replace', to: 'experienceSummarize', params: { id: MOCK_ID.experience } },
       { label: '안 썼으면 → 경험 상세', kind: 'replace', to: 'experience', params: { id: MOCK_ID.experience } },
     ],
-    notes: ['기록 모달은 닫힌다 — 뒤로가기로 기록 화면에 안 돌아감 (P1-T6)'],
+    notes: ['나가는 길은 모두 draft 를 지우고 기록 모달 전체를 닫는다 — 뒤로가기로 기록 화면에 안 돌아감 (RecordFlow finish)'],
   },
 
   // ---------- 4.4 내 경험 ----------

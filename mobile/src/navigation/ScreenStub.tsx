@@ -1,6 +1,7 @@
 // 뼈대 단계의 간판 화면 (ROUTING 0.5, ROADMAP P1-T4). 디자인 없음 — 글자와 기본 버튼만.
 // 화면 정보는 screens.ts 표에서 읽는다. 디자인이 오면 라우트 파일이 이 컴포넌트 대신 진짜 화면을 import 한다
 import { router, useLocalSearchParams, type Href } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Button, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,12 +13,17 @@ const VIA_LABEL = { DB: 'DB', API: 'API', local: '로컬', auth: 'Auth' } as con
 function resolveParams(params: Record<string, string> | undefined, current: Record<string, string>) {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(params ?? {})) {
-    out[key] = value.startsWith('$') ? (current[value.slice(1)] ?? '') : value;
+    const resolved = value.startsWith('$') ? current[value.slice(1)] : value;
+    // 넘길 값이 없으면 빼서 주소에 ?editId= 같은 빈 칸이 안 붙게
+    if (resolved) out[key] = resolved;
   }
   return out;
 }
 
-function go(exit: Exit, current: Record<string, string>, here: ScreenKey) {
+// onExit: 화면이 이동을 가로챌 때 (예: 기록 저장 완료 → 모달 전체 닫기). true 를 돌려주면 여기서는 이동하지 않는다
+type OnExit = (exit: Exit, href: Href) => boolean;
+
+function go(exit: Exit, current: Record<string, string>, here: ScreenKey, onExit?: OnExit) {
   if (exit.kind === 'back') {
     if (router.canGoBack()) router.back();
     else router.replace('/');
@@ -28,11 +34,19 @@ function go(exit: Exit, current: Record<string, string>, here: ScreenKey) {
   const next = resolveParams(exit.params, current);
   const params = exit.to === here ? { ...current, ...next } : next;
   const href = { pathname: SCREENS[exit.to].route, params } as unknown as Href;
+  if (onExit?.(exit, href)) return;
   if (exit.kind === 'replace') router.replace(href);
   else router.push(href);
 }
 
-export function ScreenStub({ id }: { id: ScreenKey }) {
+type Props = {
+  id: ScreenKey;
+  // 화면별로 붙이는 칸 (예: 기록 draft 상태). 데이터 출처 아래에 그린다
+  extra?: ReactNode;
+  onExit?: OnExit;
+};
+
+export function ScreenStub({ id, extra, onExit }: Props) {
   const screen = SCREENS[id];
   // 배열로 온 값(같은 이름 여러 번)은 쉼표로 합쳐 보여준다
   const raw = useLocalSearchParams();
@@ -48,7 +62,7 @@ export function ScreenStub({ id }: { id: ScreenKey }) {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
         {/* 헤더를 숨겨 두어서(뼈대) 폰에서도 누를 수 있는 뒤로가기. 탭 화면엔 없음.
             갈 곳이 있는지는 누를 때 본다 — 그릴 때 계산하면 값이 갱신되지 않는다 */}
-        {screen.presentation !== 'tab' ? <Button title="← 뒤로" onPress={() => go({ label: '← 뒤로', kind: 'back' }, params, id)} /> : null}
+        {screen.presentation !== 'tab' ? <Button title="← 뒤로" onPress={() => go({ label: '← 뒤로', kind: 'back' }, params, id, onExit)} /> : null}
         <Text>{screen.specId} · {screen.presentation}</Text>
         <Text style={{ fontSize: 20, fontWeight: 'bold' }}>{screen.name}</Text>
         <Text>{screen.route}</Text>
@@ -72,6 +86,8 @@ export function ScreenStub({ id }: { id: ScreenKey }) {
           </>
         ) : null}
 
+        {extra}
+
         {screen.placeholder3d ? (
           <View style={{ height: 120, borderWidth: 1, borderStyle: 'dashed', justifyContent: 'center', alignItems: 'center' }}>
             <Text>3D 자리 (P5)</Text>
@@ -80,7 +96,7 @@ export function ScreenStub({ id }: { id: ScreenKey }) {
 
         <Text style={{ fontWeight: 'bold' }}>나가는 길</Text>
         {screen.exits.map((exit, i) => (
-          <Button key={`${i}-${exit.label}`} title={exit.label} onPress={() => go(exit, params, id)} />
+          <Button key={`${i}-${exit.label}`} title={exit.label} onPress={() => go(exit, params, id, onExit)} />
         ))}
       </ScrollView>
     </SafeAreaView>

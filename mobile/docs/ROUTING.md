@@ -1,8 +1,8 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.3 (2026-12-20, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.4 (2026-12-20, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 **`jaehyun/notification` 브랜치(미머지, PR 없음)** 기준, 루트 `CLAUDE.md`
-> `CLAUDE_DESIGN.md`·`ROADMAP.md`는 아직 레포에 없음 → `mobile/docs/`에 같이 커밋할 것
+> `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
 > **Claude Code: 화면을 만들기 전에 이 문서를 읽는다. 라우트를 추가·변경하면 이 문서를 먼저 고친다.**
 
@@ -314,6 +314,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-20 | v0.3.4 머리말: ROADMAP 레포에 있음, CLAUDE_DESIGN 은 P3 전에 |
 | 2026-12-20 | v0.3.3 6장 가드: 로그아웃이면 `/welcome`부터, 프로필 없으면 `/dev/*`도 숨김 (P1-T5 에서 발견) |
 | 2026-12-20 | v0.3.2 가짜 세션 값 셋 (`0` / `1` / `no-profile`), 값 바꾸면 `expo start -c` |
 | 2026-12-20 | v0.3.1 레포에 커밋 (`mobile/docs/`). R-1·R-2·R-7 확정 (12/19), R-9 행을 R-8 아래로 |

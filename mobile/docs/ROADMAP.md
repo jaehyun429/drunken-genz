@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.7 · 최종 갱신: 2026-12-20
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.8 · 최종 갱신: 2026-12-20
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -106,7 +106,8 @@ Phase      몇 주짜리 큰 목표.          "왜 이 순서인가"가 있다
 - [x] **T5** 나머지 라우트 파일 전부 생성 (ROUTING 3장 트리), 각 파일은 `<ScreenStub id="..."/>` 한 줄. 표시 방식(push/modal/full/sheet/overlay)은 레이아웃 `options`로
   - 완료 기준: ROUTING 2장 흐름 F1~F7을 끝까지 눌러 이동. 뒤로가기 목적지가 ROUTING과 같음
   - 12/20 완료: 라우트 파일 32개 추가(전체 38), 표시 방식은 `presentation.ts`가 `screens.ts`에서 읽음. 웹에서 F1~F7 클릭 확인. 모달·시트 모양은 폰 확인 필요. 기록 모달 전체 닫기는 T6
-- [ ] **T6** 기록 플로우 draft 스토어 (Zustand + AsyncStorage persist, 7일), 수정 모드는 칸 분리·persist 안 함, 닫기 확인, 저장 후 `replace`로 기록 화면 제거
+- [x] **T6** 기록 플로우 draft 스토어 (Zustand + AsyncStorage persist, 7일), 수정 모드는 칸 분리·persist 안 함, 닫기 확인, 저장 후 `replace`로 기록 화면 제거
+  - 12/20 완료: `src/features/record/` (draft·draftStore·RecordFlow·RecordStubs). 웹에서 저장 후 모달 전체 닫기(뒤로 = 홈, 기록 화면 DOM 0개, draft 지워짐)·재시작 후 이어쓰기·닫기 확인·7일 만료·수정 모드 칸 분리 확인. 폰 확인은 하영 체크리스트
 - [ ] **T7a** 딥링크 (Expo Go·웹에서 확인): 알림 → 주소 변환 `src/navigation/deeplink.ts` 한 곳 (ROUTING 5장 표, **단위 테스트**) · 알림 응답 리스너 + 앱 시작 때 마지막 알림 응답 확인 · 가드 리다이렉트(`write_more`, `/user/{me}`) · 로그인 전에 누른 알림의 목적지를 로그인 후 복원 · "쓰다 만 기록" 2일째 **로컬 알림** (저장하면 취소, CLAUDE.md 6장) · stub 의 "가짜 알림 보내기" 버튼 (로컬 알림으로 리스너 경로 확인)
   - 완료 기준: 가짜 알림을 눌러 5장 표대로 이동 (Expo Go), `exp://…/--/card/card-1?qa=qa-1`·웹 주소로 이동, 리다이렉트 2개 동작, 변환 단위 테스트 통과
   - Expo Go 제약 (SDK 58 문서 확인 12/20): 커스텀 스킴 안 열림(`exp://` 만), 안드로이드 원격 푸시 없음. 로컬 알림·응답 리스너·마지막 응답은 됨
@@ -221,7 +222,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 | 항목 | 값 |
 |---|---|
 | 지금 Phase | **P1** (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
-| 다음 Task | P1-T6 기록 draft 스토어 + 수정 모드 + 닫기 확인 + 저장 후 기록 모달 전체 닫기 |
+| 다음 Task | P1-T7a 딥링크 (알림→주소 변환·리스너·리다이렉트·목적지 복원·쓰다 만 기록 로컬 알림·가짜 알림 버튼) |
 | 막고 있는 것 | P2: P0 "P2 시작 전 점검 목록" 7개. P1-T7b: 개발 빌드 도구(Android Studio·JDK 17) 설치. 그 밖의 P1은 막힌 것 없음 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9 (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
@@ -236,6 +237,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
 | 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-20 | v2.0.8: P1-T6 완료 (draft 스토어, 닫기 확인, 저장 후 모달 닫기) |
 | 2026-12-20 | v2.0.7: T7 을 T7a(Expo Go·웹)·T7b(개발 빌드)로 분할, "쓰다 만 기록" 로컬 알림을 T7a 로, 원격 푸시를 P2-T10b 로, P0 에 P2 시작 전 점검 목록 |
 | 2026-12-20 | v2.0.6: P1-T5 완료 (라우트 38개, F1~F7 웹 확인) |
 | 2026-12-20 | v2.0.5: P1-T4 완료 (ScreenStub, screens.ts 38행) |
