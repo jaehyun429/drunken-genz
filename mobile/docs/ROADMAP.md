@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.2 · 최종 갱신: 2026-12-20
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.3 · 최종 갱신: 2026-12-20
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -88,7 +88,8 @@ Phase      몇 주짜리 큰 목표.          "왜 이 순서인가"가 있다
   - 12/20 완료: Expo SDK 58 (스토어 Expo Go 58.x와 짝, 59는 베타), 라우트는 ROUTING대로 `mobile/app/` (SDK 58 템플릿 기본은 `src/app/`이지만 `app/`도 동작 확인). 웹 확인 완료, 폰 Expo Go 확인은 하영
 
 ### M1-2. 라우터
-- [ ] **T2** `app/_layout.tsx`: SafeArea·QueryClient·세션 Provider 자리. `Stack.Protected` 가드 3개 (`(auth)` / `onboarding` / `(app)`) + 개발용 가짜 세션 `EXPO_PUBLIC_DEV_SESSION=1`
+- [x] **T2** `app/_layout.tsx`: SafeArea·QueryClient·세션 Provider 자리. `Stack.Protected` 가드 3개 (`(auth)` / `onboarding` / `(app)`) + 개발용 가짜 세션 `EXPO_PUBLIC_DEV_SESSION=1`
+  - 12/20 완료: 가짜 세션 값 `0` / `1` / `no-profile` (ROUTING 0.5), 세션은 `src/auth/session.tsx` 한 곳. 웹에서 세 값 각각 `/welcome`·`(app)`·`/onboarding/profile` 확인. `(app)/index.tsx` 는 T3 에서 지울 임시 파일
 - [ ] **T3** `(app)/(tabs)` 탭 4개 (홈 / 내 경험 / 탐색 / 프로필, 기본 탭바), `(app)/_layout`에 `initialRouteName='(tabs)'`
 - [ ] **T4** `<ScreenStub>` 컴포넌트: 화면 ID·이름·받은 params·데이터 출처(DB/API/로컬)·나가는 길 버튼. 화면 정의는 `src/navigation/screens.ts` **한 곳**(ROUTING 4장을 코드로 옮긴 표)에서 읽음
 - [ ] **T5** 나머지 라우트 파일 전부 생성 (ROUTING 3장 트리), 각 파일은 `<ScreenStub id="..."/>` 한 줄. 표시 방식(push/modal/full/sheet/overlay)은 레이아웃 `options`로
@@ -202,7 +203,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 | 항목 | 값 |
 |---|---|
 | 지금 Phase | **P1** (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
-| 다음 Task | P1-T2 루트 레이아웃 + `Stack.Protected` 가드 3개 + 가짜 세션 |
+| 다음 Task | P1-T3 `(app)/(tabs)` 탭 4개 + `initialRouteName='(tabs)'`, 임시 `(app)/index.tsx` 삭제 |
 | 막고 있는 것 | P2: 서버 주소·테스트 계정 비밀번호 (재현). P1은 막힌 것 없음 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9 (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
@@ -217,6 +218,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
 | 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-20 | v2.0.3: P1-T2 완료 (가드 3개, 가짜 세션 값 셋) |
 | 2026-12-20 | v2.0.2: P1-T1 완료 (SDK 58, `mobile/app/`) |
 | 2026-12-20 | v2.0.1: P0 완료 체크 (CLAUDE_DESIGN 은 P3 전에 따로 커밋), 현재 위치 P1 |
 | 2026-12-19 | **v2.0**: 앱 새로 시작 전제로 재구성. 순서 = 문서 → 뼈대(stub) → 데이터+실제 연결 → 토큰·부품 → 화면 → 3D → 품질. 서버 미구현 7개 mock, 커밋 규칙을 루트 CLAUDE.md에 맞춤 |

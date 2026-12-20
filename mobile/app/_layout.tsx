@@ -1,6 +1,39 @@
-// 루트 레이아웃 (P1-T1: 빈 Stack 하나). 가드·Provider 는 P1-T2 에서 (ROUTING 3장)
+// 루트 레이아웃 (ROUTING 3장). Provider 를 감싸고, 인증 가드 세 개로 보이는 그룹을 고른다 (원칙 5: 가드는 여기 한 곳)
+// 폰트·테마·알림 응답 리스너는 뒤 Task 에서 (P3, P1-T7)
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
+import { useState } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { SessionProvider, useSession } from '@/auth/session';
 
 export default function RootLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  // 앱 안의 단 하나의 캐시 (ROADMAP P2). 다시 그려져도 새로 만들지 않게 state 에 둔다
+  const [queryClient] = useState(() => new QueryClient());
+  return (
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <SessionProvider>
+          <RootStack />
+        </SessionProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function RootStack() {
+  const { session, profile } = useSession();
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={!session}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={session && !profile}>
+        <Stack.Screen name="onboarding" />
+      </Stack.Protected>
+      <Stack.Protected guard={session && profile}>
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+    </Stack>
+  );
 }

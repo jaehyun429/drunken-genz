@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.1 (2026-12-20, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.2 (2026-12-20, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 **`jaehyun/notification` 브랜치(미머지, PR 없음)** 기준, 루트 `CLAUDE.md`
 > `CLAUDE_DESIGN.md`·`ROADMAP.md`는 아직 레포에 없음 → `mobile/docs/`에 같이 커밋할 것
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -25,7 +25,7 @@ URL 규칙: 영어 소문자 kebab-case, 명사, 복수형 안 씀 (`/card/[id]`
 ## 0.5 뼈대 1차 범위 — 12/19 하영 결정
 
 - **디자인 0.** 모든 화면은 `<ScreenStub>` 하나로 그린다: 화면 ID·이름·받은 params·데이터 출처를 글자로 보여주고, 이 문서 2장 흐름의 **나가는 길을 버튼으로** 단다. 결과물 = 눌러서 돌아다닐 수 있는 흐름 지도. 디자인이 오면 stub 자리에 화면을 끼운다
-- **로그인은 건너뜀.** 앱은 "이미 로그인했다"고 보고 시작한다. `(auth)`·`onboarding` 라우트는 파일만 두고, 가드는 개발용 가짜 세션(`EXPO_PUBLIC_DEV_SESSION=1`)으로 늘 통과. **가짜 세션이면 세션과 프로필이 둘 다 있다고 본다** (안 그러면 첫 화면부터 온보딩에 막힘). 로그인이 붙으면 가드 조건만 바꾼다
+- **로그인은 건너뜀.** 앱은 "이미 로그인했다"고 보고 시작한다. `(auth)`·`onboarding` 라우트는 파일만 두고, 가드는 개발용 가짜 세션 `EXPO_PUBLIC_DEV_SESSION` 으로 정한다: `0` = 로그아웃 → `(auth)` / `1` = 세션+프로필 → `(app)` (기본) / `no-profile` = 세션만 → `onboarding`. 세 가드를 다 눌러볼 수 있게 셋을 둔다. 값을 바꾸면 `npx expo start -c` 로 다시 켠다 (`EXPO_PUBLIC_*` 는 번들에 박힘). 로그인이 붙으면 가드 조건만 바꾼다
   - **가짜 세션은 mock 단계까지만.** 실제 데이터(ROADMAP P2)부터는 RLS가 진짜 JWT로 사용자를 가리므로: 팀 Supabase에 이미 있는 **확인용 사용자 중 "하영" 계정에 비밀번호를 걸어 재사용**(재현에게 요청) → `__DEV__`에서 `signInWithPassword` → 그 계정에 `profile` 행 확인. 계정 정보는 커밋 안 하는 `.env.local`, 배포 빌드엔 넣지 않음
 - **시작점은 홈(`/`).** 홈의 나가는 길부터 뚫고, 나머지 화면으로 넓힌다
 - **데이터 연결 0.** 훅은 mock을 돌려준다. 실제 연결은 ROADMAP P2
@@ -38,7 +38,7 @@ URL 규칙: 영어 소문자 kebab-case, 명사, 복수형 안 씀 (`/card/[id]`
 |---|---|
 | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | 팀 Supabase. anon 키만 (`service_role` 금지) |
 | `EXPO_PUBLIC_API_URL` | FastAPI 주소 (아래 중 하나) |
-| `EXPO_PUBLIC_DEV_SESSION` | `1`이면 가짜 세션 (뼈대 1차) |
+| `EXPO_PUBLIC_DEV_SESSION` | 가짜 세션 (뼈대 1차): `0` 로그아웃 / `1` 세션+프로필 / `no-profile` 세션만 (0.5) |
 | 테스트 계정 이메일·비밀번호 | `.env.local` (커밋 금지) |
 
 서버 후보 (배포 주소는 **미정**, 이슈 #19):
@@ -314,6 +314,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-20 | v0.3.2 가짜 세션 값 셋 (`0` / `1` / `no-profile`), 값 바꾸면 `expo start -c` |
 | 2026-12-20 | v0.3.1 레포에 커밋 (`mobile/docs/`). R-1·R-2·R-7 확정 (12/19), R-9 행을 R-8 아래로 |
 | 2026-12-19 | v0.1 작성 (PRD ver.1·API v0.3.6·CLAUDE.md 기준). 화면 ID는 기능명세서 대조 전 |
 | 2026-12-19 | v0.3 클코 검토 11건: 0.5 제목 "뼈대 1차 범위", 가짜 세션 = 세션+프로필, 테스트 계정은 확인용 "하영" 계정 재사용, 0.6 환경 절 신설(서버 후보·로컬 서버 조건·sweep 겹침), 수정 모드 draft 분리, 꺼진 앱 알림 처리, `experience_log` 거부 → FORBIDDEN, R-6 확정(개발 빌드), R-9 스킴 임시 `drunkengenz`, E6·E7 → 5장, 8장에 배포·vLLM. P6 언급을 ROADMAP v2 P2로 |
