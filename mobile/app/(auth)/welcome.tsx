@@ -1,10 +1,6 @@
-// 시작 화면 자리 (ROUTING 4.1 /welcome). P1-T4 에서 ScreenStub 으로 바뀐다
-import { Text, View } from 'react-native';
+// ROUTING 4장 — 화면 정의는 src/navigation/screens.ts 의 'welcome'
+import { ScreenStub } from '@/navigation/ScreenStub';
 
-export default function Welcome() {
-  return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-      <Text>/welcome — (auth)</Text>
-    </View>
-  );
+export default function Screen() {
+  return <ScreenStub id="welcome" />;
 }
