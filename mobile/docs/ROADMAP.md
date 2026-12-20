@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.1 · 최종 갱신: 2026-12-20
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.2 · 최종 갱신: 2026-12-20
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -83,8 +83,9 @@ Phase      몇 주짜리 큰 목표.          "왜 이 순서인가"가 있다
 **목표:** ROUTING.md 3장 트리 그대로 모든 라우트가 존재하고, 각 화면은 `<ScreenStub>`. 체험판(라우팅 뼈대 체험판 artifact)과 같은 동작을 진짜 앱에서.
 
 ### M1-1. 프로젝트
-- [ ] **T1** `mobile/`에 Expo(TypeScript) 생성, Expo Router, `app.json` scheme `drunkengenz`(ROUTING R-9 임시), `tsconfig` 경로 별칭(`@/`), `npm run check`, `.gitignore`(node_modules·.expo·ios·android), `.env.example`(ROUTING 0.6 변수)
+- [x] **T1** `mobile/`에 Expo(TypeScript) 생성, Expo Router, `app.json` scheme `drunkengenz`(ROUTING R-9 임시), `tsconfig` 경로 별칭(`@/`), `npm run check`, `.gitignore`(node_modules·.expo·ios·android), `.env.example`(ROUTING 0.6 변수)
   - 완료 기준: 기기·웹에서 빈 화면이 뜸. `npm run check` 통과
+  - 12/20 완료: Expo SDK 58 (스토어 Expo Go 58.x와 짝, 59는 베타), 라우트는 ROUTING대로 `mobile/app/` (SDK 58 템플릿 기본은 `src/app/`이지만 `app/`도 동작 확인). 웹 확인 완료, 폰 Expo Go 확인은 하영
 
 ### M1-2. 라우터
 - [ ] **T2** `app/_layout.tsx`: SafeArea·QueryClient·세션 Provider 자리. `Stack.Protected` 가드 3개 (`(auth)` / `onboarding` / `(app)`) + 개발용 가짜 세션 `EXPO_PUBLIC_DEV_SESSION=1`
@@ -201,7 +202,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 | 항목 | 값 |
 |---|---|
 | 지금 Phase | **P1** (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
-| 다음 Task | P1-T1 `mobile/` Expo 프로젝트 생성 |
+| 다음 Task | P1-T2 루트 레이아웃 + `Stack.Protected` 가드 3개 + 가짜 세션 |
 | 막고 있는 것 | P2: 서버 주소·테스트 계정 비밀번호 (재현). P1은 막힌 것 없음 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9 (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
@@ -216,5 +217,6 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
 | 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-20 | v2.0.2: P1-T1 완료 (SDK 58, `mobile/app/`) |
 | 2026-12-20 | v2.0.1: P0 완료 체크 (CLAUDE_DESIGN 은 P3 전에 따로 커밋), 현재 위치 P1 |
 | 2026-12-19 | **v2.0**: 앱 새로 시작 전제로 재구성. 순서 = 문서 → 뼈대(stub) → 데이터+실제 연결 → 토큰·부품 → 화면 → 3D → 품질. 서버 미구현 7개 mock, 커밋 규칙을 루트 CLAUDE.md에 맞춤 |
