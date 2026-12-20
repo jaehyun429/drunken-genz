@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.6 · 최종 갱신: 2026-12-20
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.7 · 최종 갱신: 2026-12-20
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -70,8 +70,18 @@ Phase      몇 주짜리 큰 목표.          "왜 이 순서인가"가 있다
   - 완료 기준: 새 클코 세션에서 "작업 전에 뭘 읽어야 해?"에 세 문서를 답한다
 
 **사람이 할 일 (코드와 병행):**
-- [ ] 재현 (P2 막힘): ① 확인용 서버 ngrok 주소 ② 확인용 "하영" 계정에 비밀번호 걸기 ③ Vault 웹훅 주소 ④ 로컬 서버와 확인용 서버 동시 sweep 괜찮은지 (ROUTING 0.6)
-- [ ] 재현: `jaehyun/notification` 머지 시점, 안드로이드 알림 채널 6개, 배포 위치(이슈 #19)
+**P2 시작 전 점검 목록** (하나라도 없으면 P2 막힘, 12/20):
+- [ ] 재현: 서버 주소 — 확인용 서버 ngrok 고정 주소 (또는 ROUTING 0.6 로컬 서버)
+- [ ] 재현: 테스트 계정 — 확인용 "하영" 계정에 비밀번호 걸기 (`.env.local`, 커밋 금지)
+- [ ] 재현: CORS — `server/app/main.py` 에 CORS 설정이 없어 Expo 웹(`localhost:8081`)에서 서버 호출이 막힘. 개발용 출처 허용 (폰 앱은 상관없음)
+- [ ] 재현·하영: ngrok 헤더 — 무료 ngrok 안내 화면(이슈 #22)이 API 응답 대신 올 수 있음 → 앱 클라이언트에 `ngrok-skip-browser-warning` 필요한지 주소 받고 확인
+- [ ] 재현: 타입 위치 — PR #34 생성 스크립트 출력(`-o`)을 `mobile/src/types/server-api.ts` 로 (머지 전에 합의)
+- [ ] 소윤·재현: Supabase 초대 — 팀 프로젝트 URL·anon 키, `supabase gen types` 돌릴 접근 권한
+- [ ] 소윤: 응답 모델 — 공개·공식 활동·연락처 응답을 `server/app/responses.py` 에 (지금 `unknown`). 그 전까진 앱 타입을 명세 예시로 손으로 쓰고 `TODO(소윤)`
+
+**그 밖에:**
+- [ ] 재현: ③ Vault 웹훅 주소 ④ 로컬 서버와 확인용 서버 동시 sweep 괜찮은지 (ROUTING 0.6)
+- [ ] 재현: `jaehyun/notification` 머지 시점, 안드로이드 알림 채널 6개 이름·중요도, 배포 위치(이슈 #19)
 - [ ] 소윤: 서버 미구현 7개 일정
 - [ ] 지은: ROUTING 8장 질문 (D-10 미뤄둔 경험, 분석 진입점, reach 화면, 로그인 방식)
 - [x] ~~팀: Expo Go vs 개발 빌드~~ → 개발 빌드 확정 (CLAUDE.md 3장, 11/09). 뼈대 1차는 Expo Go로도 확인 가능
@@ -97,8 +107,12 @@ Phase      몇 주짜리 큰 목표.          "왜 이 순서인가"가 있다
   - 완료 기준: ROUTING 2장 흐름 F1~F7을 끝까지 눌러 이동. 뒤로가기 목적지가 ROUTING과 같음
   - 12/20 완료: 라우트 파일 32개 추가(전체 38), 표시 방식은 `presentation.ts`가 `screens.ts`에서 읽음. 웹에서 F1~F7 클릭 확인. 모달·시트 모양은 폰 확인 필요. 기록 모달 전체 닫기는 T6
 - [ ] **T6** 기록 플로우 draft 스토어 (Zustand + AsyncStorage persist, 7일), 수정 모드는 칸 분리·persist 안 함, 닫기 확인, 저장 후 `replace`로 기록 화면 제거
-- [ ] **T7** 딥링크: 알림 응답 리스너 + 앱 시작 때 마지막 알림 응답 확인 → ROUTING 5장 표대로 이동 (`src/navigation/deeplink.ts` 한 곳). 가드 리다이렉트(`write_more`, `/user/{me}`)
-  - 완료 기준: ROUTING 9장 검증 체크리스트 중 딥링크·리다이렉트 항목 통과 (`npx uri-scheme open`)
+- [ ] **T7a** 딥링크 (Expo Go·웹에서 확인): 알림 → 주소 변환 `src/navigation/deeplink.ts` 한 곳 (ROUTING 5장 표, **단위 테스트**) · 알림 응답 리스너 + 앱 시작 때 마지막 알림 응답 확인 · 가드 리다이렉트(`write_more`, `/user/{me}`) · 로그인 전에 누른 알림의 목적지를 로그인 후 복원 · "쓰다 만 기록" 2일째 **로컬 알림** (저장하면 취소, CLAUDE.md 6장) · stub 의 "가짜 알림 보내기" 버튼 (로컬 알림으로 리스너 경로 확인)
+  - 완료 기준: 가짜 알림을 눌러 5장 표대로 이동 (Expo Go), `exp://…/--/card/card-1?qa=qa-1`·웹 주소로 이동, 리다이렉트 2개 동작, 변환 단위 테스트 통과
+  - Expo Go 제약 (SDK 58 문서 확인 12/20): 커스텀 스킴 안 열림(`exp://` 만), 안드로이드 원격 푸시 없음. 로컬 알림·응답 리스너·마지막 응답은 됨
+- [ ] **T7b** 개발 빌드 확인 (**안드로이드 에뮬레이터 먼저**, iOS 는 Xcode 설치 후): `drunkengenz://` 스킴 (`npx uri-scheme open drunkengenz://card/card-1`) · 꺼진 앱에서 알림 눌러 열기 · 안드로이드 알림 채널 6개
+  - 준비: Android Studio + SDK, JDK 17, `ANDROID_HOME` (지금 맥엔 없음, Java 23 만 있음). iOS 는 Xcode (지금 없음)
+  - 완료 기준: ROUTING 9장 체크리스트 중 딥링크 항목 통과 (개발 빌드)
 
 **하지 말 것:** 색·아이콘·레이아웃 디자인. 서버 호출.
 
@@ -135,6 +149,8 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - [ ] **T8** 공개: `/publish/preview`·`/confirm`(409 STALE)·`/settings`·`/unpublish`·`/status`
 - [ ] **T9** 분석: `/analysis`·`/analysis/feedback`
 - [ ] **T10** 프로필·알림함·알림 설정·회차 기록 (DB 직접)
+- [ ] **T10b** 원격 푸시 (P1-T7 에서 옮김): 푸시 토큰 → `push_device` upsert(시작·포그라운드 복귀, 로그아웃 시 delete) · 서버 알림 코드(`jaehyun/notification` 머지 필요) · FCM v1(Firebase)·APNs(유료 Apple Developer) 인증 정보 · EAS projectId
+  - 완료 기준: 서버가 보낸 실제 푸시를 개발 빌드에서 눌러 5장 표대로 이동
 - [ ] **T11** 서버 미구현 7개는 mock 저장소로 (`/profiles/{id}`·`/summarize`·`/flow-summary`·`/qa`·`/qa/{id}/answer`·`/qa/{id}/helpful`·`/reports`). 서버가 생기면 저장소만 교체
 
 각 Task 완료 기준: 해당 stub 화면들에 실제 응답 표시 · 에러 코드별 동작 확인(404 → `<Unavailable />` 등) · **화면 파일에 `supabase`·`fetch` import 0개**
@@ -206,7 +222,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 지금 Phase | **P1** (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
 | 다음 Task | P1-T6 기록 draft 스토어 + 수정 모드 + 닫기 확인 + 저장 후 기록 모달 전체 닫기 |
-| 막고 있는 것 | P2: 서버 주소·테스트 계정 비밀번호 (재현). P1은 막힌 것 없음 |
+| 막고 있는 것 | P2: P0 "P2 시작 전 점검 목록" 7개. P1-T7b: 개발 빌드 도구(Android Studio·JDK 17) 설치. 그 밖의 P1은 막힌 것 없음 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9 (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
 | 대기 중인 기획/서버 답 | D-08, D-10, ROUTING 8장 |
@@ -220,6 +236,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
 | 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-20 | v2.0.7: T7 을 T7a(Expo Go·웹)·T7b(개발 빌드)로 분할, "쓰다 만 기록" 로컬 알림을 T7a 로, 원격 푸시를 P2-T10b 로, P0 에 P2 시작 전 점검 목록 |
 | 2026-12-20 | v2.0.6: P1-T5 완료 (라우트 38개, F1~F7 웹 확인) |
 | 2026-12-20 | v2.0.5: P1-T4 완료 (ScreenStub, screens.ts 38행) |
 | 2026-12-20 | v2.0.4: P1-T3 완료 (탭 4개, 글자 라벨만) |
