@@ -1,5 +1,6 @@
 """환경변수. 코드에 주소·키·모델명을 박지 않는다 (CLAUDE.md 2장)."""
 from functools import lru_cache
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,12 +13,13 @@ class Settings(BaseSettings):
     auth_dev_bypass: bool = False
     webhook_secret: str = "change-me"
 
-    llm_base_url: str = "http://localhost:18000/v1"
-    llm_model: str = "local"
-    llm_api_key: str = "x"
-    llm_timeout_s: float = 20.0
-    llm_disable_thinking: bool = True
-    llm_deterministic: bool = True    # temperature 0 + seed 0 전송. vLLM 은 받지만 Gemini·Anthropic 호환 API 는 400 → 대체 API 쓸 땐 0
+    # LLM — Claude API (12/19 GPU 서버 사용 금지로 vLLM 에서 옮김). 키는 배포 비밀값으로만
+    llm_model: str = "claude-sonnet-5-5"
+    # 키 이름은 LLM_API_KEY 또는 ANTHROPIC_API_KEY. 둘 다 .env 에서도 읽는다 (SDK 는 .env 를 안 읽고 프로세스 환경변수만 봄)
+    llm_api_key: str = Field("", validation_alias=AliasChoices("LLM_API_KEY", "ANTHROPIC_API_KEY"))
+    llm_timeout_s: float = 60.0       # 질문 생성 평균 6.7초, 가장 긴 것 16초 (12/19 Sonnet 5.5 medium 실측)
+    llm_effort: str = "medium"        # 생각하는 양 low | medium | high. 비우면 모델 기본값(high)
+                                      # 12/19 실측 (기록 7개): high 20.6초 · medium 6.7초 · low 5.1초, 질문 문장은 거의 같았다 (내 판단)
 
     # 임베딩 — BGE-M3 고정 (CLAUDE.md 2장). openai = vLLM /v1/embeddings, local = 이 프로세스 안에서 sentence-transformers
     embed_backend: str = "openai"

@@ -24,7 +24,8 @@ QUESTION_SAVE_MAX = 20           # 담기 최대
 # TODO(기획): 앱이 쓰는 칩 표가 레포에 없어 PRD 글자 그대로 넣었다. 칩 표가 나오면 거기서 읽는다
 QUESTION_DECISION_CHIPS = ("범위 축소", "피드백 반영", "새 형식 시도", "재실험", "원인 추적", "수업 방식 변경")
 LLM_MAX_ATTEMPTS = 3             # 서버 자동 재시도. 재생성 횟수에 안 셈
-LLM_MAX_TOKENS = 4096             # 응답 상한. 사고(thinking) 토큰까지 세는 모델이 있어 1024 는 모자람
+LLM_MAX_TOKENS = 16000            # 응답 상한. Claude 는 생각(thinking) 토큰까지 세서 4096 이면 잘릴 수 있다. 쓴 만큼만 냄
+LLM_FALLBACK_BETA = "server-side-fallback-2026-07-01"   # 거절 시 서버가 대체 모델로 (fallbacks="default")
 LLM_RETRY_BACKOFF_S = (1.0, 2.0) # 1차 실패 후 1초, 2차 실패 후 2초
 QUESTION_DEDUPE_SIMILARITY = 0.5 # 문자 2-gram 자카드. 이상이면 겹치는 질문으로 보고 뒤의 것을 버림. 이전에 보여준 질문과 견줄 때도 같은 값
 QUESTION_REASK_MAX = 1           # 걸러낸 뒤 4개가 안 되거나 해볼 것·상상해보기 중 하나가 없으면 다시 묻는 횟수. 재생성 횟수에 안 셈

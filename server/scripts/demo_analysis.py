@@ -2,7 +2,7 @@
    cd server && python -m scripts.demo_analysis                  # 6개 전부 (회차 기록 2개 포함 기록 8개)
    python -m scripts.demo_analysis f01 f02 f06                   # 골라서
    python -m scripts.demo_analysis --feedback                    # 첫 패턴에 "아니에요", 둘째에 "맞아요"를 누른 것처럼 꾸며 다시 분석
-   .env 의 LLM_BASE_URL 이 GPU 서버를 가리켜야 함 (컨테이너 안에서 돌리거나 터널)."""
+   LLM 은 Claude API (12/19). 루트 .env 의 ANTHROPIC_API_KEY 를 읽어 두고 돌린다 (README "DB 없이 데모")."""
 import asyncio, json, sys, time, pathlib
 from collections import defaultdict
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
