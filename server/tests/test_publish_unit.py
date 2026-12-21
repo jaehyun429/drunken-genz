@@ -62,3 +62,27 @@ def test_school_names_broadened(tmp_path, monkeypatch):
         assert schools.broaden_school("수원대학교") == "경기 소재 대학" and schools.broaden_school("모름대") is None
     finally:
         schools._table.cache_clear()
+
+
+def test_school_rules_1220(tmp_path, monkeypatch):
+    """12/20 A안: 띄어쓰기는 정식 이름만, 뒤에는 되는 말만, 줄임말 규칙. 평가는 scripts/school_mask_compare.py"""
+    p = tmp_path / "s.csv"
+    p.write_text("name,region\n서울대학교,서울\n이화여자대학교,서울\n서울교육대학교,서울\n한국항공대학교,경기\n"
+                 "한국체육대학교,서울\n공주대학교,충남\n세종대학교,서울\n인천대학교,인천\n강남대학교,경기\n"
+                 "한세대학교,경기\n숭실대학교,서울\n연세대학교,국내\n", encoding="utf-8")
+    monkeypatch.setattr(schools, "CSV_PATH", p)
+    schools._table.cache_clear()
+    try:
+        for t in ("서울 대치동 학원 조교", "한 세대 위 선배들과", "세종대왕 동상 앞 행사", "인천대교 마라톤",
+                  "강남대로 카페", "체육대회 스태프", "교대 근무로 일했다", "서울대병원 봉사"):
+            assert schools.replace_schools(t) is None, t                                # 학교 아닌 말
+        for t, want in [("이화여대 축제", "서울 소재 대학 축제"), ("서울교대 교육 봉사", "서울 소재 대학 교육 봉사"),
+                        ("항공대랑 드론 대회", "경기 소재 대학이랑 드론 대회"), ("한체대 수영부", "서울 소재 대학 수영부"),
+                        ("국립공주대 축제", "충남 소재 대학 축제"), ("카이스트 연구실", "대전 소재 대학 연구실")]:
+            assert schools.replace_schools(t) == want, t                                # 줄임말
+        for t, want in [("서울대로 편입", "서울 소재 대학으로 편입"), ("연세대로 교환학생", "국내 대학으로 교환학생"),
+                        ("숭실대생들이 모였다", "서울 소재 대학생들이 모였다"), ("서울대생 멘토", "서울 소재 대학생 멘토")]:
+            assert schools.replace_schools(t) == want, t                                # ○○대로·○○대생
+        assert schools.broaden_school("이화여대") == "서울 소재 대학"
+    finally:
+        schools._table.cache_clear()
