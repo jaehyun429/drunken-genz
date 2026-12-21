@@ -99,6 +99,7 @@ class RelatedItem(_Out):
 
 class RelatedOut(_Out):
     items: list[RelatedItem]
+    next_cursor: str | None      # 다음 장 cursor. null 이면 끝 (EXP-01d 더보기)
 
 
 # ---------- 질문 ----------

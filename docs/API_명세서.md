@@ -550,18 +550,20 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 #### POST /related — 관련 경험 (재현)
 ```json
-{ "question_id": "uuid", "filter": "all" | "same_role" | "different_role" | "genre:{장르}" }
+{ "question_id": "uuid", "filter": "all" | "same_role" | "different_role" | "genre:{장르}", "cursor": "..." | null, "limit": 10 }
 ```
 ```json
-{ "items": [ { "card": PublicCard, "reason": "..." | null } ] }
+{ "items": [ { "card": PublicCard, "reason": "..." | null } ], "next_cursor": "..." | null }
 ```
+- **관련 경험 더보기 (EXP-01d, 기능명세서 12/10)** `[v0.3.8]`: `cursor`·`limit` 은 선택. 안 보내면 지금처럼 앞에서 10개. `next_cursor` 가 null 이 아니면 그 값을 `cursor` 에 그대로 넣어 다음 장을 받는다 (스크롤로 더 불러오기). `limit` 은 1~30. 한 질문의 관련 경험 전체는 **최대 30개** (LLM 이 후보 30개 중 관련 있는 것만 골라 순서를 매김). 필터는 EXP-01 과 같다. 잘못된 `cursor`·`limit` → 400 `VALIDATION_FAILED` (`details.field`)
+- 더보기는 첫 계산 때 캐시한 목록을 나눠 줄 뿐이라 LLM 을 다시 부르지 않는다. 카드가 비공개·삭제돼 다시 계산되면 한 장이 겹치거나 빠질 수 있다 (앱은 `experience_id` 로 겹친 것만 빼면 됨)
 - 임베딩 유사도 후보 → **LLM 재정렬 유지** + `reason` 생성. `reason`은 nullable
 - 임계값 밑이면 `items: []`
 - 더 적어보기(`write_more`) 질문은 관련 경험이 없음 → 400 `VALIDATION_FAILED` (`details.field = "question_id"`) `[v0.3.2]`
 - **처음 열 때 계산하고 캐시** (`related_cache`). 읽을 때 비공개·차단·본인 카드는 매번 다시 거름
 - **다시 계산** `[v0.3.1]` (지은 11/14): ① 결과 0개였고 사용자가 `notify_on_related` 를 켠 질문 → 새 공개 카드가 생기면 재계산, 붙으면 `related_new` 켜고 하루 한 번 09:00 `related_found` 알림 ② 카드가 비공개·삭제되면 그 카드를 담고 있던 캐시 재계산 ③ 질문 재생성 시 캐시 삭제
 - 후보는 `match_public_cards(query_embedding, me)` (임베딩 코사인, 임계값 0.35 — 실제 데이터로 조정). 차단·본인 제외는 서버가 요청자 id 로
-- 페이지 없음 — 최대 10개로 끝 (v0.1의 `next_cursor` 삭제)
+- ~~페이지 없음 — 최대 10개로 끝 (v0.1의 `next_cursor` 삭제)~~ → 더보기로 `next_cursor` 다시 추가 `[v0.3.8]`
 
 #### POST /reactions
 ```json

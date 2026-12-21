@@ -133,7 +133,8 @@ export interface paths {
         put?: never;
         /**
          * Related
-         * @description items 는 최대 10개, 관련 큰 순서. 맞는 게 없으면 빈 목록. reason 은 null 일 수 있다. 페이지 없음.
+         * @description items 는 관련 큰 순서로 limit 개(기본 10). 맞는 게 없으면 빈 목록. reason 은 null 일 수 있다.
+         *     next_cursor 가 있으면 그 값을 cursor 로 다시 보내 이어 받는다 (EXP-01d). 전체는 최대 RELATED_LIST_MAX 개.
          */
         post: operations["related_v1_related_post"];
         delete?: never;
@@ -797,6 +798,13 @@ export interface components {
              * @default all
              */
             filter: string;
+            /** Cursor */
+            cursor?: string | null;
+            /**
+             * Limit
+             * @default 10
+             */
+            limit: number;
         };
         /** RelatedItem */
         RelatedItem: {
@@ -808,6 +816,8 @@ export interface components {
         RelatedOut: {
             /** Items */
             items: components["schemas"]["RelatedItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /**
          * SavedQuestion

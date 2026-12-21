@@ -10,6 +10,7 @@ import asyncio, json, sys, time, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from app import db
+from app.constants import RELATED_PAGE_MAX
 from app.related import service
 from scripts.embed_eval import ME, _assert_local
 
@@ -67,7 +68,7 @@ async def main(argv: list[str]):
                 qid, text = await _seed(conn, d)
                 print(f"\n{'=' * 78}\n[{d['id']}] {d['activity_name']} / {d['role']}\nQ: {text}   (filter={filter_})")
                 t0 = time.time()
-                items = await service.get_related(conn, ME, qid, filter_)
+                items, _ = await service.get_related(conn, ME, qid, filter_, limit=RELATED_PAGE_MAX)   # 더보기까지 전부
                 row = await conn.fetchrow("select items, model from related_cache where question_id = $1 and filter = $2", qid, filter_)
                 scores = {it["experience_id"]: it["score"] for it in (row["items"] if row else [])}
                 note = f"모델 {row['model']}" if row and row["model"] else ("캐시 안 됨(재정렬 실패 → 유사도 순)" if not row else "후보 없음")
@@ -77,7 +78,7 @@ async def main(argv: list[str]):
                     print(f"  · {scores.get(c['experience_id'], 0):.3f}  {c['activity_name']} / {c['role']} — {c['one_liner']}")
                     print(f"        ↳ {it['reason']}")
                 t1 = time.time()
-                again = await service.get_related(conn, ME, qid, filter_)
+                again, _ = await service.get_related(conn, ME, qid, filter_, limit=RELATED_PAGE_MAX)
                 assert [x["card"]["experience_id"] for x in again] == [x["card"]["experience_id"] for x in items]
                 print(f"  다시 열기(캐시): {(time.time() - t1) * 1000:.0f}ms")
     finally:
