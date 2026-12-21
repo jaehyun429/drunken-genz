@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends
 
 from . import db
 from .auth import current_user_id
-from .constants import ACTIVITY_RECORD_COUNT_MIN, ACTIVITY_SEARCH_LIMIT, ACTIVITY_SEARCH_MIN_CHARS
+from .constants import ACTIVITY_ORGS_ENABLED, ACTIVITY_RECORD_COUNT_MIN, ACTIVITY_SEARCH_LIMIT, ACTIVITY_SEARCH_MIN_CHARS
 
 router = APIRouter(tags=["activities"])
 
@@ -55,7 +55,8 @@ def _item(r) -> dict:
             "record_count": n if n >= ACTIVITY_RECORD_COUNT_MIN else None,
             # 아래는 명세 1.8 에 더한 것 (필드 추가는 호환 규칙상 자유)
             "genre": r["genre"], "type": r["type"],
-            "has_orgs": r["has_orgs"]}     # 11/29: true 면 앱이 운영기관 칸을 띄움 (GET /activities/{id}/orgs)
+            # 11/29: true 면 앱이 운영기관 칸을 띄움 (GET /activities/{id}/orgs). 12/7 뺌 → 늘 false, 칸은 호환 때문에 남김
+            "has_orgs": ACTIVITY_ORGS_ENABLED and r["has_orgs"]}
 
 
 @router.get("/activities/search")

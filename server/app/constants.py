@@ -68,6 +68,7 @@ REACTION_NOTE_MAX = 80           # '어떤 점이 달랐나요?'(선택). TODO(�
 ACTIVITY_SEARCH_MIN_CHARS = 2    # 띄어쓰기 빼고 센다
 ACTIVITY_SEARCH_LIMIT = 5
 ACTIVITY_RECORD_COUNT_MIN = 5    # 기록 수가 이보다 적으면 null (명세 1.8)
+ACTIVITY_ORGS_ENABLED = False    # 12/7 회의: 운영기관 뺌 → 검색 has_orgs 항상 false. 목록(official_activity_org)은 지우지 않고 보관
 
 # 프로필 (소윤). db/000_soyun_record.sql profile 의 check 와 같아야 함
 PROFILE_NICKNAME_MIN = 2         # 피그마 PRF-⑨
