@@ -46,7 +46,7 @@ _client: AsyncAnthropic | None = None
 
 
 def client() -> AsyncAnthropic:
-    """키는 LLM_API_KEY. 비워 두면 SDK 가 ANTHROPIC_API_KEY 를 읽는다. 재시도는 아래에서 직접 센다 (max_retries=0)."""
+    """키는 server/.env 또는 환경변수의 LLM_API_KEY 나 ANTHROPIC_API_KEY (config.py). 재시도는 아래에서 직접 센다 (max_retries=0)."""
     global _client
     if _client is None:
         s = settings()
