@@ -109,7 +109,7 @@ def test_detail_shows_snapshot_qa_and_my_reaction(env):
     me, asker, blocked_asker = me_with_role("보는 사람"), uuid.uuid4(), uuid.uuid4()
     eid, owner = card(t)
     snap = {"activity_name": f"가린 활동{t}", "genre": "서비스·응대", "role": "운영 담당", "did_chips": ["응대"],
-            "one_liner": "한 줄", "situation_chips": ["바빴다"], "situation_notes": "주말 저녁", "emotion_chips": ["뿌듯"],
+            "one_liner": "한 줄", "situation_chips": ["바빴다"], "situation_notes": {"바빴다": "주말 저녁"}, "emotion_chips": ["뿌듯"],
             "conditions": {"규모": "혼자"}, "did_notes": {"응대": "단골 응대"}, "period_start": "2026-01", "place": None,
             "official_activity": {"name": "공식 활동", "verified": True}, "official_period": 3}
     async def seed():
