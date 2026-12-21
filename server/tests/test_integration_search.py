@@ -129,8 +129,14 @@ def test_activities_group_counts_public_only_and_hides_small_counts(env):
     got = search(client, me, f"예비창업{t}")["activities"]
     # 띄어쓰기를 무시하므로 "예비창업 캠프zq.." 는 "예비창업zq.." 로 안 걸리고 "예비창업패키지zq.." 도 안 걸린다
     assert got["items"] == []
-    got = search(client, me, "예비창업", group="activities")["activities"]
-    mine = {i["name"]: i for i in got["items"] if t in i["name"]}
+    # "예비창업" 은 앞서 돌린 테스트가 남긴 활동에도 걸린다 → 다음 장까지 넘겨 이번 것만 모은다
+    mine, cursor = {}, None
+    while True:
+        got = search(client, me, "예비창업", group="activities", **({"cursor": cursor} if cursor else {}))["activities"]
+        mine.update({i["name"]: i for i in got["items"] if t in i["name"]})
+        cursor = got["next_cursor"]
+        if not cursor:
+            break
     assert set(mine) == {f"예비창업패키지{t}", f"예비창업 캠프{t}"}
     assert mine[f"예비창업패키지{t}"]["experience_count"] == 5
     assert mine[f"예비창업 캠프{t}"]["experience_count"] is None
