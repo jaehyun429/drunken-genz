@@ -523,6 +523,31 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - 응답에 `my_reaction_note` 추가 (내가 남긴 한 줄, 없으면 null) `[v0.3.6]`
 - `qa[]`: 나와 차단 관계인 질문자의 것은 빠진다. `qa` 테이블이 아직 임시라 `status` 는 답이 있으면 `answered`, 없으면 `waiting` 만 나오고 `helpful_reasons` 는 빈 목록 — 소윤 Q&A 가 들어오면 맞춘다 `[v0.3.6]`
 
+#### GET /search?q=&group=&cursor= — 찾아보기 검색 `[v0.3.7 신규]`
+**탐색 › 찾아보기 (EXP-03a, 기능명세서 19장 POL-29).** 사용자가 친 글자 그대로 찾는다. 뜻이 비슷한 것은 찾지 않는다 (지은 12/17, MVP).
+```json
+{
+  "activities": { "items": [ { "id": "uuid", "name": "예비창업패키지", "organizer": "...", "genre": "...", "type": "..." | null,
+                               "experience_count": 12 | null, "matches": [ Match ] } ], "total": 2, "next_cursor": null } | null,
+  "content":    { "items": [ { "card": PublicCard, "matches": [ Match ] } ], "total": 3, "next_cursor": null } | null,
+  "qa":         { "items": [ { "id": "uuid", "experience_id": "uuid", "activity_name": "...", "question": "...", "answer": "..." | null,
+                               "status": "waiting" | "answered", "is_mine": false, "matches": [ Match ] } ], "total": 1, "next_cursor": null } | null
+}
+```
+`Match` = `{ "field": "one_liner", "key": null, "text": "예비 창업자로서 …", "start": 0, "end": 5 }` — 걸린 곳. 앱이 `text` 의 `start`~`end` 를 굵게 칠한다.
+- `field`: 내용 일치는 `activity_name` `role` `genre` `did_chips` `custom_chips` `situation_chips` `one_liner` `did_notes` `situation_notes`, 공식 활동은 `name`, Q&A 는 `question` `answer`. 칩이면 `text` 가 그 칩, 보강글이면 `key` 가 어느 칩의 보강인지
+- `start`·`end` 는 원래 글 기준 위치 (끝은 안 포함). **유니코드 글자 단위**라 JS 에서는 `Array.from(text)` 로 나눠서 자른다. 띄어쓰기를 무시하고 맞추므로 걸린 곳에 띄어쓰기가 들어 있을 수 있다 ("예비창업" → "예비 창업")
+- 한 칸에 여러 번 걸리면 여러 개. 공식 활동이 별칭으로만 걸리면 `matches` 는 빈 목록
+- 맞추는 규칙: 띄어쓰기·대소문자 무시, 검색어에 초성(ㄱ~ㅎ)이 있으면 초성끼리 (`/activities/search` 와 같음). 2글자 미만이면 세 묶음 다 빈 결과, 40자 초과는 400
+- `group`: 없거나 `all` 이면 세 묶음을 3개씩 (`total` 은 전체 개수, `next_cursor` 는 늘 null). `activities` / `content` / `qa` 면 그 묶음만 20개씩 + `next_cursor`, 나머지 묶음은 null. '더보기'는 `group` 을 바꿔 처음부터 부른다
+- 순서: 공식 활동은 앞부분 일치 → 비슷한 정도. 내용 일치는 걸린 칸의 무게(활동명·역할·한 일·직접 입력 칩 > 상황 칩·한 줄·보강글 > 분야) → 앞부분 일치 → 걸린 칸 수 → 최신 공개. Q&A 는 질문에서 걸린 것 먼저, 그다음 최신. 인기·조회수 순 없음 (POL-23)
+- 찾는 곳은 **공개 스냅샷**(가림 처리가 끝난 값)뿐이다. 역할은 흐린 뒤 카드에 보이는 값으로 찾는다 — 넓힌 직책이 보이는 카드는 원래 직책으로 안 걸린다. 기간·장소·학교명·감정 칩·AI 태그는 찾지 않는다
+- 내 카드, 나와 차단 관계인 사람의 카드·Q&A 질문자는 뺀다 (`/cards` 와 같음). `experience_count` 는 공개된 기록만 세고 5개 미만이면 null (앱: '경험이 아직 적어요')
+- 명세의 '역할 수'는 주지 않는다 — 역할이 자유 입력이라 묶는 기준이 없다 (`TODO(기획)`, 19.1 역할 정규화)
+- Q&A 는 `qa` 가 아직 임시 테이블이라 `status` 는 답 유무로만. 숨긴·접힌 Q&A 를 뺄지는 소윤 Q&A 가 들어오면 (`TODO(소윤)`)
+- 잘못된 `group`·`cursor`, `group=all` 에 `cursor` → 400 `VALIDATION_FAILED` (`details.field`). 검색어는 서버 로그에 남기지 않는다
+- 최근 검색어는 앱이 기기에 저장한다 (POL-29). 서버 API 없음
+
 #### POST /related — 관련 경험 (재현)
 ```json
 { "question_id": "uuid", "filter": "all" | "same_role" | "different_role" | "genre:{장르}" }
@@ -730,6 +755,8 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 | 14일 미답변 Q&A의 비슷한 경험 추천 표시 방식 | 지은 `[수정 #3]` |
 
 ## 변경 이력
+
+- v0.3.7 (12/17) — `GET /search` 신설 (재현, 기능명세서 19장 POL-29 찾아보기). 친 글자 그대로 찾고 걸린 곳(`matches`)을 내려줌. 뜻 검색은 MVP 에서 뺌 (지은 12/17)
 
 - 12/1 (소윤) — 사진 Storage MVP 제외. `/activities/suggest-genre` 후순위로 뺌 (공식 활동 분야는 앱이 검색 결과로 채움)
 - 12/1 (소윤) — 흐리기 기준 확정: 5개 미만, 공개된 기록만 셈, 넓힌 직책은 분야별 "○○ 담당". '정부 지원 사업' 카테고리는 안 넣음

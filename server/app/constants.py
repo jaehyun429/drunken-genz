@@ -64,6 +64,19 @@ CARDS_GENRE_MAX = 20             # genre 쿼리 길이 상한 (분야 이름보�
 REACTION_CHIPS = ("나도 그랬어", "나는 반대였어", "다른 상황이었어")   # db/006 의 check 와 같아야 함
 REACTION_NOTE_MAX = 80           # '어떤 점이 달랐나요?'(선택). TODO(기획): 길이가 명세에 없어 보강글과 같게 둠
 
+# 찾아보기 검색 (기능명세서 19장 POL-29, EXP-03a). 지은 12/17: 친 글자 그대로 찾고, 뜻이 비슷한 것은 MVP 에서 뺌
+SEARCH_QUERY_MIN_CHARS = 2       # 띄어쓰기 빼고 센다. 공식 활동 검색과 같게
+SEARCH_QUERY_MAX_CHARS = 40      # 결정: 명세에 없음. 활동명 상한(40자)과 같게
+SEARCH_PREVIEW_PER_GROUP = 3     # 전체 보기에서 묶음마다 (명세 "묶음별 2~3개 + 더보기")
+SEARCH_PAGE_SIZE = 20            # 한 묶음만 볼 때 한 번에 (GET /cards 와 같게)
+SEARCH_EXPERIENCE_COUNT_MIN = 5  # 공식 활동 행의 경험 수가 이보다 적으면 null → 앱이 '경험이 아직 적어요' (EXP-03a-②, BLUR_MIN_RECORDS 와 같은 숫자)
+# 내용 일치 순서: 걸린 칸 가운데 가장 무거운 칸 → 앞부분 일치 → 걸린 칸 수 → 최신 공개. 결정: 명세는 "관련도 순"뿐
+SEARCH_FIELD_WEIGHTS = {
+    "activity_name": 3, "role": 3, "did_chips": 3, "custom_chips": 3,
+    "situation_chips": 2, "one_liner": 2, "did_notes": 2, "situation_notes": 2,
+    "genre": 1,
+}
+
 # 공식 활동 검색 (소윤)
 ACTIVITY_SEARCH_MIN_CHARS = 2    # 띄어쓰기 빼고 센다
 ACTIVITY_SEARCH_LIMIT = 5
