@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.9 · 최종 갱신: 2026-12-20
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.10 · 최종 갱신: 2026-12-22
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -82,6 +82,7 @@ Phase      몇 주짜리 큰 목표.          "왜 이 순서인가"가 있다
 **그 밖에:**
 - [ ] 재현: ③ Vault 웹훅 주소 ④ 로컬 서버와 확인용 서버 동시 sweep 괜찮은지 (ROUTING 0.6)
 - [ ] 재현: `jaehyun/notification` 머지 시점, 안드로이드 알림 채널 6개 이름·중요도, 배포 위치(이슈 #19)
+  - 12/22: 앱에 채널 6개가 생김 (`src/navigation/androidChannels.ts`, id `qa`·`recommend`·`reach`·`reminder`·`draft`·`verification`) → 서버 `PUSH_ANDROID_CHANNELS` 켜도 됨. 이름·중요도는 임시값(TODO(재현)) — 정해지면 알려주기. 안드로이드는 채널을 만든 뒤 앱이 중요도를 못 바꿈
 - [ ] 소윤: 서버 미구현 7개 일정
 - [ ] 지은: ROUTING 8장 질문 (D-10 미뤄둔 경험, 분석 진입점, reach 화면, 로그인 방식)
 - [x] ~~팀: Expo Go vs 개발 빌드~~ → 개발 빌드 확정 (CLAUDE.md 3장, 11/09). 뼈대 1차는 Expo Go로도 확인 가능
@@ -112,9 +113,15 @@ Phase      몇 주짜리 큰 목표.          "왜 이 순서인가"가 있다
   - 완료 기준: 가짜 알림을 눌러 5장 표대로 이동 (Expo Go), `exp://…/--/card/card-1?qa=qa-1`·웹 주소로 이동, 리다이렉트 2개 동작, 변환 단위 테스트 통과
   - Expo Go 제약 (SDK 58 문서 확인 12/20): 커스텀 스킴 안 열림(`exp://` 만), 안드로이드 원격 푸시 없음. 로컬 알림·응답 리스너·마지막 응답은 됨
   - 12/20 완료: `deeplink.ts`·`redirects.ts`(판단 함수 하나씩, P2 에서 진짜 데이터로)·`pendingDestination.ts`·`notificationRouting.ts`·`draftReminder.ts`, 알림함 stub 의 가짜 알림. `npm run check` = 타입 + 린트 + 테스트(20개). 웹에서 리다이렉트 2개·가짜 알림 7종 이동 확인. 폰(Expo Go)에서 가짜 알림 눌러 이동은 하영 확인
-- [ ] **T7b** 개발 빌드 확인 (**안드로이드 에뮬레이터 먼저**, iOS 는 Xcode 설치 후): `drunkengenz://` 스킴 (`npx uri-scheme open drunkengenz://card/card-1`) · 꺼진 앱에서 알림 눌러 열기 · 안드로이드 알림 채널 6개
+- [x] **T7b** 개발 빌드 확인 (**안드로이드 에뮬레이터 먼저**, iOS 는 Xcode 설치 후): `drunkengenz://` 스킴 (`npx uri-scheme open drunkengenz://card/card-1`) · 꺼진 앱에서 알림 눌러 열기 · 안드로이드 알림 채널 6개
   - 준비: Android Studio + SDK, JDK 17, `ANDROID_HOME` (지금 맥엔 없음, Java 23 만 있음). iOS 는 Xcode (지금 없음)
   - 완료 기준: ROUTING 9장 체크리스트 중 딥링크 항목 통과 (개발 빌드)
+  - 12/22 완료 (에뮬레이터 Medium_Phone_API_37.0): `drunkengenz://card/card-1`·`?qa=qa-1`·`experience/exp-1/log/new`(시트) 열림 + 뒤로 = 홈 · 10초 뒤 가짜 알림 예약 → 앱 프로세스 종료 → 알림 탭 → 차가운 시작에서 `/card/card-1?qa=qa-1`, 뒤로 = 홈 · 설정 > 알림에 채널 6개 (qa·reminder 중요도 HIGH, 나머지 DEFAULT) · 알림 권한은 앱 시작 때 안 묻고 버튼 누를 때 · 웹 회귀(t7a·t6·f4·flows) 통과
+  - 빌드: `npm run android:build` (`scripts/with-jdk17.sh` 가 이 프로젝트에서만 JDK 17). 패키지 이름 `com.drunkengenz.app` 은 임시 (ROUTING R-10)
+  - 실행: Metro `npx expo start --dev-client --port 8081` → `adb reverse tcp:8081 tcp:8081`
+  - 에뮬레이터는 `-gpu host` 로 켠다 (`emulator -avd Medium_Phone_API_37.0 -gpu host`). auto 로 두면 이 맥에선 CPU 렌더러(lavapipe)가 골라져 시스템 UI 가 ANR
+  - API 37 에서 개발 빌드가 처음 켤 때 "주변 기기"(`ACCESS_LOCAL_NETWORK`) 권한을 물음 — 개발 빌드 런처가 Metro 를 찾는 용도. 거부하면 다시 물어서 허용함. 배포 빌드 권한에 남는지는 P7 전에 확인
+  - 경고: `unstable_settings.initialRouteName` 이 deprecated → `anchor` 로 바꾸라고 나옴. 동작은 같음. ROUTING 6장이 이 이름을 쓰므로 바꿀 땐 ROUTING 먼저
 
 **하지 말 것:** 색·아이콘·레이아웃 디자인. 서버 호출.
 
@@ -222,10 +229,10 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 
 | 항목 | 값 |
 |---|---|
-| 지금 Phase | **P1** (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
-| 다음 Task | P1-T7b 개발 빌드 확인 (도구 설치 필요: Android Studio·JDK 17) — 또는 P2 점검 목록이 풀리면 P2 |
-| 막고 있는 것 | P2: P0 "P2 시작 전 점검 목록" 7개. P1-T7b: 개발 빌드 도구(Android Studio·JDK 17) 설치. 그 밖의 P1은 막힌 것 없음 |
-| 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9 (R-1·R-2·R-7 확정 12/19) |
+| 지금 Phase | **P1 완료** (12/22). 다음은 P2 (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
+| 다음 Task | P2-T1 타입 (P2 점검 목록이 풀리면). iOS 개발 빌드 확인은 Xcode 설치 후 |
+| 막고 있는 것 | P2: P0 "P2 시작 전 점검 목록" 7개 |
+| 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9·R-10(패키지 이름) (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
 | 대기 중인 기획/서버 답 | D-08, D-10, ROUTING 8장 |
 
@@ -238,6 +245,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
 | 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-22 | v2.0.10: P1-T7b 완료 (안드로이드 개발 빌드: 스킴·꺼진 앱 알림·채널 6개), P1 완료. 재현 채널 안내 |
 | 2026-12-20 | v2.0.9: P1-T7a 완료 (딥링크·리다이렉트·로컬 알림·가짜 알림), check 에 테스트 |
 | 2026-12-20 | v2.0.8: P1-T6 완료 (draft 스토어, 닫기 확인, 저장 후 모달 닫기) |
 | 2026-12-20 | v2.0.7: T7 을 T7a(Expo Go·웹)·T7b(개발 빌드)로 분할, "쓰다 만 기록" 로컬 알림을 T7a 로, 원격 푸시를 P2-T10b 로, P0 에 P2 시작 전 점검 목록 |
