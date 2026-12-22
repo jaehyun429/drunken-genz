@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Button, Platform, Text, View } from 'react-native';
 
 import { scheduledDraftReminderAt } from '@/features/record/draftReminder';
+import { channelForType, requestNotificationPermission } from '@/navigation/androidChannels';
 import { hrefForNotification, type NotificationData } from '@/navigation/deeplink';
 import { ScreenStub } from '@/navigation/ScreenStub';
 import { MOCK_ID } from '@/navigation/screens';
@@ -22,17 +23,23 @@ const FAKES: { label: string; data: NotificationData }[] = [
   { label: '모르는 종류', data: { type: 'brand_new_type', payload: {} } },
 ];
 
-async function sendFake(data: NotificationData) {
+// delaySeconds 가 있으면 그만큼 뒤에 (앱을 완전히 끈 뒤 알림을 눌러 여는 확인용, P1-T7b)
+async function sendFake(data: NotificationData, delaySeconds?: number) {
   if (Platform.OS === 'web') {
     router.push(hrefForNotification(data) as Href);
     return;
   }
   // 개발용 버튼이라 여기서는 바로 권한을 묻는다 (실제 앱은 첫 기록 저장 직후, CLAUDE.md 11장)
-  const { granted } = await Notifications.requestPermissionsAsync();
-  if (!granted) return;
+  if (!(await requestNotificationPermission())) return;
+  const channel = channelForType(data.type);
   await Notifications.scheduleNotificationAsync({
     content: { title: '가짜 알림', body: data.type ?? '', data: { notification_id: `fake-${Date.now()}`, ...data } },
-    trigger: null,
+    // 채널이 없는 종류(모르는 종류)는 채널을 안 붙인다 — 폰에 없는 채널로 보내면 알림이 안 뜬다
+    trigger: delaySeconds
+      ? { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: delaySeconds, channelId: channel }
+      : channel
+        ? { channelId: channel }
+        : null,
   });
 }
 
@@ -47,6 +54,12 @@ export function NotificationsStub() {
           {FAKES.map((f, i) => (
             <Button key={`${i}-${f.label}`} title={`가짜 알림: ${f.label}`} onPress={() => void sendFake(f.data)} />
           ))}
+          {Platform.OS !== 'web' ? (
+            <Button
+              title="10초 뒤 가짜 알림: new_question (예약 후 앱을 완전히 끄고 알림 누르기)"
+              onPress={() => void sendFake(FAKES[0].data, 10)}
+            />
+          ) : null}
           <Button
             title="'쓰다 만 기록' 알림 예약 확인"
             onPress={() => void scheduledDraftReminderAt().then((at) => setDraftAt(at))}

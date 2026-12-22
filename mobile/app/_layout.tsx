@@ -2,11 +2,12 @@
 // 폰트·테마는 P3
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '@/auth/session';
 import { useDraftReminderSync } from '@/features/record/draftReminder';
+import { createChannelsIfAllowed } from '@/navigation/androidChannels';
 import { useNotificationRouting } from '@/navigation/notificationRouting';
 
 export default function RootLayout() {
@@ -29,6 +30,10 @@ function RootStack() {
   useNotificationRouting(session && profile);
   // "쓰다 만 기록" 2일째 로컬 알림 예약 맞추기
   useDraftReminderSync();
+  // 안드로이드 알림 채널 6개 (P1-T7b). 권한이 이미 있을 때만 — 채널을 만들면 안드로이드가 권한을 묻기 때문 (CLAUDE.md 11장)
+  useEffect(() => {
+    void createChannelsIfAllowed();
+  }, []);
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!session}>

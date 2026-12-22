@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { DRAFT_REMINDER_DAYS } from '@/constants/limits';
+import { channelForType } from '@/navigation/androidChannels';
 
 import { hasContent } from './draft';
 import { useDraftStore } from './draftStore';
@@ -25,7 +26,7 @@ async function schedule(savedAt: number) {
   await Notifications.scheduleNotificationAsync({
     identifier: ID,
     content: { body: '쓰다 만 기록이 있어요', data: { type: 'draft', payload: {} } },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at) },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at), channelId: channelForType('draft') },
   });
 }
 
