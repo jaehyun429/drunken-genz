@@ -283,7 +283,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Pii Check */
+        /**
+         * Pii Check
+         * @description found: 찾은 연락처. cleaned: 지운 글 (12/16 필드 추가). 보낼 때 서버가 다시 검사한다.
+         */
         post: operations["pii_check_v1_pii_check_post"];
         delete?: never;
         options?: never;
@@ -385,6 +388,26 @@ export interface paths {
          * @description 반응 남기기. 같은 카드에 다시 보내면 교체.
          */
         post: operations["reactions_v1_reactions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description 세 묶음(activities / content / qa). group 을 주면 그 묶음만 20개씩, 없으면 묶음마다 3개.
+         */
+        get: operations["search_v1_search_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -850,6 +873,103 @@ export interface components {
             related_new: boolean;
             /** Created At */
             created_at: string;
+        };
+        /** SearchActivity */
+        SearchActivity: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Organizer */
+            organizer: string | null;
+            /** Genre */
+            genre: string | null;
+            /** Type */
+            type: string | null;
+            /** Experience Count */
+            experience_count: number | null;
+            /** Matches */
+            matches: components["schemas"]["SearchMatch"][];
+        };
+        /** SearchActivityPage */
+        SearchActivityPage: {
+            /** Items */
+            items: components["schemas"]["SearchActivity"][];
+            /** Total */
+            total: number;
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** SearchContent */
+        SearchContent: {
+            card: components["schemas"]["PublicCard"];
+            /** Matches */
+            matches: components["schemas"]["SearchMatch"][];
+        };
+        /** SearchContentPage */
+        SearchContentPage: {
+            /** Items */
+            items: components["schemas"]["SearchContent"][];
+            /** Total */
+            total: number;
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * SearchMatch
+         * @description 걸린 곳. text[start:end] 를 굵게. key 는 보강글일 때 어느 칩의 보강인지, 나머지는 null.
+         */
+        SearchMatch: {
+            /** Field */
+            field: string;
+            /** Key */
+            key: string | null;
+            /** Text */
+            text: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+        };
+        /**
+         * SearchOut
+         * @description group 을 주면 그 묶음만 채우고 나머지는 null. group 없으면 세 묶음 모두.
+         */
+        SearchOut: {
+            activities: components["schemas"]["SearchActivityPage"] | null;
+            content: components["schemas"]["SearchContentPage"] | null;
+            qa: components["schemas"]["SearchQaPage"] | null;
+        };
+        /** SearchQa */
+        SearchQa: {
+            /** Id */
+            id: string;
+            /** Experience Id */
+            experience_id: string;
+            /** Activity Name */
+            activity_name: string | null;
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "answered" | "waiting";
+            /** Is Mine */
+            is_mine: boolean;
+            /** Matches */
+            matches: components["schemas"]["SearchMatch"][];
+        };
+        /** SearchQaPage */
+        SearchQaPage: {
+            /** Items */
+            items: components["schemas"]["SearchQa"][];
+            /** Total */
+            total: number;
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** SettingsReq */
         SettingsReq: {
@@ -1560,6 +1680,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReactionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_v1_search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                group?: string | null;
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchOut"];
                 };
             };
             /** @description Validation Error */

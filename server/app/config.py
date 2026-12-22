@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     supabase_jwt_secret: str = ""     # HS256 토큰을 받을 때만. 비워 두면 HS256 토큰은 거절
     auth_dev_bypass: bool = False
     webhook_secret: str = "change-me"
+    cors_origins: str = ""            # 쉼표로 여러 개. 앱을 웹으로 볼 때만 (예: http://localhost:8081)
 
     # LLM — Claude API (12/19 GPU 서버 사용 금지로 vLLM 에서 옮김). 키는 배포 비밀값으로만
     llm_model: str = "claude-sonnet-5-5"

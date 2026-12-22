@@ -216,8 +216,15 @@ def test_sweep_fills_missing_embeddings(env):
     uid = uuid.uuid4()
     pub = asyncio.run(_seed_card(uid, "축제 부스", "기획", ["기획"], "줄이 길었다"))
     priv = asyncio.run(_seed_card(uid, "비공개 기록", "기획", ["기획"], "안 나가야 함", visibility="private"))
-    r = client.post("/v1/internal/sweep", headers={"X-Webhook-Secret": "s3cret"})
-    assert r.status_code == 200 and r.json()["embedded"] >= 1
+    # 한 번에 EMBED_SWEEP_BATCH_LIMIT 개씩, 오래된 것부터. 다른 테스트가 남긴 공개 카드가 앞에 있을 수 있어 빌 때까지 돌린다
+    first = None
+    for _ in range(20):
+        r = client.post("/v1/internal/sweep", headers={"X-Webhook-Secret": "s3cret"})
+        assert r.status_code == 200
+        first = r.json()["embedded"] if first is None else first
+        if r.json()["embedded"] == 0:
+            break
+    assert first >= 1
 
     async def check():
         conn = await asyncpg.connect(DB)

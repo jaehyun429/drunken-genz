@@ -4,13 +4,14 @@ import uuid
 from fastapi import APIRouter, Depends
 
 from .. import db
+from .. import responses as R
 from ..auth import current_user_id
 from . import service
 
 router = APIRouter(tags=["search"])
 
 
-@router.get("/search")
+@router.get("/search", responses={200: {"model": R.SearchOut}})
 async def search(q: str = "", group: str | None = None, cursor: str | None = None,
                  user_id: uuid.UUID = Depends(current_user_id)):
     """세 묶음(activities / content / qa). group 을 주면 그 묶음만 20개씩, 없으면 묶음마다 3개."""
