@@ -1,0 +1,122 @@
+// ROUTING 6장 에러 → AppError, P2-T2 서버 클라이언트 미들웨어
+import { describe, expect, it, jest } from '@jest/globals';
+
+import { AppError, fromDbError, fromNetworkError, fromServerResponse, versionConflict } from './AppError';
+import { createApiClient, isNgrokUrl } from './client';
+
+describe('fromServerResponse — 서버 에러', () => {
+  it('명세 형식은 code·details 그대로', () => {
+    const e = fromServerResponse(429, {
+      error: { code: 'QUESTION_REGEN_LIMIT', message: 'x', details: { limit: 1, window_hours: 24 } },
+    });
+    expect(e.code).toBe('QUESTION_REGEN_LIMIT');
+    expect(e.status).toBe(429);
+    expect(e.details).toEqual({ limit: 1, window_hours: 24 });
+  });
+
+  it('모르는 코드는 UNKNOWN, 원래 코드는 details.serverCode', () => {
+    const e = fromServerResponse(400, { error: { code: 'NEW_THING', message: '' } });
+    expect(e.code).toBe('UNKNOWN');
+    expect(e.details.serverCode).toBe('NEW_THING');
+  });
+
+  it('FastAPI 422 는 VALIDATION_FAILED + field', () => {
+    const e = fromServerResponse(422, {
+      detail: [{ loc: ['body', 'question_id'], msg: 'Field required', type: 'missing' }],
+    });
+    expect(e.code).toBe('VALIDATION_FAILED');
+    expect(e.details).toEqual({ field: 'question_id' });
+  });
+
+  it('형식 없는 응답은 상태 코드로', () => {
+    expect(fromServerResponse(401, '').code).toBe('UNAUTHENTICATED');
+    expect(fromServerResponse(404, '<html>').code).toBe('NOT_FOUND');
+    expect(fromServerResponse(502, '<html>bad gateway</html>').code).toBe('NETWORK');
+    expect(fromServerResponse(418, 'teapot').code).toBe('UNKNOWN');
+  });
+});
+
+describe('fromDbError — Supabase 직접 호출', () => {
+  it('트리거 메시지 P0001 → 같은 코드', () => {
+    expect(fromDbError({ code: 'P0001', message: 'QUESTION_SAVE_LIMIT' }).code).toBe('QUESTION_SAVE_LIMIT');
+    expect(fromDbError({ code: 'P0001', message: 'FORBIDDEN' }).code).toBe('FORBIDDEN');
+    expect(fromDbError({ code: 'P0001', message: 'something else' }).code).toBe('UNKNOWN');
+  });
+
+  it('권한·제약·중복', () => {
+    expect(fromDbError({ code: '42501', message: 'new row violates row-level security policy' }).code).toBe('FORBIDDEN');
+    expect(fromDbError({ code: '23514', message: 'check constraint' }).code).toBe('VALIDATION_FAILED');
+    expect(fromDbError({ code: '23505', message: 'duplicate key' }).code).toBe('DUPLICATE');
+    expect(fromDbError({ code: 'PGRST301', message: '' }).details).toEqual({ dbCode: 'PGRST301' });
+  });
+
+  it('0행 갱신은 VERSION_CONFLICT', () => {
+    expect(versionConflict().code).toBe('VERSION_CONFLICT');
+  });
+});
+
+describe('fromNetworkError', () => {
+  it('fetch 실패는 NETWORK, AppError 는 그대로', () => {
+    expect(fromNetworkError(new TypeError('Network request failed')).code).toBe('NETWORK');
+    const original = new AppError('NOT_FOUND');
+    expect(fromNetworkError(original)).toBe(original);
+  });
+});
+
+describe('createApiClient — 미들웨어', () => {
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+  function setup(response: () => Response | Promise<Response>, baseUrl = 'https://api.example.com') {
+    const seen: Request[] = [];
+    const onUnauthenticated = jest.fn();
+    const fetchImpl = (async (input: Request) => {
+      seen.push(input);
+      return response();
+    }) as unknown as typeof fetch;
+    const client = createApiClient(baseUrl, () => ({ getAccessToken: () => 'tok', onUnauthenticated }), fetchImpl);
+    return { client, seen, onUnauthenticated };
+  }
+
+  it('성공이면 data, JWT 헤더 붙음, ngrok 헤더 없음', async () => {
+    const { client, seen } = setup(() => json(200, { status: 'ok' }));
+    const { data } = await client.GET('/v1/health');
+    expect(data).toEqual({ status: 'ok' });
+    expect(seen[0].headers.get('Authorization')).toBe('Bearer tok');
+    expect(seen[0].headers.get('ngrok-skip-browser-warning')).toBeNull();
+  });
+
+  it('ngrok 주소면 건너뛰기 헤더', async () => {
+    const { client, seen } = setup(() => json(200, {}), 'https://abc.ngrok-free.app');
+    await client.GET('/v1/health');
+    expect(seen[0].headers.get('ngrok-skip-browser-warning')).toBe('1');
+    expect(isNgrokUrl('https://api.example.com')).toBe(false);
+  });
+
+  it('서버 에러는 AppError 로 던짐, 401 이면 onUnauthenticated', async () => {
+    const { client, onUnauthenticated } = setup(() =>
+      json(401, { error: { code: 'UNAUTHENTICATED', message: 'expired', details: {} } }),
+    );
+    await expect(client.GET('/v1/health')).rejects.toMatchObject({ code: 'UNAUTHENTICATED', status: 401 });
+    expect(onUnauthenticated).toHaveBeenCalledTimes(1);
+  });
+
+  it('JSON 이 아닌 2xx (ngrok 안내 화면) 는 NETWORK', async () => {
+    const { client } = setup(
+      () => new Response('<html>ngrok</html>', { status: 200, headers: { 'content-type': 'text/html' } }),
+    );
+    await expect(client.GET('/v1/health')).rejects.toMatchObject({ code: 'NETWORK' });
+  });
+
+  it('fetch 실패는 NETWORK', async () => {
+    const { client } = setup(() => {
+      throw new TypeError('Network request failed');
+    });
+    await expect(client.GET('/v1/health')).rejects.toMatchObject({ code: 'NETWORK' });
+  });
+
+  it('주소가 비어 있으면 부르는 순간 NETWORK', async () => {
+    const { client } = setup(() => json(200, {}), '');
+    await expect(client.GET('/v1/health')).rejects.toMatchObject({ code: 'NETWORK' });
+  });
+});
