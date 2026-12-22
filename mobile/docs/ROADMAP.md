@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.11 · 최종 갱신: 2026-12-22
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.12 · 최종 갱신: 2026-12-22
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -70,14 +70,16 @@ Phase      몇 주짜리 큰 목표.          "왜 이 순서인가"가 있다
   - 완료 기준: 새 클코 세션에서 "작업 전에 뭘 읽어야 해?"에 세 문서를 답한다
 
 **사람이 할 일 (코드와 병행):**
-**P2 시작 전 점검 목록** (하나라도 없으면 P2 막힘, 12/20):
-- [ ] 재현: 서버 주소 — 확인용 서버 ngrok 고정 주소 (또는 ROUTING 0.6 로컬 서버)
-- [ ] 재현: 테스트 계정 — 확인용 "하영" 계정에 비밀번호 걸기 (`.env.local`, 커밋 금지)
-- [ ] 재현: CORS — `server/app/main.py` 에 CORS 설정이 없어 Expo 웹(`localhost:8081`)에서 서버 호출이 막힘. 개발용 출처 허용 (폰 앱은 상관없음)
-- [ ] 재현·하영: ngrok 헤더 — 무료 ngrok 안내 화면(이슈 #22)이 API 응답 대신 올 수 있음 → 앱 클라이언트에 `ngrok-skip-browser-warning` 필요한지 주소 받고 확인
-- [ ] 재현: 타입 위치 — PR #34 생성 스크립트 출력(`-o`)을 `mobile/src/types/server-api.ts` 로 (머지 전에 합의)
-- [ ] 소윤·재현: Supabase 초대 — 팀 프로젝트 URL·anon 키, `supabase gen types` 돌릴 접근 권한
-- [ ] 소윤: 응답 모델 — 공개·공식 활동·연락처 응답을 `server/app/responses.py` 에 (지금 `unknown`). 그 전까진 앱 타입을 명세 예시로 손으로 쓰고 `TODO(소윤)`
+**P2 시작 전 점검 목록** (12/22 갱신). **P2-T1~T4 는 ⑥ Supabase 초대 + ② 테스트 계정만 있으면 됨** (Supabase 직접 경로). 서버 주소는 T5 부터:
+- [ ] ① 재현: 서버 주소 (T5 부터 필요) — 12/19 GPU 서버 사용 금지로 확인용 서버(GPU+ngrok)가 살아 있는지 모름. 공유 주소가 없으면 하영 맥에서 로컬 서버 (LLM 이 Claude API 라 맥에서 돎, ROUTING 0.6)
+- [ ] ② 재현: 테스트 계정 (T3 부터 필요) — 확인용 "하영" 계정에 비밀번호 걸기 (`.env.local`, 커밋 금지)
+- [ ] ③ 재현: CORS — main(12/22)에도 없음. Expo 웹에서 서버 부를 때만 필요, 폰·에뮬레이터는 상관없음 → 웹 확인이 필요해질 때까지 미뤄도 됨
+- [ ] ④ 재현·하영: ngrok 헤더 — ① 주소를 받으면 `ngrok-skip-browser-warning` 필요한지 확인 (클라이언트에 자리만 둠)
+- [x] ⑤ 타입 위치 — PR #34 머지(12/21)로 **루트 `app-types/server-api.ts`** 로 확정 (12/22 하영). 앱은 `import type` 으로만 가져옴 (Metro 번들에 안 들어감)
+  - [ ] 재현: 다시 뽑기 — `GET /v1/search`(#31)가 타입에 없음 (#31 머지 전에 뽑힘)
+- [ ] ⑥ 소윤·재현: Supabase 초대 (T1 부터 필요) — 팀 프로젝트 URL·anon 키, `supabase gen types` 돌릴 접근 권한
+- [ ] ⑦ 소윤: 응답 모델 — 공식 활동 검색·공개 5개·연락처 응답이 여전히 `unknown` (12/22). 그 전까진 앱 타입을 명세 예시로 손으로 쓰고 `TODO(소윤)`
+- [ ] 재현 (12/22 추가): 임베딩(BGE-M3)이 GPU 서버 금지 후 어디서 도는지 (공개·관련 경험이 걸림) · 팀 DB 테스트 데이터(공개 카드 20장, 하영 계정 기록·질문)
 
 **그 밖에:**
 - [ ] 재현: ③ Vault 웹훅 주소 ④ 로컬 서버와 확인용 서버 동시 sweep 괜찮은지 (ROUTING 0.6)
@@ -142,7 +144,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ```
 
 ### M2-1. 기반
-- [ ] **T1** 타입: `supabase gen types typescript` → `src/types/supabase.ts`, 서버 타입은 PR #34 `gen_app_types.sh` 결과를 `src/types/server-api.ts`로 (위치는 재현과 합의). 앱 모델 `models.ts` + mapper
+- [ ] **T1** 타입: 서버 타입은 루트 `app-types/server-api.ts` (PR #34, 12/21 머지, 재현이 `gen_app_types.sh` 로 갱신)를 `import type` 으로만 씀 · Supabase 타입은 `supabase gen types typescript` → `src/types/supabase.ts` (초대 오면) · 앱 모델 `models.ts` + mapper. 서버 쪽 절반(app-types 응답 모양 → 모델)은 초대 없이 먼저 가능
 - [ ] **T2** Supabase 클라이언트(anon 키) + FastAPI 클라이언트(JWT 첨부, `{error:{code}}` 파싱) + `AppError` + `src/constants/errors.ts`
 - [ ] **T3** 개발용 로그인: `__DEV__`에서 확인용 "하영" 계정 `signInWithPassword` (`.env.local`, 커밋 금지). 가드를 실제 세션으로 전환. 서버 주소는 ROUTING 0.6 후보 중 하나
   - 완료 기준: 앱 실행 → 자동 로그인 → 홈. 로그아웃 → `(auth)` stub
@@ -233,7 +235,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 지금 Phase | **P1 완료** (12/22). 다음은 P2 (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
 | 다음 Task | P2-T1 타입 (P2 점검 목록이 풀리면). iOS 개발 빌드는 P2-T12 |
-| 막고 있는 것 | P2: P0 "P2 시작 전 점검 목록" 7개 |
+| 막고 있는 것 | P2-T1(Supabase 절반)~T4: ⑥ Supabase 초대 + ② 테스트 계정. T5~: ① 서버 주소. 서버 없이 되는 T1(서버 절반)·T2·T11 은 막힌 것 없음 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9·R-10(패키지 이름) (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
 | 대기 중인 기획/서버 답 | D-08, D-10, ROUTING 8장 |
@@ -247,6 +249,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
 | 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-22 | v2.0.12: P0 점검 목록 12/22 상태로 (타입 위치 루트 `app-types/` 확정, T1~T4 는 초대+계정만, 서버 주소는 T5 부터), P2-T1 문구 |
 | 2026-12-22 | v2.0.11: P2-T12 iOS 개발 빌드 추가 (Xcode·시뮬레이터·무료 계정 실기기, 원격 푸시는 유료 계정) |
 | 2026-12-22 | v2.0.10: P1-T7b 완료 (안드로이드 개발 빌드: 스킴·꺼진 앱 알림·채널 6개), P1 완료. 재현 채널 안내 |
 | 2026-12-20 | v2.0.9: P1-T7a 완료 (딥링크·리다이렉트·로컬 알림·가짜 알림), check 에 테스트 |
