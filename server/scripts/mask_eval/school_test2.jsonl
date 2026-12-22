@@ -1,0 +1,50 @@
+{"field": "one_liner", "text": "광주교대 임용 스터디", "expected": "광주 소재 대학 임용 스터디", "note": "○○교대"}
+{"field": "one_liner", "text": "대구교대에서 교육 봉사", "expected": "대구 소재 대학에서 교육 봉사", "note": "○○교대"}
+{"field": "one_liner", "text": "진주교대 학생들과 캠프", "expected": "경남 소재 대학 학생들과 캠프", "note": "○○교대"}
+{"field": "place", "text": "청주교대 앞 카페", "expected": "충북 소재 대학 앞 카페", "note": "○○교대"}
+{"field": "one_liner", "text": "경인교대랑 연합 동아리", "expected": "인천 소재 대학이랑 연합 동아리", "note": "○○교대"}
+{"field": "one_liner", "text": "춘천교대 축제 스태프", "expected": "강원 소재 대학 축제 스태프", "note": "○○교대"}
+{"field": "role", "text": "전주교대생 멘토", "expected": "전북 소재 대학생 멘토", "note": "○○교대생"}
+{"field": "place", "text": "공주교대 기숙사", "expected": "충남 소재 대학 기숙사", "note": "○○교대"}
+{"field": "one_liner", "text": "해양대 승선 실습", "expected": "부산 소재 대학 승선 실습", "note": "한국 뗀 줄임말"}
+{"field": "one_liner", "text": "해양대에서 요트 동아리", "expected": "부산 소재 대학에서 요트 동아리", "note": "한국 뗀 줄임말"}
+{"field": "one_liner", "text": "교통대 충주캠 축제", "expected": "국내 대학 축제", "note": "한국 뗀 줄임말 + 캠"}
+{"field": "one_liner", "text": "교원대 임용 특강", "expected": "충북 소재 대학 임용 특강", "note": "한국 뗀 줄임말"}
+{"field": "one_liner", "text": "항공대랑 드론 대회", "expected": "경기 소재 대학이랑 드론 대회", "note": "한국 뗀 줄임말"}
+{"field": "one_liner", "text": "전통문화대 발굴 실습", "expected": "충남 소재 대학 발굴 실습", "note": "한국 뗀 줄임말"}
+{"field": "one_liner", "text": "시립대 도시과학대 학회", "expected": "서울 소재 대학 도시과학대 학회", "note": "시립대"}
+{"field": "place", "text": "서울시립대 정문", "expected": "서울 소재 대학 정문", "note": ""}
+{"field": "one_liner", "text": "한기대 학생들과 프로젝트", "expected": "충남 소재 대학 학생들과 프로젝트", "note": "직접 목록"}
+{"field": "role", "text": "한체대 수영부 매니저", "expected": "서울 소재 대학 수영부 매니저", "note": "직접 목록"}
+{"field": "one_liner", "text": "한예종 졸업 공연 스태프", "expected": "서울 소재 대학 졸업 공연 스태프", "note": "직접 목록"}
+{"field": "one_liner", "text": "한국예술종합학교 영상원 작품", "expected": "서울 소재 대학 영상원 작품", "note": "정식 이름 (대학교 아님)"}
+{"field": "one_liner", "text": "교대 근무로 일했다", "expected": null, "note": "교대 = 일반 명사"}
+{"field": "place", "text": "교대역 근처 스터디카페", "expected": null, "note": "역 이름"}
+{"field": "one_liner", "text": "2교대 공장 알바", "expected": null, "note": "교대 = 일반 명사"}
+{"field": "one_liner", "text": "서울 교대역 앞 카페", "expected": null, "note": "띄어 쓴 서울 + 교대역"}
+{"field": "one_liner", "text": "공대 건물 청소 알바", "expected": null, "note": "공대 혼자는 어느 학교인지 모름"}
+{"field": "one_liner", "text": "체육대회 스태프로 참여", "expected": null, "note": "체육대 + 회"}
+{"field": "one_liner", "text": "국제대회 통역 봉사", "expected": null, "note": "국제대 + 회"}
+{"field": "one_liner", "text": "영상대본을 직접 썼다", "expected": null, "note": "영상대 + 본"}
+{"field": "one_liner", "text": "복지대상 수상", "expected": null, "note": "복지대 + 상"}
+{"field": "one_liner", "text": "교통대란 속에서 출근", "expected": null, "note": "교통대 + 란"}
+{"field": "one_liner", "text": "항공대학원 진학 준비", "expected": null, "note": "항공 대학원 (학교 아님)"}
+{"field": "one_liner", "text": "교원대상 연수 보조", "expected": null, "note": "교원 대상"}
+{"field": "one_liner", "text": "관광대국을 목표로 한 캠페인", "expected": null, "note": "관광대 + 국"}
+{"field": "one_liner", "text": "해양대기 관측 실험", "expected": null, "note": "해양 대기"}
+{"field": "one_liner", "text": "국제 대학생 교류 행사", "expected": null, "note": "띄어쓰기"}
+{"field": "one_liner", "text": "시립대공원 산책", "expected": null, "note": "공원"}
+{"field": "one_liner", "text": "교대 앞에서 만났다", "expected": "?", "note": "교대 혼자 — 회의 질문"}
+{"field": "one_liner", "text": "숙대 축제 부스", "expected": "?", "note": "두 글자 줄임말 — 회의 질문"}
+{"field": "one_liner", "text": "성대 교환학생", "expected": "?", "note": "성대 = 성균관대·성대(목) — 회의 질문"}
+{"field": "one_liner", "text": "고대 축제 스태프", "expected": "?", "note": "고대 = 고려대·고대(옛날) — 회의 질문"}
+{"field": "one_liner", "text": "외대 통번역 스터디", "expected": "?", "note": "외대 = 한국외대·부산외대 — 회의 질문"}
+{"field": "one_liner", "text": "체육대 입시 준비", "expected": "?", "note": "체육대 = 한체대 또는 아무 체육대학 — 회의 질문"}
+{"field": "one_liner", "text": "부산대 앞 고깃집", "expected": "부산 소재 대학 앞 고깃집", "note": "기존"}
+{"field": "one_liner", "text": "경북대에서 열린 학회", "expected": "국내 대학에서 열린 학회", "note": "기존"}
+{"field": "one_liner", "text": "한국해양대학교 실습선", "expected": "부산 소재 대학 실습선", "note": "정식 이름"}
+{"field": "one_liner", "text": "목포해양대 승선 실습", "expected": "전남 소재 대학 승선 실습", "note": "해양대와 다른 학교"}
+{"field": "one_liner", "text": "한국교원대학교 영재원 보조", "expected": "충북 소재 대학 영재원 보조", "note": "정식 이름"}
+{"field": "one_liner", "text": "서울교육대학교 교육 봉사", "expected": "서울 소재 대학 교육 봉사", "note": "정식 이름"}
+{"field": "one_liner", "text": "교육대학교 입시 상담", "expected": null, "note": "학교 이름 없음"}
+{"field": "one_liner", "text": "항공대와 교통대가 공동 주최", "expected": "경기 소재 대학과 국내 대학이 공동 주최", "note": "두 줄임말"}

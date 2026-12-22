@@ -98,8 +98,8 @@ def question(tok, *, uid=None, text="야간에 해보면?", notify=False):
     return qid, uid, eid
 
 
-def ask(client, uid, qid, filter_=None):
-    body = {"question_id": str(qid)} | ({"filter": filter_} if filter_ else {})
+def ask(client, uid, qid, filter_=None, **more):
+    body = {"question_id": str(qid)} | ({"filter": filter_} if filter_ else {}) | more
     return client.post("/v1/related", headers={"Authorization": f"Bearer dev:{uid}"}, json=body)
 
 
@@ -134,7 +134,8 @@ def test_first_open_computes_reranks_caches_and_excludes_mine_blocked_private(en
     first = r.json()["items"][0]
     assert first["reason"] == "이유 2"
     assert set(first["card"]) == {"experience_id", "activity_name", "genre", "role", "did_chips", "one_liner",
-                                  "official_activity", "published_at", "accept_questions", "qa_count", "is_mine"}
+                                  "official_activity", "published_at", "accept_questions", "qa_count", "is_mine",
+                                  "period_start", "period_end", "period_hidden", "blurred"}   # 소윤 11/29 흐리기
     assert first["card"]["is_mine"] is False and first["card"]["activity_name"] == f"활동{tok}"
     assert llm.calls == 1
     assert "## 질문\n야간에 해보면?" in llm.users[0] and llm.users[0].count("\n[") == 2, "LLM 엔 걸러진 후보만"
@@ -142,6 +143,41 @@ def test_first_open_computes_reranks_caches_and_excludes_mine_blocked_private(en
     assert ids(ask(client, me, qid)) == [str(b), str(a)]
     assert llm.calls == 1, "두 번째는 캐시"
     assert [it["experience_id"] for it in json.loads(cache(qid))] == [str(b), str(a)]
+
+
+def test_more_pages_through_the_whole_list_from_one_llm_call(env):
+    """EXP-01d 관련 경험 더보기 (12/10): 처음엔 10개, next_cursor 로 이어 받으면 LLM 이 고른 전체가 겹치지 않게 나온다."""
+    client, llm = env
+    tok = uuid.uuid4().hex[:8]
+    qid, me, _ = question(tok)
+    made = [card(tok, one_liner=f"새벽 n{i}") for i in range(13)]
+    owner = {str(eid): uid for eid, uid in made}
+
+    first = ask(client, me, qid)
+    assert len(ids(first)) == 10 and first.json()["next_cursor"] is not None, "기본은 10개 + 더보기"
+    full = ids(ask(client, me, qid, limit=30))
+    assert len(full) == 13 and full[:10] == ids(first) and first.json()["next_cursor"] == "10"
+
+    run(_sql("insert into block (user_id, blocked_id) values ($1, $2)", me, owner[full[6]]))   # 저장 뒤 차단 → 그 장에서 빠짐
+    got, cur = [], None
+    while True:
+        r = ask(client, me, qid, limit=4, **({"cursor": cur} if cur else {}))
+        got += ids(r)
+        cur = r.json()["next_cursor"]
+        if cur is None:
+            break
+    assert got == full[:6] + full[7:], "겹치거나 빠진 것 없이 이어짐"
+    assert llm.calls == 1, "더보기는 캐시에서"
+
+
+def test_bad_cursor_or_limit_is_400(env):
+    client, _ = env
+    qid, me, _ = question(uuid.uuid4().hex[:8])
+    for more in ({"cursor": "abc"}, {"cursor": "-1"}, {"cursor": "999"}, {"limit": 0}, {"limit": 31}):
+        r = ask(client, me, qid, **more)
+        assert r.status_code == 400 and r.json()["error"]["code"] == "VALIDATION_FAILED", more
+    r = ask(client, me, qid)
+    assert r.status_code == 200 and r.json() == {"items": [], "next_cursor": None}
 
 
 def test_no_candidate_gives_empty_list_without_calling_llm(env):

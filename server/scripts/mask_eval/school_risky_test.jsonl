@@ -1,0 +1,256 @@
+{"field": "one_liner", "text": "가야대로 근처에서 봉사했다", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "가야대로에서 열린 행사 스태프", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "가야대역 근처에서 봉사했다", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "가야대역에서 열린 행사 스태프", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "가천대역 근처에서 봉사했다", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "가천대역에서 열린 행사 스태프", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "강남대역 근처에서 봉사했다", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "강남대역에서 열린 행사 스태프", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "강동대교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "강동대교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "강원대지 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "강원대지에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "거제대교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "거제대교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "건국대학교병원 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "건국대학교병원에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "건양대학교병원 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "건양대학교병원에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "경남대로 근처에서 봉사했다", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "경남대로에서 열린 행사 스태프", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "경북대로 근처에서 봉사했다", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "경북대로에서 열린 행사 스태프", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "경북대학교병원 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "경북대학교병원에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "경성대·부경대역 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "경성대·부경대역에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "경인교대입구역 근처에서 봉사했다", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "경인교대입구역에서 열린 행사 스태프", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "경희대로 근처에서 봉사했다", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "경희대로에서 열린 행사 스태프", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "계명대역 근처에서 봉사했다", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "계명대역에서 열린 행사 스태프", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "고려대장경 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "고려대장경에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "광주대구고속도로 근처에서 봉사했다", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "광주대구고속도로에서 열린 행사 스태프", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "광주대동고등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "광주대동고등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "광주대성초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "광주대성초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "국민대표회의 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "국민대표회의에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "군장대교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "군장대교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "금강대교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "금강대교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "김포대교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "김포대교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "김해대곡중학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "김해대곡중학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "김해대로 근처에서 봉사했다", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "김해대로에서 열린 행사 스태프", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "낙동강대교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "낙동강대교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "내국민대우 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "내국민대우에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "네덜란드해양대학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "네덜란드해양대학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "단국대학교병원 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "단국대학교병원에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "대구광역시립대봉도서관 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "대구광역시립대봉도서관에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "대구대곡초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대구대곡초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대구대남초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대구대남초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대구대봉초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대구대봉초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대구대서초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대구대서초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대구대성초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대구대성초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대구대실초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대구대실초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대구대천초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대구대천초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대덕대로 근처에서 봉사했다", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "대덕대로에서 열린 행사 스태프", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "대전대문중학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대전대문중학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대전대양초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대전대양초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대전대청중학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대전대청중학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대전대화중학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대전대화중학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대전대화초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대전대화초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대전대흥초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "대전대흥초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "동경국제대학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "동경국제대학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "동경복지대학 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "동경복지대학에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "동서대로 근처에서 봉사했다", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "동서대로에서 열린 행사 스태프", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "레지스트리 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "레지스트리에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "목포대연초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "목포대연초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "베뢰아국제대학원대학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "베뢰아국제대학원대학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "부산대교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "부산대교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "부산대신중학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "부산대신중학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "부산대저고등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "부산대저고등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "사이버한국외국어대학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "사이버한국외국어대학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "상지대관령고등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "상지대관령고등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서강대교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서강대교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서라벌대로 근처에서 봉사했다", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "서라벌대로에서 열린 행사 스태프", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "서울관광대상 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "서울관광대상에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "서울대길초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대길초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대도초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대도초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대동초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대동초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대림초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대림초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대명초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대명초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대모초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대모초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대방초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대방초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대조초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대조초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대청초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대청초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대치초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대치초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대학교병원 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "서울대학교병원에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "서울대현초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울대현초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울시립대로 근처에서 봉사했다", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "서울시립대로에서 열린 행사 스태프", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "서울외국어대학원대학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "서울외국어대학원대학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "성균관대역 근처에서 봉사했다", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "성균관대역에서 열린 행사 스태프", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "성신여대입구역 근처에서 봉사했다", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "성신여대입구역에서 열린 행사 스태프", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "성심외국어대학 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "성심외국어대학에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "세종대로 근처에서 봉사했다", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "세종대로에서 열린 행사 스태프", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "세종대왕기념관 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "세종대왕기념관에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "세종대왕기념사업회 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "세종대왕기념사업회에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "세종대왕신도비 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "세종대왕신도비에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "세종대왕유적관리소 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "세종대왕유적관리소에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "순천향대학교서울병원 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "순천향대학교서울병원에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "시청·용인대역 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "시청·용인대역에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "신거제대교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "신거제대교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "신공주대교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "신공주대교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "아주대시외버스정류장 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "아주대시외버스정류장에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "안동대교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "안동대교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "안산대월초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "안산대월초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "양산부산대학교병원 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "양산부산대학교병원에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "연세대학교재활학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "연세대학교재활학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "영남대역 근처에서 봉사했다", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "영남대역에서 열린 행사 스태프", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "오산대역 근처에서 봉사했다", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "오산대역에서 열린 행사 스태프", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "오산대원초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "오산대원초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "용인대덕중학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "용인대덕중학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "용인대덕초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "용인대덕초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "울산대교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "울산대교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "울산대학교병원 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "울산대학교병원에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "원광대학교병원 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "원광대학교병원에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "이그지스트 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "이그지스트에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "인제대역 근처에서 봉사했다", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "인제대역에서 열린 행사 스태프", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "인천대건고등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "인천대건고등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "인천대교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "인천대교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "인천대입구역 근처에서 봉사했다", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "인천대입구역에서 열린 행사 스태프", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "인천대정초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "인천대정초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "전남대학교병원 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "전남대학교병원에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "전남대학교치과병원 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "전남대학교치과병원에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "전주대성초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "전주대성초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "제762해군항공대 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "제762해군항공대에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "조선대백과사전 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "조선대백과사전에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "조선대풍국제투자그룹 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "조선대풍국제투자그룹에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "조선대학교병원 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "조선대학교병원에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "조선대학교치과병원 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "조선대학교치과병원에서 열린 행사 스태프", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "중앙대로 근처에서 봉사했다", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "중앙대로에서 열린 행사 스태프", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "중앙대입구시외버스정류장 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "중앙대입구시외버스정류장에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "창원대방초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "창원대방초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "창원대산고등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "창원대산고등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "창원대암고등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "창원대암고등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "천마산대 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "천마산대에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "청주대성고등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "청주대성고등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "청진교원대학 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "청진교원대학에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "평택대시외버스정류장 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "평택대시외버스정류장에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "포스텍스 근처에서 봉사했다", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "포스텍스에서 열린 행사 스태프", "expected": null, "note": "낱말"}
+{"field": "one_liner", "text": "포항대흥초등학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "포항대흥초등학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "한남대로 근처에서 봉사했다", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "한남대로에서 열린 행사 스태프", "expected": null, "note": "도로"}
+{"field": "one_liner", "text": "한반도국제대학원대학교 근처에서 봉사했다", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "한반도국제대학원대학교에서 열린 행사 스태프", "expected": null, "note": "다리"}
+{"field": "one_liner", "text": "한성대입구역 근처에서 봉사했다", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "한성대입구역에서 열린 행사 스태프", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "한양대역 근처에서 봉사했다", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "한양대역에서 열린 행사 스태프", "expected": null, "note": "역"}
+{"field": "one_liner", "text": "화순전남대학교병원 근처에서 봉사했다", "expected": "?", "note": "보류"}
+{"field": "one_liner", "text": "화순전남대학교병원에서 열린 행사 스태프", "expected": "?", "note": "보류"}

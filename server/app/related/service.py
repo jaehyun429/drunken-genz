@@ -9,8 +9,9 @@ import uuid
 import asyncpg
 
 from ..cards.public import fetch_public_rows, snapshot_of, to_public_card
-from ..constants import (RELATED_CANDIDATES, RELATED_FILTER_CANDIDATES, RELATED_MAX, RELATED_MIN_SIMILARITY,
-                         RELATED_NOTIFY_RECHECK_LIMIT, RELATED_QUERY_WITH_CONTEXT)
+from ..constants import (RELATED_CANDIDATES, RELATED_FILTER_CANDIDATES, RELATED_LIST_MAX, RELATED_MAX,
+                         RELATED_MIN_SIMILARITY, RELATED_NOTIFY_RECHECK_LIMIT, RELATED_PAGE_MAX,
+                         RELATED_QUERY_WITH_CONTEXT)
 from ..embedding import client as embed_client
 from ..embedding.text import card_text
 from ..errors import AppError
@@ -70,7 +71,7 @@ def query_text(source: dict, question: str) -> str:
 
 async def compute(conn: asyncpg.Connection, q, filter_: str, *, source: dict | None = None,
                   query_vec: list[float] | None = None) -> tuple[list[dict], str | None, bool]:
-    """(items, model, cacheable). items = [{experience_id, reason, score}] 관련 큰 순서, 최대 RELATED_MAX.
+    """(items, model, cacheable). items = [{experience_id, reason, score}] 관련 큰 순서, 최대 RELATED_LIST_MAX.
        cacheable=False 는 LLM 재정렬이 실패해 유사도 순으로 대신 준 경우 — 저장하지 않고 다음에 다시 계산한다."""
     source = source if source is not None else await load_source(conn, q)
     if query_vec is None:
@@ -100,7 +101,7 @@ async def compute(conn: asyncpg.Connection, q, filter_: str, *, source: dict | N
         ranked, model = await rr.rerank(q["text"], source_text, [card_text(s) for _, _, s in cands])
     except (LLMConnectionError, LLMModelError) as e:
         log.warning("관련 경험 재정렬 실패 question=%s (%s) — 유사도 순으로 대신 줌", q["id"], type(e).__name__)
-        return ([{"experience_id": str(eid), "reason": None, "score": round(sim, 4)} for eid, sim, _ in cands[:RELATED_MAX]],
+        return ([{"experience_id": str(eid), "reason": None, "score": round(sim, 4)} for eid, sim, _ in cands[:RELATED_LIST_MAX]],
                 None, False)
     items = [{"experience_id": str(cands[x.index][0]), "reason": x.reason, "score": round(cands[x.index][1], 4)}
              for x in ranked]
@@ -114,13 +115,14 @@ async def _store(conn: asyncpg.Connection, question_id: uuid.UUID, filter_: str,
         question_id, filter_, items, model)
 
 
-async def _resolve(conn: asyncpg.Connection, items: list[dict], viewer: uuid.UUID) -> tuple[list[dict], bool]:
+async def _resolve(conn: asyncpg.Connection, items: list[dict], viewer: uuid.UUID) -> tuple[list[tuple[int, dict]], bool]:
     """저장된 items → 응답 모양. 꺼낼 때마다 다시 거른다: 뷰에 없는 것(비공개·삭제), 내 것, 차단 관계.
-       (결과, stale). stale = 담아둔 카드가 뷰에서 사라짐 → 부르는 쪽이 다시 계산한다."""
+       (결과, stale). 결과는 (저장된 목록에서의 자리, 응답 한 칸) — 자리는 더보기 cursor 에 쓴다.
+       stale = 담아둔 카드가 뷰에서 사라짐 → 부르는 쪽이 다시 계산한다."""
     ids = [uuid.UUID(it["experience_id"]) for it in items]
     rows = await fetch_public_rows(conn, ids, viewer)
     out, stale = [], False
-    for it, eid in zip(items, ids):
+    for pos, (it, eid) in enumerate(zip(items, ids)):
         row = rows.get(eid)
         if row is None:
             stale = True
@@ -129,15 +131,38 @@ async def _resolve(conn: asyncpg.Connection, items: list[dict], viewer: uuid.UUI
             continue                    # 차단은 읽을 때 빼기만 (API 명세 /related). 내 경험은 내 질문에 안 붙인다
         card = to_public_card(row, viewer)
         if card is not None:
-            out.append({"card": card, "reason": it.get("reason")})
-    return out[:RELATED_MAX], stale
+            out.append((pos, {"card": card, "reason": it.get("reason")}))
+    return out, stale
+
+
+def _page(resolved: list[tuple[int, dict]], start: int, limit: int) -> tuple[list[dict], str | None]:
+    """저장된 목록의 start 자리부터 limit 개. next_cursor = 다음 장의 첫 자리, 더 없으면 None.
+       cursor 를 자리 번호로 둔 건 목록이 관련 순으로 고정돼 캐시에 있기 때문. 캐시가 다시 계산되면
+       (카드가 비공개·삭제됨, 새 카드가 붙음) 자리가 밀려 한 장이 겹치거나 빠질 수 있다 — 앱은 그대로 이어 붙이면 된다."""
+    rest = [(pos, it) for pos, it in resolved if pos >= start]
+    page = rest[:limit]
+    nxt = str(rest[limit][0]) if len(rest) > limit else None
+    return [it for _, it in page], nxt
+
+
+def parse_cursor(cursor: str | None) -> int:
+    if cursor is None:
+        return 0
+    if not cursor.isdigit() or int(cursor) >= RELATED_LIST_MAX:
+        raise AppError("VALIDATION_FAILED", "cursor 는 앞 응답의 next_cursor 를 그대로", {"field": "cursor"})
+    return int(cursor)
 
 
 # ---------- 조회 (POST /related) ----------
 
-async def get_related(conn: asyncpg.Connection, user_id: uuid.UUID, question_id: uuid.UUID, filter_: str) -> list[dict]:
+async def get_related(conn: asyncpg.Connection, user_id: uuid.UUID, question_id: uuid.UUID, filter_: str,
+                      cursor: str | None = None, limit: int = RELATED_MAX) -> tuple[list[dict], str | None]:
+    """(items, next_cursor). EXP-01 은 cursor 없이 앞쪽만, EXP-01d 더보기는 next_cursor 로 이어서 (12/10 명세)."""
     if not valid_filter(filter_):
         raise AppError("VALIDATION_FAILED", "filter 는 all / same_role / different_role / genre:{장르}", {"filter": filter_})
+    if not 1 <= limit <= RELATED_PAGE_MAX:
+        raise AppError("VALIDATION_FAILED", f"limit 은 1~{RELATED_PAGE_MAX}", {"field": "limit"})
+    start = parse_cursor(cursor)
     q = await conn.fetchrow(f"select {_Q_COLS} from question where id = $1", question_id)
     if q is None or q["user_id"] != user_id:
         raise AppError("NOT_FOUND", "질문 없음")
@@ -146,16 +171,16 @@ async def get_related(conn: asyncpg.Connection, user_id: uuid.UUID, question_id:
 
     cached = await conn.fetchval("select items from related_cache where question_id = $1 and filter = $2", question_id, filter_)
     if cached is not None:
-        out, stale = await _resolve(conn, cached, user_id)
+        resolved, stale = await _resolve(conn, cached, user_id)
         if not stale:
-            return out
+            return _page(resolved, start, limit)
         # 담아둔 카드가 비공개·삭제로 사라졌다 → 읽을 때 거르기만 하지 않고 다시 계산 (지은 11/14)
 
     items, model, cacheable = await compute(conn, q, filter_)
     if cacheable:
         await _store(conn, question_id, filter_, items, model)
-    out, _ = await _resolve(conn, items, user_id)
-    return out
+    resolved, _ = await _resolve(conn, items, user_id)
+    return _page(resolved, start, limit)
 
 
 # ---------- 새 공개 카드가 생겼을 때 (임베딩 직후) ----------

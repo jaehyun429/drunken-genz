@@ -30,7 +30,7 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
 | 401 | `UNAUTHENTICATED` | 로그인 만료 |
 | 403 | `FORBIDDEN` | 남의 데이터 수정 시도 |
 | 404 | `NOT_FOUND` | 없음, 비공개로 내려감, **차단 관계** (차단 티 안 나게 403 대신 이걸로) |
-| 400 | `VALIDATION_FAILED` | 글자 수·칩 개수 위반. `details.field` |
+| 400 | `VALIDATION_FAILED` | 글자 수·칩 개수 위반. `details.field`. 요청 모양 자체가 틀린 경우(필수 값 없음, 숫자 칸에 글자)도 422 가 아니라 이 코드로 주고 `details.fields = [{"field": "body.text", "type": "missing"}]` `[v0.3.9]` (12/22 하영님 요청) |
 | 409 | `VERSION_CONFLICT` | 저장 후 수정 충돌 (`updated_at` 다름) |
 | 409 | `PUBLISH_PREVIEW_STALE` | 미리보기와 확정 결과가 달라짐 |
 | 429 | `QUESTION_REGEN_LIMIT` | AI 질문 재생성 횟수 초과. 기록당 24시간에 1번 + 더 적어보기에 답할 때마다 1번. `details.limit`, `details.window_hours` `[v0.3.2]` |
@@ -59,14 +59,23 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
   "role": "...",
   "did_chips": ["..."],
   "one_liner": "...",
-  "official_activity": { "name": "...", "verified": false } | null,
+  "official_activity": { "name": "...", "verified": false, "org": "수원대학교" | null, "period": 13 | null } | null,
   "published_at": "...",
   "accept_questions": true,
   "qa_count": 2,
-  "is_mine": false
+  "is_mine": false,
+  "period_start": "2026-03" | null, "period_end": "2026-06" | null, "period_hidden": false,
+  "blurred": false
 }
 ```
 `activity_name`·`role`·`place` 등은 **가림 적용된 값**. 원본은 절대 안 나감.
+- 공식 활동을 고른 기록은 `activity_name` = 공식 이름. 자유 입력 활동명은 본인만 봄 (11/29 지은 "익명 경험 공개 방식")
+- **흐리기 (11/29)** — 카드를 내려줄 때마다 공개 기록 수를 다시 셈. 기록이 지워지면 다시 흐려짐. 기준 숫자는 앱에 안 내려감
+  - `role`: 같은 활동·같은 역할 공개 기록이 5개 미만이면 넓힌 말 ("행사기획팀 팀장" → "행사 운영 담당")
+  - `period_*`: 운영기관이 있는 기록이고 같은 기관·같은 해가 5개 미만이면 `null`, `period_hidden: true`
+  - `official_activity.org`: 같은 활동·같은 기관 공개 기록이 5개 미만이거나 작성자가 학교명 숨김을 골랐으면 `null`
+  - `official_activity.period`: 기수. 미리보기에서 가리면 `null`
+  - `blurred`: 위 중 하나라도 흐렸으면 true → 앱이 "ⓘ 익명 보호를 위해 일부 정보는 넓게 표시돼요" 툴팁
 
 ---
 
@@ -84,6 +93,8 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
 | activity_name | text | 2~40자 |
 | official_activity_id | uuid | nullable |
 | official_period | smallint | nullable, 1~99. 기수 (공식 활동을 고른 뒤 선택). 공개 카드에도 들어감 — 미리보기에서 가리기 제안 (11/20) |
+| official_org_id | uuid | nullable. 운영기관 (11/29). 고른 공식 활동의 기관 목록(`GET /activities/{id}/orgs`)에서만 — 다른 활동의 기관이면 DB가 막음 |
+| show_org | bool | 기본 true. 남에게 학교명(운영기관)까지 보여도 되는지. false 면 스냅샷에 기관이 안 들어감 (11/29) |
 | genre | text | **분야** 9개 중 1 (화면 말은 "분야", 컬럼 이름은 그대로): `행사 운영` `개발·IT` `디자인·콘텐츠` `음악·공연` `연구·실험` `교육·멘토링` `경영·마케팅` `서비스·응대` `기타` |
 | type | text | **유형**, nullable: `동아리·학회` `팀플·공모전` `대외활동` `학생회·행사` `아르바이트` `봉사·멘토링` `수업·캡스톤` |
 | role | text | 2~20자 |
@@ -108,7 +119,7 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
 | **masked** | jsonb | 가림 처리된 필드. 앱이 못 바꿈 |
 | **published_at** | timestamptz | 공개 시각. "다시 공개할까요?" 판단용. 앱이 못 바꿈 |
 | **embedding** | vector(1024) | 재현이 웹훅으로 채움. 앱이 못 바꿈 |
-| created_at, updated_at | timestamptz | `updated_at`은 버전 체크용. 수정할 때마다 DB 트리거로 자동 갱신 `[수정 #5]` |
+| created_at, updated_at | timestamptz | `updated_at`은 버전 체크용. 수정할 때마다 DB 트리거로 자동 갱신 `[수정 #5]`. 굵은 칸(공개 설정·임베딩)만 바뀔 때는 안 올라감 (11/29) |
 
 *v0.1의 `draft_step` 삭제 — 임시저장은 폰에만.*
 
@@ -123,17 +134,20 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
   "period_start": "2026-03", "period_end": "2026-06" | null, "place": "..." | null,
   "did_chips": [], "did_notes": {}, "custom_chips": [], "conditions": {},
   "situation_chips": [], "situation_notes": {}, "emotion_chips": [], "one_liner": "..." | null, "ai_tags": [],
-  "official_activity": { "name": "...", "verified": true } | null,
-  "snapshot_version": 1
+  "official_activity": { "id": "uuid", "name": "...", "verified": true } | null,
+  "official_org": { "id": "uuid", "name": "수원대학교" } | null,
+  "role_broad": "행사 운영 담당",
+  "snapshot_version": 2
 }
 ```
+- v2 (11/29): 공식 활동을 고르면 `activity_name` = 공식 이름. `official_org` 는 학교명 숨김(`show_org=false`)이면 `null`. `role_broad` 는 같은 역할이 적을 때 카드에 대신 보일 말 (분야별 "○○ 담당", 기타는 "참여자" — 12/1 결정)
 - 가림을 받아들인 칸(`activity_name`·`role`·`place`·`one_liner`)은 **가린 값으로 들어감**. 원래 글자는 어디에도 안 남음
 - 기수(`official_period`)는 기본으로 들어가고, 미리보기에서 늘 "가릴까요?"를 물음. 가리면 `null` (11/20)
 - 안 넣는 것: id·user_id, 사진(공개는 나중), `pinned`, 공개 설정, 시각들
 - `masked` = 가린 칸 이름 목록 `["place", "role"]`
 - 만드는 곳: `server/app/publish/snapshot.py` `make_snapshot()`. 모양을 바꾸면 `snapshot_version`을 올림
 
-**뷰 experience_public** — `visibility != 'private'`이고 `published_snapshot`이 있는 행만. 칸: `experience_id, user_id, published_snapshot, masked, published_at, accept_questions, visibility` (원본 칸은 없음. 11/20 `visibility` 추가 — 프로필 화면은 `profile`만). 뷰는 `security_invoker`로 만들어 RLS가 적용되게 하고, 차단 관계 필터는 FastAPI 쿼리에서 건다 (요청한 사용자 id 기준 — 서버는 `service_role`로 읽어서 DB가 누가 보는지 모름). **앱은 이 뷰도 직접 안 읽음** — FastAPI가 읽어서 PublicCard로 내려줌. `[수정 #2]`
+**뷰 experience_public** — `visibility != 'private'`이고 `published_snapshot`이 있는 행만. 칸: `experience_id, user_id, published_snapshot, masked, published_at, accept_questions, visibility, blur_counts` (원본 칸은 없음. 11/20 `visibility` 추가 — 프로필 화면은 `profile`만. 11/29 `blur_counts` = 흐리기 숫자 `{org_count, year_count, role_count}`, 서버만 읽음). 뷰는 `security_invoker`로 만들어 RLS가 적용되게 하고, 차단 관계 필터는 FastAPI 쿼리에서 건다 (요청한 사용자 id 기준 — 서버는 `service_role`로 읽어서 DB가 누가 보는지 모름). **앱은 이 뷰도 직접 안 읽음** — FastAPI가 읽어서 PublicCard로 내려줌. `[수정 #2]`
 
 **앱이 하는 호출**
 ```js
@@ -234,18 +248,18 @@ RLS: 본인 select 만. 쓰기는 서버만.
 | grouped_key | text | 묶음 키 `종류:경험id:KST날짜`. `(user_id, grouped_key)` 유니크 |
 | count | int | 묶음 개수. 같은 키로 또 생기면 **행을 새로 만들지 않고 +1** ("질문 1→3개"). 푸시는 첫 건만 (지은 11/14) |
 | read | bool | **앱이 바꿀 수 있는 유일한 컬럼** |
-| pushed_at | timestamptz | 실제 푸시 시각. ~~방해 금지(22~08 KST)에 생긴 건 null 로 쌓였다가 08:00 에 "밤사이 알림 N개" 하나로 푸시~~ 방해 금지 시간은 없앰 (11/24 회의) `[v0.3.7]` |
+| pushed_at | timestamptz | 실제 푸시 시각. ~~방해 금지(22~08 KST)에 생긴 건 null 로 쌓였다가 08:00 에 "밤사이 알림 N개" 하나로 푸시~~ 방해 금지 시간은 없앰 (11/24 회의) `[v0.3.10]` |
 | push_checked_at | timestamptz | 서버가 푸시를 보낼지 판단을 끝낸 시각. null = 아직 안 봄(저녁 6시 푸시를 기다리는 것 포함). 분류를 꺼 뒀거나 기기가 없어 안 보낸 알림은 이 값만 있고 `pushed_at` 은 null. 앱은 안 써도 됨 `[v0.3.4]` |
 | created_at | timestamptz | |
 
 `[v0.3.4]` 구현하면서 채움 (이슈 #18)
 - 행은 DB 함수 `notification_add(user, type, payload, grouped_key, bump)` 로만 만든다 (트리거와 FastAPI 공용, 앱은 실행 못 함). 묶음 키가 같으면 `count + 1`, `payload` 는 가장 최근 것으로, `read` 는 다시 `false`
 - 종류별 묶음: `new_question` 은 같은 카드·같은 날 한 행, `answer` 는 개별, `related_found`·`helpful`·`saved` 는 하루 한 행, `reminder` 는 활동·날짜당 한 번 (기획 "1117 수정" 알림 표)
-- 푸시 `data`: `{ "notification_id", "type", "payload" }` (payload 는 행의 것 그대로). ~~아침 묶음이면 `{ "type": "digest", "count": N }`~~ 아침 묶음 푸시는 없앰 `[v0.3.7]`
+- 푸시 `data`: `{ "notification_id", "type", "payload" }` (payload 는 행의 것 그대로). ~~아침 묶음이면 `{ "type": "digest", "count": N }`~~ 아침 묶음 푸시는 없앰 `[v0.3.10]`
 - 푸시 문구(서버가 만듦): 「활동명」에 질문이 왔어요 / 남긴 질문에 답변이 달렸어요 / 담은 질문에 맞는 경험이 N개 생겼어요 / 누군가 내 경험이 도움이 됐다고 남겼어요 / 「활동명」 이번 주 기록을 남겨볼까요? / ~~밤사이 알림 N개가 있어요~~. 알림함 화면 문구는 앱이 `type`·`count`·`payload` 로 만듦
 - 푸시는 1분마다 서버가 밀린 알림을 보고 보냄. 등록된 기기 전부에. 하루 넘게 밀린 것은 안 보냄
 - ~~방해 금지에 생긴 알림이 2개 이상이면 방해 금지가 끝난 뒤 하나로, 1개면 그 알림 그대로 보냄~~
-- `[v0.3.7]` 11/24 회의·기능명세서 16장 반영 (이슈 #22)
+- `[v0.3.10]` 11/24 회의·기능명세서 16장 반영 (이슈 #22)
   - **방해 금지 시간 없음.** 밤에 생긴 알림도 바로 푸시한다. `quiet_start`·`quiet_end` 칸은 남아 있지만 서버가 읽지 않는다
   - **켜고 끄는 단위는 6가지 분류** (1.5 의 `types`). 분류를 끄면 그 분류의 푸시를 안 보낸다
   - **내 경험이 닿은 곳(`helpful`, `saved`)의 푸시는 저녁 6시(한국 시간).** 알림함에는 생긴 즉시 쌓이고 푸시만 그 뒤 처음 오는 18:00 에 나간다 (6시를 넘겨 생긴 것은 다음 날 6시). 추천 경험(`related_found`)은 그대로 오전 9시
@@ -253,7 +267,7 @@ RLS: 본인 select 만. 쓰기는 서버만.
   - 안드로이드 알림 채널: 서버는 `channelId` 를 아직 싣지 않는다. 앱이 채널 6개(분류 이름과 같은 id)를 만든 뒤에 켠다. 없는 채널로 보내면 알림이 안 뜬다
 - `notification_setting.types` 에서 끈 분류: **푸시만 안 보내고 알림함에는 쌓임** `TODO(기획)`. `push_enabled: false` 도 같음
 - `related_found` `[v0.3.5]`: 매일 한국 시간 9시대에 서버가 사용자당 한 행을 만든다. `count` = 새로 붙은 경험 수 (경험 하나가 질문 여러 개에 맞아도 한 번, 지금 볼 수 없는 카드와 내 경험은 안 셈), `payload.question_ids` = 새 경험이 붙은 질문들. 9시 뒤에 붙은 것은 다음 날 아침. 한 번 알린 질문은 사용자가 안 열어 봐도 다시 알리지 않는다 (`question.related_notified_at`, 서버만 씀)
-- `reminder` `[v0.3.5]`: `notification_setting.reminders` 에 사용자가 넣은 활동만, 고른 요일·시간(한국 시간)에 한 행. `payload` 는 `{ "experience_id" }`. 진행 중(`in_progress`)인 활동만, 활동·날짜당 한 번. `types.reminder` 가 `false` 면 알림함에도 안 만든다. ~~그 날짜의 회차 기록이 이미 있으면 건너뜀~~ **그 주(월요일 시작 `TODO(기획)`)에 회차 기록이 이미 있으면 건너뜀** `[v0.3.7]`. 예정 시각을 60분 넘기면 그날은 건너뜀. ~~예정 시각이 방해 금지 시간 안이면 알림함에만 쌓고 푸시는 안 보냄~~. 분류를 꺼도 `reminders` 의 활동별 설정은 그대로 남고, 활동이 끝나거나 지워지면 보내지 않는다 (서버는 `reminders` 의 키를 지우지 않는다)
+- `reminder` `[v0.3.5]`: `notification_setting.reminders` 에 사용자가 넣은 활동만, 고른 요일·시간(한국 시간)에 한 행. `payload` 는 `{ "experience_id" }`. 진행 중(`in_progress`)인 활동만, 활동·날짜당 한 번. `types.reminder` 가 `false` 면 알림함에도 안 만든다. ~~그 날짜의 회차 기록이 이미 있으면 건너뜀~~ **그 주(월요일 시작 `TODO(기획)`)에 회차 기록이 이미 있으면 건너뜀** `[v0.3.10]`. 예정 시각을 60분 넘기면 그날은 건너뜀. ~~예정 시각이 방해 금지 시간 안이면 알림함에만 쌓고 푸시는 안 보냄~~. 분류를 꺼도 `reminders` 의 활동별 설정은 그대로 남고, 활동이 끝나거나 지워지면 보내지 않는다 (서버는 `reminders` 의 키를 지우지 않는다)
 - Q&A 트리거 `notify_on_qa`: 내 카드에 내가 남긴 질문, 서로 차단한 사이는 알림 없음. `qa` 가 실제 테이블이 되면 붙임 (지금은 함수만 있음)
 
 RLS: 본인 select, `read`만 update (컬럼 권한). 생성은 서버(트리거 + FastAPI). 30일 지난 건 cron 삭제. 앱은 모르는 `type`이 오면 일반 알림으로 표시. 알림이 가리키는 글이 없어져도 알림은 남김 → 앱이 "지금은 볼 수 없는 글이에요". 차단한 사람의 활동으로는 알림을 만들지 않음. 익명이라 문구에 닉네임 안 넣음.
@@ -264,8 +278,8 @@ RLS: 본인 select, `read`만 update (컬럼 권한). 생성은 서버(트리거
 |---|---|
 | user_id | uuid PK |
 | push_enabled | bool |
-| types | jsonb — ~~유형별 on/off~~ **분류별 on/off** `[v0.3.7]`. 키 6개: `qa`(질문/답변 = new_question·answer), `recommend`(추천 경험 = related_found), `reach`(내 경험이 닿은 곳 = helpful·saved), `reminder`(진행 중 활동 리마인드), `draft`(미뤄둔 경험), `verification`(증빙). 값이 `false` 면 끔, 없는 키는 켬. 예전처럼 종류 이름(`"answer": false`)으로 끈 값도 서버가 계속 받는다 |
-| quiet_start, quiet_end | time — ~~기본 22:00 / 08:00 (Asia/Seoul 고정)~~ 방해 금지 시간을 없애 서버가 안 읽는다. 칸은 남겨 둠 `[v0.3.7]` |
+| types | jsonb — ~~유형별 on/off~~ **분류별 on/off** `[v0.3.10]`. 키 6개: `qa`(질문/답변 = new_question·answer), `recommend`(추천 경험 = related_found), `reach`(내 경험이 닿은 곳 = helpful·saved), `reminder`(진행 중 활동 리마인드), `draft`(미뤄둔 경험), `verification`(증빙). 값이 `false` 면 끔, 없는 키는 켬. 예전처럼 종류 이름(`"answer": false`)으로 끈 값도 서버가 계속 받는다 |
+| quiet_start, quiet_end | time — ~~기본 22:00 / 08:00 (Asia/Seoul 고정)~~ 방해 금지 시간을 없애 서버가 안 읽는다. 칸은 남겨 둠 `[v0.3.10]` |
 | reminders | jsonb — `{ experience_id: { days: [...], time: "21:00" } }`. `days` 는 요일 숫자 **0=일, 1=월 … 6=토** (JS `getDay()` 와 같음. 7 도 일요일로 받음), `time` 은 한국 시간 `HH:MM`. 리마인드를 끄려면 그 활동의 키를 지운다 `[v0.3.5]` |
 
 RLS: 본인 전부. *v0.1의 `expo_push_token` 삭제 → 1.6으로.*
@@ -323,6 +337,16 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 
 검색은 FastAPI `/activities/search`로. 앱 직접 접근 없음. 목록은 소윤이 직접 넣음 (사용자 등록 없음, 11/18).
 
+### 1.8a official_activity_org — 운영기관 (소윤, 11/29)
+
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| id | uuid | |
+| activity_id | uuid | 공식 활동 |
+| name | text | 2~40자. 예: 수원대학교. 같은 활동 안에서 띄어쓰기·대소문자 무시하고 하나만 |
+
+예비창업패키지처럼 큰 사업 아래 학교·기관별 프로그램이 있는 활동만 줄이 있음. **같은 경험 묶음은 공식 활동 단위 그대로**이고, 운영기관은 남에게 보이는 라벨에만 씀. 목록은 CSV(`activity,org`)로 소윤이 넣음 (`scripts/import_activities.py`). 앱 직접 접근 없음.
+
 ### 1.9 qa (소윤)
 
 | 컬럼 | 타입 | 설명 |
@@ -358,9 +382,10 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 |---|---|
 | experience_id, user_id | uuid, 유니크 |
 | chip | text — 나도 그랬어 / 나는 반대였어 / 다른 상황이었어 |
-| note | text, nullable |
+| note | text, nullable. 1~80자 (`TODO(기획)`: 길이) `[v0.3.6]` |
+| created_at, updated_at | timestamptz `[v0.3.6]` |
 
-작성자에게 안 보임. 추천에만.
+작성자에게 안 보임. 추천에만. **앱은 직접 못 읽고 못 씀** — 쓰기는 `POST /reactions`, 내 반응은 `GET /cards/{id}` 의 `my_reaction`. DB 는 `006_jaehyun_cards.sql` `[v0.3.6]`
 
 ### 1.12 block, report (소윤)
 
@@ -369,7 +394,7 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 
 ### 1.13 Storage
 
-- `photos/{user_id}/{experience_id}/…` — **앱이 직접 업로드**(리사이즈 후). 본인만 읽기. 공개 시에도 안 보임. 내용 필터링 없음
+- ~~`photos/{user_id}/{experience_id}/…` — 앱이 직접 업로드~~ → **MVP 제외 (12/1)**. `experience.photos` 칸은 남겨 둠 (빈 배열)
 - `evidence/{user_id}/…` — 나중에
 
 ---
@@ -388,6 +413,17 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
                "genre": "행사 운영" | null, "type": "대외활동" | null } ] }
 ```
 `record_count`는 그 활동에 연결된 기록 수 (기수 상관없이). 5 미만이면 null. ~~`period`, `periods`~~ 없앰 (11/20)
+항목에 `"has_orgs": true | false` 추가 (11/29) — true 면 앱이 운영기관 칸을 띄우고 아래 목록에서 고르게 함
+**12/7 회의로 운영기관을 뺌 → `has_orgs` 는 늘 `false`.** 칸은 호환 규칙 때문에 남김. 목록과 아래 API 는 지우지 않고 보관
+
+#### GET /activities/{id}/orgs — 운영기관 목록 (11/29)
+```json
+{ "items": [ { "id": "uuid", "name": "수원대학교" } ] }
+```
+고른 값은 앱이 `experience.official_org_id`에 직접 저장. 학교명 숨김은 `experience.show_org = false`.
+
+#### ~~POST /activities/suggest-genre~~ — 분야 추천, 후순위 (12/1)
+공식 활동을 고르면 앱이 검색 결과의 `genre`·`type`으로 분야·유형을 미리 채움 (서버 호출 없음). 공식 활동이 없을 때 AI 추천은 나중에 (11/29 코드는 커밋 31eacf0)
 
 #### ~~POST /activities~~ — 없앰 (11/18)
 ~~새 공식 활동 등록. `pending`으로 저장, 내 기록에만 연결.~~
@@ -425,19 +461,25 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
   "preview": { ...PublicCard 형태... },
   "mask_suggestions": [
     { "field": "place", "original": "학생회관 302호", "suggested": "교내 행사장", "reason": "건물명" },
-    { "field": "role", "original": "행사기획팀 팀장", "suggested": "행사 운영 담당", "reason": "같은 활동·역할 5명 미만" }
+    { "field": "official_period", "original": "13기", "suggested": null, "reason": "기수" }
   ],
-  "pii_warnings": [ { "field": "one_liner", "pattern": "email" } ],
+  "pii_warnings": [ { "field": "one_liner", "pattern": "email" }, { "field": "did_notes", "chip": "부스 운영", "pattern": "phone" } ],
   "preview_hash": "..."
 }
 ```
+- 11/29 실제 동작: 가림 제안은 **기수**(있으면 늘)와 **글 속 학교 이름**(`activity_name`·`role`·`place`·`one_liner` → "경기 소재 대학", reason `"학교 이름"`). 건물·팀 단어 안내는 3주차(익명 처리 ③)
+- 직책 넓히기·기간 숨김·학교명 숨김은 제안이 아니라 **볼 때마다** 정해짐 (0번 "흐리기"). `preview`는 제안을 다 받아들이고 흐리기까지 적용한 모습
+- `visibility: "profile"` 인데 학교 인증이 없으면 403 `PROFILE_VERIFICATION_REQUIRED` (미리보기부터)
+- 남의 경험·없는 경험은 404 `NOT_FOUND`
 
 #### POST /publish/confirm — 확정
 ```json
 { "experience_id": "uuid", "visibility": "anonymous", "mask_decisions": { "place": "accept", "role": "keep" }, "accept_questions": true, "preview_hash": "..." }
 ```
 - `accept_questions`: 질문 받기 스위치. 생략하면 true (기능명세서 PUB-01-②) `[수정 #4]`
-- 서버가 익명 규칙 **재검사**. 결과가 preview와 다르면 409 `PUBLISH_PREVIEW_STALE` + 새 preview 반환
+- `mask_decisions`에 없는 제안은 받아들인 것으로 봄 (가리는 쪽이 안전)
+- 서버가 익명 규칙 **재검사**. 결과가 preview와 다르면 409 `PUBLISH_PREVIEW_STALE` + `error.details` 에 새 preview (미리보기와 같은 모양)
+- 응답: `{ "experience_id", "visibility", "published_at", "accept_questions", "masked": ["official_period"] }`
 - 통과하면 `published_snapshot`·`masked`·`visibility`·`published_at` 갱신, 임베딩 웹훅 트리거
 - 멱등키는 안 함 (11/09). 앱은 재진입 시 서버 상태로 화면을 그림
 - `profile`로 올릴 때 `school_verified = false`면 403 `PROFILE_VERIFICATION_REQUIRED`
@@ -452,16 +494,24 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 ```json
 { "experience_id": "uuid" }
 ```
-preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여부는 지은 확인.
+preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여부는 지은 확인. 스냅샷은 남겨 둠 (뷰가 안 보여 줌). 응답 `{ "experience_id", "visibility": "private" }`
+
+#### GET /publish/status/{experience_id} — "다시 공개할까요?" 판단 (11/29)
+```json
+{ "experience_id": "uuid", "visibility": "anonymous", "published_at": "..." | null, "accept_questions": true, "changed_since_publish": true }
+```
+지금 원본으로 스냅샷을 다시 만들어(가린 칸은 공개본 값 그대로) 공개본과 비교. 다르면 앱이 "다시 공개할까요?" → 미리보기부터 다시
 
 #### POST /pii-check — 연락처 감지
 ```json
 { "text": "..." }
 ```
 ```json
-{ "found": [ { "type": "phone" | "email" | "sns", "span": [12, 25] } ] }
+{ "found": [ { "type": "phone" | "email" | "sns", "span": [12, 25] } ], "cleaned": "연락처를 지운 글" }
 ```
 정규식. LLM 안 씀.
+- 전화번호는 한국 번호 모양만 (휴대폰·지역번호·070·050x·15xx/16xx/18xx, +82). 학번·계좌 같은 긴 숫자는 안 잡음 (12/7 회의)
+- `cleaned` 추가 (12/16): 찾은 연락처를 지우고 띄어쓰기를 정리한 글. 연락처가 없으면 `text` 그대로. 앱은 "지우고 보낼까요?" → 수락하면 `cleaned` 를 입력창에 다시 넣고, 사용자가 보고 보낸다. 보낼 때 서버가 다시 검사
 
 ### 탐색·카드 (재현) [신규 대부분] `[수정 #1]`
 
@@ -473,6 +523,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - `experience_public` 뷰에서. 차단·본인 제외 (차단은 FastAPI 쿼리에서 요청자 id로 거름) `[수정 #2]`
 - `role_filter`: `same` / `different` — 내 최근 경험 역할 기준
 - cursor 방식, 20개씩
+- 구현 `[v0.3.6]`: 최신 공개 순(`published_at` 내림차순). `next_cursor` 는 받은 값을 그대로 다음 요청에 넣는 문자열이고 null 이면 끝. `genre` 는 분야 이름 그대로(`개발·IT`), 목록 밖의 값은 빈 결과. `role_filter` 의 "내 최근 경험" = 가장 최근에 만든 기록, 같은 역할 = 띄어쓰기·대소문자만 무시한 글자 일치 (`TODO(기획)`, `/related` 와 같은 기준). 내 기록이 없으면 `same` 은 빈 목록, `different` 는 전부. 잘못된 `role_filter`·`cursor`·20자 넘는 `genre` → 400 `VALIDATION_FAILED` (`details.field`)
 
 #### GET /cards/{experience_id}
 **카드 상세** — 카드 + Q&A + 도움 이유 한 번에.
@@ -486,27 +537,60 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 ```
 비공개·차단이면 404 `NOT_FOUND`.
 - 위 `qa[]`에 `status` 추가 `[수정 #3]`
+- 구현 `[v0.3.6]`: 내 카드도 열 수 있다 (`card.is_mine = true` → 앱이 '내 카드예요', 기능명세서 EXP-02-⑦). `card.accept_questions = false` 면 앱이 '질문 남기기'를 비활성으로
+- `detail` 에 추가 `[v0.3.6]`: `situation_notes`, `status`, `type`, `period_start`, `period_end`, `place`. 전부 공개 스냅샷의 값(가려진 것). `flow_summary` 는 스냅샷에 아직 없어 늘 null
+- 응답에 `my_reaction_note` 추가 (내가 남긴 한 줄, 없으면 null) `[v0.3.6]`
+- `qa[]`: 나와 차단 관계인 질문자의 것은 빠진다. `qa` 테이블이 아직 임시라 `status` 는 답이 있으면 `answered`, 없으면 `waiting` 만 나오고 `helpful_reasons` 는 빈 목록 — 소윤 Q&A 가 들어오면 맞춘다 `[v0.3.6]`
+
+#### GET /search?q=&group=&cursor= — 찾아보기 검색 `[v0.3.7 신규]`
+**탐색 › 찾아보기 (EXP-03a, 기능명세서 19장 POL-29).** 사용자가 친 글자 그대로 찾는다. 뜻이 비슷한 것은 찾지 않는다 (지은 12/17, MVP).
+```json
+{
+  "activities": { "items": [ { "id": "uuid", "name": "예비창업패키지", "organizer": "...", "genre": "...", "type": "..." | null,
+                               "experience_count": 12 | null, "matches": [ Match ] } ], "total": 2, "next_cursor": null } | null,
+  "content":    { "items": [ { "card": PublicCard, "matches": [ Match ] } ], "total": 3, "next_cursor": null } | null,
+  "qa":         { "items": [ { "id": "uuid", "experience_id": "uuid", "activity_name": "...", "question": "...", "answer": "..." | null,
+                               "status": "waiting" | "answered", "is_mine": false, "matches": [ Match ] } ], "total": 1, "next_cursor": null } | null
+}
+```
+`Match` = `{ "field": "one_liner", "key": null, "text": "예비 창업자로서 …", "start": 0, "end": 5 }` — 걸린 곳. 앱이 `text` 의 `start`~`end` 를 굵게 칠한다.
+- `field`: 내용 일치는 `activity_name` `role` `genre` `did_chips` `custom_chips` `situation_chips` `one_liner` `did_notes` `situation_notes`, 공식 활동은 `name`, Q&A 는 `question` `answer`. 칩이면 `text` 가 그 칩, 보강글이면 `key` 가 어느 칩의 보강인지
+- `start`·`end` 는 원래 글 기준 위치 (끝은 안 포함). **유니코드 글자 단위**라 JS 에서는 `Array.from(text)` 로 나눠서 자른다. 띄어쓰기를 무시하고 맞추므로 걸린 곳에 띄어쓰기가 들어 있을 수 있다 ("예비창업" → "예비 창업")
+- 한 칸에 여러 번 걸리면 여러 개. 공식 활동이 별칭으로만 걸리면 `matches` 는 빈 목록
+- 맞추는 규칙: 띄어쓰기·대소문자 무시, 검색어에 초성(ㄱ~ㅎ)이 있으면 초성끼리 (`/activities/search` 와 같음). 2글자 미만이면 세 묶음 다 빈 결과, 40자 초과는 400
+- `group`: 없거나 `all` 이면 세 묶음을 3개씩 (`total` 은 전체 개수, `next_cursor` 는 늘 null). `activities` / `content` / `qa` 면 그 묶음만 20개씩 + `next_cursor`, 나머지 묶음은 null. '더보기'는 `group` 을 바꿔 처음부터 부른다
+- 순서: 공식 활동은 앞부분 일치 → 비슷한 정도. 내용 일치는 걸린 칸의 무게(활동명·역할·한 일·직접 입력 칩 > 상황 칩·한 줄·보강글 > 분야) → 앞부분 일치 → 걸린 칸 수 → 최신 공개. Q&A 는 질문에서 걸린 것 먼저, 그다음 최신. 인기·조회수 순 없음 (POL-23)
+- 찾는 곳은 **공개 스냅샷**(가림 처리가 끝난 값)뿐이다. 역할은 흐린 뒤 카드에 보이는 값으로 찾는다 — 넓힌 직책이 보이는 카드는 원래 직책으로 안 걸린다. 기간·장소·학교명·감정 칩·AI 태그는 찾지 않는다
+- 내 카드, 나와 차단 관계인 사람의 카드·Q&A 질문자는 뺀다 (`/cards` 와 같음). `experience_count` 는 공개된 기록만 세고 5개 미만이면 null (앱: '경험이 아직 적어요')
+- 명세의 '역할 수'는 주지 않는다 — 역할이 자유 입력이라 묶는 기준이 없다 (`TODO(기획)`, 19.1 역할 정규화)
+- Q&A 는 `qa` 가 아직 임시 테이블이라 `status` 는 답 유무로만. 숨긴·접힌 Q&A 를 뺄지는 소윤 Q&A 가 들어오면 (`TODO(소윤)`)
+- 잘못된 `group`·`cursor`, `group=all` 에 `cursor` → 400 `VALIDATION_FAILED` (`details.field`). 검색어는 서버 로그에 남기지 않는다
+- 최근 검색어는 앱이 기기에 저장한다 (POL-29). 서버 API 없음
 
 #### POST /related — 관련 경험 (재현)
 ```json
-{ "question_id": "uuid", "filter": "all" | "same_role" | "different_role" | "genre:{장르}" }
+{ "question_id": "uuid", "filter": "all" | "same_role" | "different_role" | "genre:{장르}", "cursor": "..." | null, "limit": 10 }
 ```
 ```json
-{ "items": [ { "card": PublicCard, "reason": "..." | null } ] }
+{ "items": [ { "card": PublicCard, "reason": "..." | null } ], "next_cursor": "..." | null }
 ```
+- **관련 경험 더보기 (EXP-01d, 기능명세서 12/10)** `[v0.3.8]`: `cursor`·`limit` 은 선택. 안 보내면 지금처럼 앞에서 10개. `next_cursor` 가 null 이 아니면 그 값을 `cursor` 에 그대로 넣어 다음 장을 받는다 (스크롤로 더 불러오기). `limit` 은 1~30. 한 질문의 관련 경험 전체는 **최대 30개** (LLM 이 후보 30개 중 관련 있는 것만 골라 순서를 매김). 필터는 EXP-01 과 같다. 잘못된 `cursor`·`limit` → 400 `VALIDATION_FAILED` (`details.field`)
+- 더보기는 첫 계산 때 캐시한 목록을 나눠 줄 뿐이라 LLM 을 다시 부르지 않는다. 카드가 비공개·삭제돼 다시 계산되면 한 장이 겹치거나 빠질 수 있다 (앱은 `experience_id` 로 겹친 것만 빼면 됨)
 - 임베딩 유사도 후보 → **LLM 재정렬 유지** + `reason` 생성. `reason`은 nullable
 - 임계값 밑이면 `items: []`
 - 더 적어보기(`write_more`) 질문은 관련 경험이 없음 → 400 `VALIDATION_FAILED` (`details.field = "question_id"`) `[v0.3.2]`
 - **처음 열 때 계산하고 캐시** (`related_cache`). 읽을 때 비공개·차단·본인 카드는 매번 다시 거름
 - **다시 계산** `[v0.3.1]` (지은 11/14): ① 결과 0개였고 사용자가 `notify_on_related` 를 켠 질문 → 새 공개 카드가 생기면 재계산, 붙으면 `related_new` 켜고 하루 한 번 09:00 `related_found` 알림 ② 카드가 비공개·삭제되면 그 카드를 담고 있던 캐시 재계산 ③ 질문 재생성 시 캐시 삭제
 - 후보는 `match_public_cards(query_embedding, me)` (임베딩 코사인, 임계값 0.35 — 실제 데이터로 조정). 차단·본인 제외는 서버가 요청자 id 로
-- 페이지 없음 — 최대 10개로 끝 (v0.1의 `next_cursor` 삭제)
+- ~~페이지 없음 — 최대 10개로 끝 (v0.1의 `next_cursor` 삭제)~~ → 더보기로 `next_cursor` 다시 추가 `[v0.3.8]`
 
 #### POST /reactions
 ```json
 { "experience_id": "uuid", "chip": "나도 그랬어", "note": "..." | null }
 ```
 같은 카드 다시 보내면 교체. 작성자 알림 없음.
+- 응답 `{ "experience_id": "uuid", "chip": "...", "note": "..." | null }` `[v0.3.6]`
+- `chip` 이 셋 밖이거나 `note` 가 80자 초과 → 400 `VALIDATION_FAILED` (`details.field`). 안 보이는 카드(없음·비공개·차단) → 404. 내 카드 → 400 (`details.field = "experience_id"`, `TODO(기획)`: 내 카드 반응 허용 여부) `[v0.3.6]`
 
 ### Q&A (소윤)
 
@@ -646,7 +730,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - 경험 공개 확정 시 임베딩 생성 — `experience` UPDATE 중 `published_at`·`visibility` 가 바뀔 때만 DB 웹훅 → `POST /v1/internal/experience-published`. 비공개로 내릴 때도 같은 주소 (서버가 `visibility` 보고 분기: 비공개면 그 카드를 담은 `related_cache` 재계산). 웹훅 재전송이 없어 서버 sweep 이 `visibility <> 'private' and embedding is null` 을 보충 `[v0.3.1]`
 - 공개된 경험 삭제 시 — `experience` DELETE 중 지워진 행이 공개(`visibility <> 'private'`)였을 때만 DB 웹훅 → 같은 주소 `POST /v1/internal/experience-published`, `type: "DELETE"`. Supabase 기본 모양 그대로라 `record` 는 `null`, 서버는 `old_record.id` 만 읽는다. 처리는 비공개 내림과 같음 (그 카드를 담은 `related_cache` 재계산). 웹훅이 빠져도 조회할 때 사라진 카드는 걸러지고 다시 계산됨 `[v0.3.1]`
 - 새 공개 카드 → ~~`saved = true`인 질문들~~ **`notify_on_related` 가 켜진 질문**과 매칭 → `related_new` 켬 → **매일 09:00 KST** 사용자당 `related_found` 알림 하나 (경험 수는 질문 여러 개에 맞아도 한 번만 셈, 내 경험이 내 질문에 맞는 건 제외) `[v0.3.1]`
-- ~~방해 금지(22~08)에 쌓인 알림 → 08:00 에 하나로 묶어 푸시~~ 없앰 `[v0.3.7]`. 내 경험이 닿은 곳은 18:00 에 푸시. 예전 구현: 1분마다 `push_checked_at is null` 인 알림을 보고, 그 사람의 방해 금지 시간이면 그대로 두고 아니면 보냄 (그래서 묶음 푸시는 08:00~08:01 사이). 사용자가 방해 금지 시간을 바꿨으면 그 시간 기준 `[v0.3.4]`
+- ~~방해 금지(22~08)에 쌓인 알림 → 08:00 에 하나로 묶어 푸시~~ 없앰 `[v0.3.10]`. 내 경험이 닿은 곳은 18:00 에 푸시. 예전 구현: 1분마다 `push_checked_at is null` 인 알림을 보고, 그 사람의 방해 금지 시간이면 그대로 두고 아니면 보냄 (그래서 묶음 푸시는 08:00~08:01 사이). 사용자가 방해 금지 시간을 바꿨으면 그 시간 기준 `[v0.3.4]`
 - 5분마다 sweep: `question_batch` 없는 경험 → 질문 생성 `[v0.3.1]`
 - 리마인드 푸시 cron (Asia/Seoul 기준). 구현: 1분마다 `notification_setting.reminders` 를 보고 차례가 된 활동에 `reminder` 알림을 만든다 `[v0.3.5]`
 - 30일 지난 알림 삭제, 14일 미답변 Q&A를 `no_answer`로 변경 (삭제 안 함) `[수정 #3]`
@@ -693,7 +777,15 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
-- v0.3.7 (11/27) — 알림을 11/24 회의·기능명세서 16장에 맞춤 (이슈 #22). 방해 금지 시간과 아침 묶음 푸시 없앰, `notification_setting.types` 를 6가지 분류로, 내 경험이 닿은 곳(`helpful`·`saved`) 푸시는 18:00, 리마인드는 그 주에 회차 기록이 있으면 건너뜀, 푸시에 `collapseId`·`tag`. DB 는 안 바뀜
+- v0.3.10 (12/22 main 에 머지, 11/27 작성) — 알림을 11/24 회의·기능명세서 16장에 맞춤 (이슈 #22). 방해 금지 시간과 아침 묶음 푸시 없앰, `notification_setting.types` 를 6가지 분류로, 내 경험이 닿은 곳(`helpful`·`saved`) 푸시는 18:00, 리마인드는 그 주에 회차 기록이 있으면 건너뜀, 푸시에 `collapseId`·`tag`. DB 는 안 바뀜
+- v0.3.9 (12/22) — FastAPI 기본 입력 검사도 400 `VALIDATION_FAILED` (`details.fields`), `GET /search` 응답 모양 (하영님 요청)
+- v0.3.8 (12/19) — 관련 경험 더보기 EXP-01d: `POST /related` 에 `cursor`·`limit`, 응답에 `next_cursor` (재현)
+- v0.3.7 (12/17) — `GET /search` 신설 (재현, 기능명세서 19장 POL-29 찾아보기). 친 글자 그대로 찾고 걸린 곳(`matches`)을 내려줌. 뜻 검색은 MVP 에서 뺌 (지은 12/17)
+- 12/1 (소윤) — 사진 Storage MVP 제외. `/activities/suggest-genre` 후순위로 뺌 (공식 활동 분야는 앱이 검색 결과로 채움)
+- 12/1 (소윤) — 흐리기 기준 확정: 5개 미만, 공개된 기록만 셈, 넓힌 직책은 분야별 "○○ 담당". '정부 지원 사업' 카테고리는 안 넣음
+- 11/29 (소윤) — 지은 "익명 경험 공개 방식": `official_activity_org`(1.8a), `experience.official_org_id`·`show_org`, 검색에 `has_orgs`, `GET /activities/{id}/orgs`. PublicCard 흐리기 칸(`period_*`, `blurred`, `official_activity.org`·`period`), 스냅샷 v2. `/publish/preview`·`confirm`·`unpublish`·`settings` 실제 동작 적음, `/publish/status`·`/activities/suggest-genre` 신설. 공개 칸만 바뀔 땐 `updated_at` 안 올림
+- 12/1 (재현) — PublicCard 의 기수는 `official_activity.period` 하나로. v0.3.6 에서 넣은 맨 바깥 `official_period` 는 뺌 (12/1 에 main 에 들어간 뒤 앱이 쓰기 전에 정리)
+- v0.3.6 (11/23) — 탐색·카드·반응 구현 기준 (재현). PublicCard 에 `official_period`. `GET /cards` 정렬·cursor·필터 기준, `GET /cards/{id}` 의 `detail` 칸 추가·`my_reaction_note`·내 카드 열기, `POST /reactions` 응답과 에러. `reaction` 에 시각 칸, 앱 직접 접근 없음. DB 는 `006_jaehyun_cards.sql`
 - v0.3.5 (11/23) — 알림 나머지 (이슈 #18). 09:00 `related_found`, 리마인드, `reminders.days` 요일 숫자 정의, `question.related_notified_at` (DB 는 `005` 에 추가)
 - v0.3.4 (11/22) — 알림 구현 기준 갱신 (이슈 #18). `notification.push_checked_at`, DB 함수 `notification_add`, Q&A 트리거 함수 수정(같은 날 두 번째 질문에서 유니크 충돌), 푸시 `data`·문구, 끈 종류는 푸시만 안 보냄. DB 는 `005_jaehyun_notification.sql`. 관련 경험 09:00 알림과 리마인드는 다음 커밋
 - v0.3.3 (11/22) — 분석 응답 처리 11/16 기획 변경 반영 (기능명세서 15장, 이슈 #16). `POST /analysis` 패턴을 근거 수 순으로, `reask`·`reask_new_count`·`reask_count` 추가. `later` 는 다시 분석해도 남음('확인 중'), `no` 는 조건이 맞으면 한 번 다시 보여주고 또 `no` 면 영구 제외. `analysis_pattern` 컬럼 6개 추가. DB 는 `004_jaehyun_analysis_1116.sql`. `criteria`(선택 기준 문장)는 다음 PR

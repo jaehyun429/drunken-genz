@@ -61,3 +61,17 @@ def test_dry_run_writes_nothing(tmp_path):
     f.write_text(HEAD + f"검사만 {tok},,,,,\n", encoding="utf-8")
     assert asyncio.run(import_csv(str(f), DB, dry_run=True)) == (1, 0, [])
     assert _rows(tok) == []
+
+
+def test_import_orgs_by_activity_name(tmp_path):
+    tok = "zq" + uuid.uuid4().hex[:6]
+    a = tmp_path / "a.csv"
+    a.write_text(HEAD + f"예비창업패키지 {tok},중기부,예창패{tok},경영·마케팅,대외활동,\n", encoding="utf-8")
+    assert asyncio.run(import_csv(str(a), DB)) == (1, 0, [])
+    o = tmp_path / "o.csv"
+    o.write_text(f"activity,org\n예비창업패키지{tok},수원대학교\n예비창업패키지 {tok},고려대학교\n", encoding="utf-8")
+    assert asyncio.run(import_csv(str(o), DB)) == (2, 0, [])
+    assert asyncio.run(import_csv(str(o), DB)) == (0, 2, [])                  # 다시 돌려도 됨
+    o.write_text(f"activity,org\n없는활동 {tok},수원대학교\n예비창업패키지 {tok},가\n", encoding="utf-8")
+    added, updated, errors = asyncio.run(import_csv(str(o), DB))
+    assert errors == [f"2번 줄 (없는활동 {tok}): 공식 활동 목록에 없는 이름", f"3번 줄 (예비창업패키지 {tok}): 운영기관 이름은 2~40자"]

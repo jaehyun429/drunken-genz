@@ -90,7 +90,8 @@ def test_updated_at_is_the_version():
     ("one_liner", f"'{'x' * 101}'"),
     ("genre", "'알바'"),                                     # 분야 9개 밖
     ("type", "'여행'"),                                      # 유형 7개 밖
-    ("official_period", "0"),                                # 기수 1~99
+    ("official_period", "0"),                                # 기수 1~99 (12/7 회의: 0·음수는 아예 안 들어가게)
+    ("official_period", "-1"),
     ("official_period", "100"),
 ])
 def test_experience_checks(cols, vals):

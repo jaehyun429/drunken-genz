@@ -15,7 +15,12 @@
 
    - 같은 이름(띄어쓰기·대소문자 무시)이 이미 있으면 새로 안 만들고 나머지 칸을 덮어씀. 다시 돌려도 됨
    - 한 줄이라도 틀리면 몇 번째 줄이 왜 틀렸는지 출력하고 아무것도 안 넣음
-   - CSV 에서 지운 줄은 DB 에서 안 지움 (기록이 이어져 있을 수 있음). 빼려면 대시보드에서 status 를 pending 으로"""
+   - CSV 에서 지운 줄은 DB 에서 안 지움 (기록이 이어져 있을 수 있음). 빼려면 대시보드에서 status 를 pending 으로
+
+   운영기관 CSV (11/29, 머리글 activity,org) 도 같은 명령으로 넣는다. 머리글을 보고 알아서 고름
+     activity    필수. 공식 활동 이름 (이미 들어가 있어야 함. 띄어쓰기·대소문자 무시)
+     org         필수. 2~40자. 운영기관 이름 (예: 수원대학교)
+     같은 활동·같은 기관은 한 줄만 (다시 돌려도 됨). 학교별로 나뉘는 사업만 넣는다 — 나머지 활동은 운영기관 칸이 안 뜸"""
 from __future__ import annotations
 
 import asyncio
@@ -26,6 +31,14 @@ import sys
 import asyncpg
 
 COLUMNS = ["name", "organizer", "aliases", "genre", "type"]
+ORG_COLUMNS = ["activity", "org"]
+
+_ORG_UPSERT = """
+insert into official_activity_org (activity_id, name)
+select a.id, $2 from official_activity a where activity_search_text(a.name, '{}') = activity_search_text($1, '{}')
+on conflict (activity_id, activity_search_text(name, '{}')) do update set name = excluded.name
+returning (xmax = 0) as inserted
+"""
 
 _UPSERT = """
 insert into official_activity (name, organizer, aliases, genre, type, status)
@@ -37,13 +50,17 @@ returning (xmax = 0) as inserted
 """
 
 
-def _rows(path: str) -> list[dict]:
+def _rows(path: str) -> tuple[list[dict], bool]:
+    """(줄들, 운영기관 파일인지)."""
     with open(path, encoding="utf-8-sig", newline="") as f:      # utf-8-sig: 엑셀이 붙이는 BOM 제거
         reader = csv.DictReader(f)
-        missing = set(COLUMNS) - set(reader.fieldnames or [])
+        head = set(reader.fieldnames or [])
+        if set(ORG_COLUMNS) <= head:
+            return list(reader), True
+        missing = set(COLUMNS) - head
         if missing:
-            raise SystemExit(f"머리글에 없는 칸: {', '.join(sorted(missing))}  (필요: {','.join(COLUMNS)})")
-        return list(reader)
+            raise SystemExit(f"머리글에 없는 칸: {', '.join(sorted(missing))}  (필요: {','.join(COLUMNS)} 또는 {','.join(ORG_COLUMNS)})")
+        return list(reader), False
 
 
 def _values(r: dict) -> tuple:
@@ -57,7 +74,7 @@ def _values(r: dict) -> tuple:
 
 async def import_csv(path: str, dsn: str, dry_run: bool = False) -> tuple[int, int, list[str]]:
     """(새로 넣은 수, 덮어쓴 수, 오류 목록). 오류가 있거나 dry_run 이면 되돌림."""
-    rows = _rows(path)
+    rows, is_org = _rows(path)
     added = updated = 0
     errors: list[str] = []
     conn = await asyncpg.connect(dsn)
@@ -67,10 +84,17 @@ async def import_csv(path: str, dsn: str, dry_run: bool = False) -> tuple[int, i
         for line, r in enumerate(rows, start=2):                  # 1번 줄은 머리글
             try:
                 async with conn.transaction():                     # 줄마다 savepoint — 틀린 줄만 건너뛰고 계속 검사
-                    inserted = await conn.fetchval(_UPSERT, *_values(r))
+                    if is_org:
+                        inserted = await conn.fetchval(_ORG_UPSERT, " ".join((r.get("activity") or "").split()),
+                                                       " ".join((r.get("org") or "").split()))
+                        if inserted is None:
+                            errors.append(f"{line}번 줄 ({r.get('activity') or '이름 없음'}): 공식 활동 목록에 없는 이름")
+                            continue
+                    else:
+                        inserted = await conn.fetchval(_UPSERT, *_values(r))
                 added, updated = (added + 1, updated) if inserted else (added, updated + 1)
             except asyncpg.PostgresError as e:
-                errors.append(f"{line}번 줄 ({r.get('name') or '이름 없음'}): {_reason(e)}")
+                errors.append(f"{line}번 줄 ({r.get('name') or r.get('activity') or '이름 없음'}): {_reason(e)}")
         if errors or dry_run:
             await tx.rollback()
         else:
@@ -82,6 +106,10 @@ async def import_csv(path: str, dsn: str, dry_run: bool = False) -> tuple[int, i
 
 def _reason(e: asyncpg.PostgresError) -> str:
     c = getattr(e, "constraint_name", None) or ""
+    if c == "official_activity_org_name_check":
+        return "운영기관 이름은 2~40자"
+    if c == "official_activity_org_name_key":
+        return "같은 활동·같은 기관이 파일 안에 두 번 있음"
     if "name" in c:
         return "이름은 2~40자"
     if "aliases" in c:

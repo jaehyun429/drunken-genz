@@ -30,7 +30,8 @@ curl localhost:8080/v1/health
 
 생성 한 번 안에서 하는 일 (`app/questions/generate.py`):
 - 11/14 기획 변경(PRD 7.2, 기능명세서 14.1)부터 화면에 나가는 건 **4개 고정**이다. 모델은 후보(더 적어보기 0~2, 해볼 것 2~3, 상상해보기 2~3)를 내고 코드가 4개를 고른다 (`generate.compose`): 더 적어보기를 앞에 최대 2개, 나머지 자리는 해볼 것과 상상해보기를 번갈아. 4자리면 2+2, 3자리면 해볼 것 2 + 상상해보기 1, 2자리면 1+1
-- 질문은 40자 이내, 문장 틀은 프롬프트 v5 의 "문장 틀" 절. 틀은 프롬프트로만 맞추고 필터는 길이와 끝("요?")만 본다
+- 프롬프트 v6 (11/23): v5 에 "이 기록에서만 나올 질문으로" 절을 더했다. 바꾸는 것을 구체적인 값으로 말하기, 기록에 적힌 어려움을 키우는 해볼 것 금지, 상황 칩을 뒤집기만 한 가정 금지. Qwen 이 낸 질문이 어느 기록에나 붙는 꼴이어서 (재현님 11/23). Haiku 로 7건 확인, Qwen 은 확인 전
+- 질문은 40자 이내, 문장 틀은 프롬프트 v6 의 "문장 틀" 절. 틀은 프롬프트로만 맞추고 필터는 길이와 끝("요?")만 본다
 - 걸러낸 뒤 4개가 안 되거나 해볼 것·상상해보기 가운데 한 종류가 없으면 **한 번만** 다시 묻는다. 통과한 질문과 버린 질문·이유를 알려주고 모자란 종류와 개수만 받는다 (`question_reask_v2.md`). 재생성 횟수에 세지 않는다. 다시 물어도 모자라면 있는 것만 저장한다. 0개면 `model` 실패
 - 다시 받은 질문이 버린 질문과 닮았으면(겹치는 질문과 같은 기준 0.5) 받지 않는다 (`filters.split_repeats`). Qwen 은 버린 질문을 말만 바꿔 다시 낸다. 형식 때문에 버린 것(출처 없음, 축 불일치, 길이)은 고쳐서 다시 내도 받는다
 - 질문의 `source` 를 기록 글자와 맞춘다 (`source.py`). 모델이 붙인 항목 이름("한 줄: …", "역할 칩 '…'")을 떼고, 틀리게 옮긴 칩은 가장 닮은 칩으로 바꾼다. 기록에서 못 찾으면 그대로 둔다
@@ -44,15 +45,16 @@ python -m scripts.demo_questions          # 가짜 경험 6개 → 질문·버�
 python -m scripts.demo_questions --force-reask f02   # 첫 응답에서 하나만 남긴 것처럼 꾸며 다시 묻기를 실제 모델로 확인
 python -m scripts.demo_questions --regen f02         # 다시 만들기: 방금 낸 질문을 이전에 보여준 질문으로 주고 한 번 더
 ```
-`.env` 의 `LLM_BASE_URL` 이 GPU 서버의 vLLM 을 가리켜야 함. 맥에서는 안 닿으니 컨테이너 안에서 돌리거나 ssh 터널.
-
-**GPU 없이 (밖에서) 돌릴 때** — Anthropic 의 OpenAI 호환 엔드포인트로 같은 코드를 돌릴 수 있다. 모델이 다르니 프롬프트 점검용이고, 회의 데모·실서비스는 GPU 서버의 Qwen3.8-27B 로.
+LLM 은 Claude API 다 (12/19, 연구실 GPU 서버 사용 금지로 vLLM 에서 옮김. 모델 `claude-sonnet-5-5`). 맥에서 바로 돈다.
 ```bash
-set -a; . ../.env; set +a      # 루트 .env 의 ANTHROPIC_API_KEY
-LLM_BASE_URL=https://api.anthropic.com/v1/ LLM_MODEL=claude-haiku-5-5 LLM_API_KEY="$ANTHROPIC_API_KEY" \
-LLM_DISABLE_THINKING=0 LLM_DETERMINISTIC=0 LLM_TIMEOUT_S=90 .venv/bin/python -m scripts.demo_questions
+set -a; . ../.env; set +a      # 루트 .env 의 ANTHROPIC_API_KEY (server/.env 의 LLM_API_KEY 를 비워 두면 이걸 읽음)
+.venv/bin/python -m scripts.demo_questions
+LLM_EFFORT=high .venv/bin/python -m scripts.question_lab --only v7       # 생각하는 양을 바꿔 보기 (기본 medium)
 ```
-`LLM_DISABLE_THINKING=0`(vLLM 전용 `chat_template_kwargs` 안 보냄), `LLM_DETERMINISTIC=0`(`temperature`·`seed` 를 거부함) 둘 다 필요. Gemini 호환 엔드포인트도 같은 플래그로 붙지만 무료 등급은 크레딧이 없다고 402 를 낸다.
+- 호출은 공식 `anthropic` SDK, JSON 모양은 `output_config.format` 으로 강제한다. Sonnet 5.5 는 `temperature`·`seed` 를 받지 않아 같은 입력에도 답이 조금씩 다르다
+- 안전 분류기가 거절하면 서버가 대체 모델로 다시 돌린다 (`fallbacks: "default"`). 그래도 거절이면 모델 문제로 센다
+- 출력 모양 제약: `additionalProperties: false` 필수, `maxItems`·`minLength`·`maximum` 같은 제약은 못 쓴다 (`minItems` 1 은 된다)
+- `server/.env` 에 예전 `LLM_BASE_URL`·`LLM_MODEL=local` 이 남아 있으면 `LLM_MODEL` 을 지우거나 `claude-sonnet-5-5` 로 바꾼다
 
 ## 임베딩 (3단계)
 - 공개 확정 → 소윤 DB 웹훅 `POST /v1/internal/experience-published` → `experience.embedding` 채움. 비공개로 내려오면 비우고, 그 카드를 담은 `related_cache` 를 지움(다음 조회 때 재계산). 공개된 경험이 삭제되면 같은 주소로 `type: "DELETE"` 가 오고(`record` 는 null, id 는 `old_record.id`) 캐시를 같은 방식으로 지움
@@ -104,7 +106,7 @@ LLM_DISABLE_THINKING=0 LLM_DETERMINISTIC=0 LLM_TIMEOUT_S=90 .venv/bin/python -m 
 ## 폴더
 ```
 app/config.py        환경변수        app/llm/client.py           LLM 호출·재시도·실패 분류
-app/constants.py     숫자 전부       app/llm/prompts/question_v5.md  프롬프트 (버전 붙임. 쓰는 버전은 constants 의 QUESTION_PROMPT)
+app/constants.py     숫자 전부       app/llm/prompts/question_v6.md  프롬프트 (버전 붙임. 쓰는 버전은 constants 의 QUESTION_PROMPT)
 app/errors.py        에러 형식       app/questions/prompt.py     경험 → 입력 문단·해시
 app/auth.py          JWT·웹훅 비밀   app/questions/filters.py    응답 후 걸러내기
 app/db.py            asyncpg 풀      app/questions/generate.py   호출 → 걸러내기 → 다시 묻기 → 출처 맞추기

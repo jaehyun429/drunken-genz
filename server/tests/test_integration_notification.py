@@ -108,7 +108,8 @@ def test_same_card_same_day_is_one_row_and_only_the_first_is_pushed(env):
     [m] = fake.sent
     assert m["to"] == "ExponentPushToken[a]" and m["body"] == "「과제전 시상식 준비」에 질문이 왔어요"
     assert m["data"] == {"notification_id": str(nid), "type": "new_question", "payload": {"experience_id": str(eid), "qa_id": "q1"}}
-    assert m["collapseId"] == m["tag"] == str(nid) and "channelId" not in m, "바꿔 끼울 표시는 넣고, 채널은 앱이 만들기 전이라 안 싣는다"
+    assert m["collapseId"] == m["tag"] == str(nid), "바꿔 끼울 표시"
+    assert m["channelId"] == "qa", "안드로이드 채널 = 분류 이름 (12/22 켬, 앱 #38 이 채널을 만듦)"
     assert noti(nid)["pushed_at"] is not None
 
     db(lambda c: c.execute("update notification set read = true where id = $1", nid))

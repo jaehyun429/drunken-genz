@@ -1,5 +1,5 @@
 """관련 경험: DB·LLM 없이 도는 부분."""
-from app.constants import RELATED_MAX, RELATED_REASON_MAX
+from app.constants import RELATED_LIST_MAX, RELATED_REASON_MAX
 from app.related import rerank as rr
 from app.related.service import passes_filter, query_text, valid_filter
 
@@ -10,8 +10,8 @@ def test_parse_drops_out_of_range_duplicates_and_caps():
                       {"n": True, "reason": None}, {"n": 1, "reason": None}]}
     out = rr.parse(data, 3)
     assert [(x.index, x.reason) for x in out] == [(1, "같은 일을 매니저 역할로 해본 기록"), (0, None)]
-    many = {"items": [{"n": i, "reason": None} for i in range(1, 30)]}
-    assert len(rr.parse(many, 29)) == RELATED_MAX
+    many = {"items": [{"n": i, "reason": None} for i in range(1, RELATED_LIST_MAX + 10)]}
+    assert len(rr.parse(many, RELATED_LIST_MAX + 9)) == RELATED_LIST_MAX
 
 
 def test_reason_is_dropped_but_card_kept_when_reason_breaks_rules():

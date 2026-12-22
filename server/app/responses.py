@@ -1,0 +1,238 @@
+"""재현 API 의 응답 모양 (API 명세 0번 PublicCard, 2부). 앱 타입(app-types/server-api.ts)을 뽑으려고 둔다.
+
+라우터에는 responses={200: {"model": ...}} 로만 붙인다. 응답을 이 모델로 거르지 않으니 서버가 내려주는 값은 그대로다.
+대신 통합 테스트가 실제 응답을 이 모델로 검사한다 (extra="forbid": 서비스 코드에 필드를 더하면 여기도 더해야 테스트가 통과).
+"""
+from __future__ import annotations
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+# ---------- 공개 카드 ----------
+
+class OfficialActivity(_Out):
+    name: str
+    verified: bool
+    org: str | None = None           # 운영기관. 흐렸으면 null
+    period: int | None = None        # 기수. 가렸으면 null
+
+
+class PublicCard(_Out):
+    """탐색 목록, 카드 상세, 관련 경험, 검색에서 같은 모양."""
+    experience_id: str
+    activity_name: str | None
+    genre: str | None
+    role: str | None                 # 흐렸으면 넓힌 말
+    did_chips: list[str]
+    one_liner: str | None
+    official_activity: OfficialActivity | None
+    published_at: str | None
+    accept_questions: bool
+    qa_count: int
+    is_mine: bool
+    period_start: str | None         # "2026-03"
+    period_end: str | None
+    period_hidden: bool
+    blurred: bool                    # true 면 "익명 보호를 위해 일부 정보는 넓게 표시돼요"
+
+
+class CardList(_Out):
+    items: list[PublicCard]
+    next_cursor: str | None          # null 이면 끝
+
+
+class CardDetailBody(_Out):
+    situation_chips: list[str]
+    situation_notes: dict[str, str] | None
+    emotion_chips: list[str]
+    conditions: dict
+    did_notes: dict[str, str]
+    flow_summary: str | None
+    status: str | None
+    type: str | None
+    period_start: str | None
+    period_end: str | None
+    place: str | None
+
+
+class HelpfulReason(_Out):
+    chip: str
+    text: str | None
+
+
+class CardQa(_Out):
+    id: str
+    type: str
+    question: str
+    answer: str | None
+    status: Literal["waiting", "answered", "no_answer"]
+    answered_at: str | None
+    is_mine: bool
+    helpful_reasons: list[HelpfulReason]
+
+
+class CardDetail(_Out):
+    card: PublicCard
+    detail: CardDetailBody
+    qa: list[CardQa]
+    my_reaction: str | None
+    my_reaction_note: str | None
+
+
+class ReactionOut(_Out):
+    experience_id: str
+    chip: str
+    note: str | None
+
+
+# ---------- 관련 경험 ----------
+
+class RelatedItem(_Out):
+    card: PublicCard
+    reason: str | None
+
+
+class RelatedOut(_Out):
+    items: list[RelatedItem]
+    next_cursor: str | None      # 다음 장 cursor. null 이면 끝 (EXP-01d 더보기)
+
+
+# ---------- 찾아보기 검색 (GET /search) ----------
+
+class SearchMatch(_Out):
+    """걸린 곳. text[start:end] 를 굵게. key 는 보강글일 때 어느 칩의 보강인지, 나머지는 null."""
+    field: str
+    key: str | None
+    text: str
+    start: int
+    end: int
+
+
+class SearchActivity(_Out):
+    id: str
+    name: str
+    organizer: str | None
+    genre: str | None
+    type: str | None
+    experience_count: int | None     # 공개된 기록 수. 적으면 null
+    matches: list[SearchMatch]       # 별칭으로 걸리면 빈 목록
+
+
+class SearchContent(_Out):
+    card: PublicCard
+    matches: list[SearchMatch]
+
+
+class SearchQa(_Out):
+    id: str
+    experience_id: str
+    activity_name: str | None
+    question: str
+    answer: str | None
+    status: Literal["answered", "waiting"]
+    is_mine: bool
+    matches: list[SearchMatch]
+
+
+class SearchActivityPage(_Out):
+    items: list[SearchActivity]
+    total: int
+    next_cursor: str | None
+
+
+class SearchContentPage(_Out):
+    items: list[SearchContent]
+    total: int
+    next_cursor: str | None
+
+
+class SearchQaPage(_Out):
+    items: list[SearchQa]
+    total: int
+    next_cursor: str | None
+
+
+class SearchOut(_Out):
+    """group 을 주면 그 묶음만 채우고 나머지는 null. group 없으면 세 묶음 모두."""
+    activities: SearchActivityPage | None
+    content: SearchContentPage | None
+    qa: SearchQaPage | None
+
+
+# ---------- 질문 ----------
+
+class BatchStarted(_Out):
+    batch_id: str
+    status: Literal["pending"]
+    generation: int | None = None    # 이미 만드는 중이면 없음
+    note: str | None = None          # "이미 생성 중"
+
+
+class AnswerOut(_Out):
+    id: str
+    answered_at: str
+
+
+class SavedQuestion(_Out):
+    """question 테이블 컬럼 이름 그대로."""
+    id: str
+    experience_id: str | None
+    source_activity_name: str | None
+    type: str
+    axis: str | None
+    text: str
+    source: str | None
+    memo: str | None
+    is_done: bool
+    done_dismissed: bool
+    linked_experience_id: str | None
+    related_new: bool
+    created_at: str
+
+
+# ---------- 분석 ----------
+
+class Evidence(_Out):
+    experience_id: str
+    activity_name: str
+    log_id: str | None
+    log_date: str | None
+
+
+class Pattern(_Out):
+    id: str
+    text: str
+    evidence: list[Evidence]
+    feedback: Literal["yes", "edit", "no", "later"] | None
+    edited_text: str | None
+    reask: Literal["more_evidence", "repeated"] | None
+    reask_new_count: int | None
+
+
+class Criteria(_Out):
+    private: str | None
+    public: str | None
+
+
+class AnalysisOut(_Out):
+    locked: bool
+    record_count: int
+    patterns: list[Pattern]
+    criteria: Criteria
+    saved_questions: list[SavedQuestion]
+    last_updated: str | None
+    has_new_records: bool
+    reask_count: int
+
+
+class FeedbackPattern(Pattern):
+    hidden: bool
+
+
+class FeedbackOut(_Out):
+    pattern: FeedbackPattern
