@@ -102,6 +102,68 @@ class RelatedOut(_Out):
     next_cursor: str | None      # 다음 장 cursor. null 이면 끝 (EXP-01d 더보기)
 
 
+# ---------- 찾아보기 검색 (GET /search) ----------
+
+class SearchMatch(_Out):
+    """걸린 곳. text[start:end] 를 굵게. key 는 보강글일 때 어느 칩의 보강인지, 나머지는 null."""
+    field: str
+    key: str | None
+    text: str
+    start: int
+    end: int
+
+
+class SearchActivity(_Out):
+    id: str
+    name: str
+    organizer: str | None
+    genre: str | None
+    type: str | None
+    experience_count: int | None     # 공개된 기록 수. 적으면 null
+    matches: list[SearchMatch]       # 별칭으로 걸리면 빈 목록
+
+
+class SearchContent(_Out):
+    card: PublicCard
+    matches: list[SearchMatch]
+
+
+class SearchQa(_Out):
+    id: str
+    experience_id: str
+    activity_name: str | None
+    question: str
+    answer: str | None
+    status: Literal["answered", "waiting"]
+    is_mine: bool
+    matches: list[SearchMatch]
+
+
+class SearchActivityPage(_Out):
+    items: list[SearchActivity]
+    total: int
+    next_cursor: str | None
+
+
+class SearchContentPage(_Out):
+    items: list[SearchContent]
+    total: int
+    next_cursor: str | None
+
+
+class SearchQaPage(_Out):
+    items: list[SearchQa]
+    total: int
+    next_cursor: str | None
+
+
+class SearchOut(_Out):
+    """group 을 주면 그 묶음만 채우고 나머지는 null. group 없으면 세 묶음 모두."""
+    activities: SearchActivityPage | None
+    content: SearchContentPage | None
+    qa: SearchQaPage | None
+
+
 # ---------- 질문 ----------
 
 class BatchStarted(_Out):
