@@ -11,6 +11,9 @@ export type Period = { start: string | null; end: string | null; hidden: boolean
 // 기본 처리가 칸마다 달라서(질문 type 은 숨김, Q&A status 는 대기처럼) 값을 하나로 고르지 않고 화면이 정한다
 export type OrUnknown<T> = T | 'unknown';
 
-export function pickEnum<T extends string>(value: unknown, allowed: readonly T[]): OrUnknown<T> {
-  return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : 'unknown';
+// field 는 경고에 찍을 칸 이름 (예: 'CardQa.status'). 모르는 값이면 __DEV__ 에서만 console.warn (RULES: 기본값 + 경고 로그)
+export function pickEnum<T extends string>(value: unknown, allowed: readonly T[], field: string): OrUnknown<T> {
+  if (typeof value === 'string' && (allowed as readonly string[]).includes(value)) return value as T;
+  if (__DEV__) console.warn(`[모르는 enum] ${field} = ${JSON.stringify(value)} (아는 값: ${allowed.join(', ')})`);
+  return 'unknown';
 }

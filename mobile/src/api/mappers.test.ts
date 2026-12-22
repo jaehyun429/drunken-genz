@@ -1,5 +1,5 @@
 // 서버 응답 → 앱 모델 (P2-T1). 예시는 __fixtures__/server.ts
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { pickEnum } from '@/models';
 
@@ -74,10 +74,19 @@ describe('카드', () => {
 });
 
 describe('모르는 enum 값 → unknown (응답 호환 규칙)', () => {
-  it('pickEnum', () => {
-    expect(pickEnum('answered', ['waiting', 'answered'] as const)).toBe('answered');
-    expect(pickEnum('hidden', ['waiting', 'answered'] as const)).toBe('unknown');
-    expect(pickEnum(undefined, ['waiting'] as const)).toBe('unknown');
+  // 모르는 값이면 __DEV__ 경고. 테스트에선 경고 내용만 확인하고 출력은 막는다
+  let warn: ReturnType<typeof jest.spyOn>;
+  beforeEach(() => {
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => warn.mockRestore());
+
+  it('pickEnum: 아는 값은 그대로, 모르는 값은 unknown + 칸 이름 경고', () => {
+    expect(pickEnum('answered', ['waiting', 'answered'] as const, 'T.status')).toBe('answered');
+    expect(warn).not.toHaveBeenCalled();
+    expect(pickEnum('hidden', ['waiting', 'answered'] as const, 'T.status')).toBe('unknown');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('T.status = "hidden"'));
+    expect(pickEnum(undefined, ['waiting'] as const, 'T.status')).toBe('unknown');
   });
 
   it('Q&A status·질문 type·공개 범위', () => {

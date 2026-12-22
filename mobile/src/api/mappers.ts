@@ -86,7 +86,7 @@ function toCardQa(raw: S['CardQa']): CardQa {
     type: raw.type,
     question: raw.question,
     answer: raw.answer,
-    status: pickEnum(raw.status, QA_STATUSES),
+    status: pickEnum(raw.status, QA_STATUSES, 'CardQa.status'),
     answeredAt: raw.answered_at,
     isMine: raw.is_mine,
     helpfulReasons: (raw.helpful_reasons ?? []).map((r) => ({ chip: r.chip, text: r.text ?? null })),
@@ -129,7 +129,7 @@ export function toSavedQuestion(raw: S['SavedQuestion']): SavedQuestion {
     id: raw.id,
     experienceId: raw.experience_id,
     sourceActivityName: raw.source_activity_name,
-    type: pickEnum(raw.type, QUESTION_TYPES),
+    type: pickEnum(raw.type, QUESTION_TYPES, 'SavedQuestion.type'),
     axis: raw.axis,
     text: raw.text,
     source: raw.source,
@@ -151,9 +151,9 @@ function toPattern(raw: S['Pattern']): Pattern {
     id: raw.id,
     text: raw.text,
     evidence: raw.evidence.map(toEvidence),
-    feedback: raw.feedback == null ? null : pickEnum(raw.feedback, PATTERN_FEEDBACKS),
+    feedback: raw.feedback == null ? null : pickEnum(raw.feedback, PATTERN_FEEDBACKS, 'Pattern.feedback'),
     editedText: raw.edited_text,
-    reask: raw.reask == null ? null : pickEnum(raw.reask, PATTERN_REASKS),
+    reask: raw.reask == null ? null : pickEnum(raw.reask, PATTERN_REASKS, 'Pattern.reask'),
     reaskNewCount: raw.reask_new_count,
   };
 }
@@ -178,7 +178,7 @@ export function toAnswerResult(raw: S['AnswerOut']): AnswerResult {
 export function toBatchStarted(raw: S['BatchStarted']): BatchStarted {
   return {
     batchId: raw.batch_id,
-    status: pickEnum(raw.status, ['pending'] as const),
+    status: pickEnum(raw.status, ['pending'] as const, 'BatchStarted.status'),
     generation: raw.generation ?? null,
     note: raw.note ?? null,
   };
@@ -201,7 +201,7 @@ export function toPublishPreview(raw: PublishPreviewRaw): PublishPreview {
   return {
     card: toCard(raw.preview),
     maskSuggestions: raw.mask_suggestions.map((m) => ({ ...m, suggested: m.suggested ?? null })),
-    piiWarnings: raw.pii_warnings.map((w) => ({ field: w.field, chip: w.chip ?? null, pattern: pickEnum(w.pattern, PII_TYPES) })),
+    piiWarnings: raw.pii_warnings.map((w) => ({ field: w.field, chip: w.chip ?? null, pattern: pickEnum(w.pattern, PII_TYPES, 'PiiWarning.pattern') })),
     previewHash: raw.preview_hash,
   };
 }
@@ -209,7 +209,7 @@ export function toPublishPreview(raw: PublishPreviewRaw): PublishPreview {
 export function toPublishConfirm(raw: PublishConfirmRaw): PublishConfirmResult {
   return {
     experienceId: raw.experience_id,
-    visibility: pickEnum(raw.visibility, VISIBILITIES),
+    visibility: pickEnum(raw.visibility, VISIBILITIES, 'PublishConfirm.visibility'),
     publishedAt: raw.published_at,
     acceptQuestions: raw.accept_questions,
     masked: raw.masked ?? [],
@@ -227,7 +227,7 @@ export function toPublishSettings(raw: PublishSettingsRaw): PublishSettingsResul
 export function toPublishStatus(raw: PublishStatusRaw): PublishStatus {
   return {
     experienceId: raw.experience_id,
-    visibility: pickEnum(raw.visibility, VISIBILITIES),
+    visibility: pickEnum(raw.visibility, VISIBILITIES, 'PublishStatus.visibility'),
     publishedAt: raw.published_at,
     acceptQuestions: raw.accept_questions,
     changedSincePublish: raw.changed_since_publish,
@@ -235,7 +235,7 @@ export function toPublishStatus(raw: PublishStatusRaw): PublishStatus {
 }
 
 export function toPiiCheck(raw: PiiCheckRaw): PiiCheck {
-  return { found: raw.found.map((f) => ({ type: pickEnum(f.type, PII_TYPES), span: f.span })), cleaned: raw.cleaned };
+  return { found: raw.found.map((f) => ({ type: pickEnum(f.type, PII_TYPES, 'PiiCheck.found.type'), span: f.span })), cleaned: raw.cleaned };
 }
 
 // ── 찾아보기 검색 (재현, manual-types) ──
@@ -270,7 +270,7 @@ function toSearchQa(raw: SearchQaRaw): SearchQa {
     activityName: raw.activity_name,
     question: raw.question,
     answer: raw.answer,
-    status: pickEnum(raw.status, QA_STATUSES),
+    status: pickEnum(raw.status, QA_STATUSES, 'SearchQa.status'),
     isMine: raw.is_mine,
     matches: raw.matches.map(toMatch),
   };
