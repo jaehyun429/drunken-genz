@@ -1,0 +1,268 @@
+// 서버 응답 예시 (서버 모양 그대로). 명세 2부 예시 기반, id 는 screens.ts MOCK_ID 와 같게
+// satisfies 로 app-types·manual-types 와 맞는지 컴파일 때 검사한다 → 서버 타입이 바뀌면 여기서 먼저 깨진다
+// 쓰는 곳: mappers.test.ts, P2-T11 mock 저장소
+import type { components } from '@server-api';
+
+import type {
+  ActivitySearchResponseRaw,
+  PiiCheckRaw,
+  PublishConfirmRaw,
+  PublishPreviewRaw,
+  PublishSettingsRaw,
+  PublishStatusRaw,
+  SearchResponseRaw,
+  UnpublishRaw,
+} from '../manual-types';
+
+type S = components['schemas'];
+
+// ── 카드 ──
+// 흐리기 없는 보통 카드 (공식 활동 + 기수)
+export const cardPlain = {
+  experience_id: 'card-1',
+  activity_name: '대학 축제 운영',
+  genre: '행사 운영',
+  role: '부스 운영 담당',
+  did_chips: ['부스 운영', '일정 관리'],
+  one_liner: '사람이 몰릴 때 동선을 바꿨더니 줄이 줄었다',
+  official_activity: { name: '대학 축제 운영', verified: true, org: '수원대학교', period: 13 },
+  published_at: '2026-12-01T09:00:00Z',
+  accept_questions: true,
+  qa_count: 2,
+  is_mine: false,
+  period_start: '2026-03',
+  period_end: '2026-06',
+  period_hidden: false,
+  blurred: false,
+} satisfies S['PublicCard'];
+
+// 흐린 카드: 기간 숨김, 학교명·기수 null, 질문 받기 꺼짐
+export const cardBlurred = {
+  experience_id: 'card-2',
+  activity_name: '예비창업패키지',
+  genre: '경영·마케팅',
+  role: '팀원',
+  did_chips: ['시장 조사'],
+  one_liner: null,
+  official_activity: { name: '예비창업패키지', verified: true, org: null, period: null },
+  published_at: '2026-11-20T09:00:00Z',
+  accept_questions: false,
+  qa_count: 0,
+  is_mine: false,
+  period_start: null,
+  period_end: null,
+  period_hidden: true,
+  blurred: true,
+} satisfies S['PublicCard'];
+
+// 공식 활동 없이 자유 입력, 내 카드
+export const cardMine = {
+  experience_id: 'exp-1',
+  activity_name: '동아리 홍보',
+  genre: '디자인·콘텐츠',
+  role: '디자이너',
+  did_chips: ['포스터 제작'],
+  one_liner: '처음으로 마감 일정을 내가 정했다',
+  official_activity: null,
+  published_at: '2026-12-10T09:00:00Z',
+  accept_questions: true,
+  qa_count: 1,
+  is_mine: true,
+  period_start: '2026-09',
+  period_end: null,
+  period_hidden: false,
+  blurred: false,
+} satisfies S['PublicCard'];
+
+export const cardList = {
+  items: [cardPlain, cardBlurred],
+  next_cursor: 'cursor-2',
+} satisfies S['CardList'];
+
+export const cardDetail = {
+  card: cardPlain,
+  detail: {
+    situation_chips: ['갑자기 사람이 몰림'],
+    situation_notes: { '갑자기 사람이 몰림': '점심시간에 줄이 50m' },
+    emotion_chips: ['뿌듯함'],
+    conditions: { scale: '6~15명' },
+    did_notes: { '부스 운영': '동선을 두 줄로 나눔' },
+    flow_summary: null,
+    status: 'done',
+    type: '학생회·행사',
+    period_start: '2026-03',
+    period_end: '2026-06',
+    place: '교내 행사장',
+  },
+  qa: [
+    {
+      id: 'qa-1',
+      type: '조건',
+      question: '동선은 누가 정했나요?',
+      answer: '팀장이랑 같이 정했어요',
+      status: 'answered',
+      answered_at: '2026-12-02T09:00:00Z',
+      is_mine: false,
+      helpful_reasons: [{ chip: '기준이 생겼어요', text: null }],
+    },
+    {
+      id: 'qa-2',
+      type: '해본 소감',
+      question: '다시 한다면 뭘 바꾸고 싶나요?',
+      answer: null,
+      status: 'waiting',
+      answered_at: null,
+      is_mine: true,
+      helpful_reasons: [],
+    },
+  ],
+  my_reaction: '나도 그랬어',
+  my_reaction_note: null,
+} satisfies S['CardDetail'];
+
+export const relatedOut = {
+  items: [
+    { card: cardPlain, reason: '같은 행사 운영에서 동선을 바꾼 경험' },
+    { card: cardBlurred, reason: null },
+  ],
+  next_cursor: null,
+} satisfies S['RelatedOut'];
+
+export const reactionOut = { experience_id: 'card-1', chip: '나도 그랬어', note: null } satisfies S['ReactionOut'];
+
+// ── 질문·분석 ──
+export const savedQuestion = {
+  id: 'q-1',
+  experience_id: 'exp-1',
+  source_activity_name: '동아리 홍보',
+  type: 'try_next',
+  axis: 'role',
+  text: '내가 팀장이었다면 마감을 어떻게 정했을까?',
+  source: '한 줄',
+  memo: null,
+  is_done: false,
+  done_dismissed: false,
+  linked_experience_id: null,
+  related_new: false,
+  created_at: '2026-12-10T09:05:00Z',
+} satisfies S['SavedQuestion'];
+
+export const analysisOut = {
+  locked: false,
+  record_count: 4,
+  patterns: [
+    {
+      id: 'pattern-1',
+      text: '일정이 밀리면 먼저 범위를 줄이는 편이에요',
+      evidence: [{ experience_id: 'exp-1', activity_name: '동아리 홍보', log_id: null, log_date: null }],
+      feedback: null,
+      edited_text: null,
+      reask: null,
+      reask_new_count: null,
+    },
+  ],
+  criteria: { private: null, public: null },
+  saved_questions: [savedQuestion],
+  last_updated: '2026-12-20T09:00:00Z',
+  has_new_records: false,
+  reask_count: 0,
+} satisfies S['AnalysisOut'];
+
+export const analysisLocked = {
+  ...analysisOut,
+  locked: true,
+  record_count: 2,
+  patterns: [],
+  saved_questions: [],
+  last_updated: null,
+} satisfies S['AnalysisOut'];
+
+export const answerOut = { id: 'wm-1', answered_at: '2026-12-21T09:00:00Z' } satisfies S['AnswerOut'];
+
+export const batchStarted = { batch_id: 'batch-1', status: 'pending', generation: 2, note: null } satisfies S['BatchStarted'];
+
+// ── 공식 활동·공개·연락처 (소윤, 손으로 쓴 타입) ──
+export const activitySearch = {
+  items: [
+    { id: 'act-1', name: '대학 축제 운영', organizer: '총학생회', record_count: 12, genre: '행사 운영', type: '학생회·행사', has_orgs: false },
+    { id: 'act-2', name: '예비창업패키지', organizer: '창업진흥원', record_count: null, genre: '경영·마케팅', type: '대외활동', has_orgs: false },
+  ],
+} satisfies ActivitySearchResponseRaw;
+
+export const publishPreview = {
+  preview: { ...cardMine, published_at: null, qa_count: 0 },
+  mask_suggestions: [
+    { field: 'official_period', original: '13기', suggested: null, reason: '기수' },
+    { field: 'place', original: '수원대학교 학생회관', suggested: '경기 소재 대학', reason: '학교 이름' },
+  ],
+  pii_warnings: [
+    { field: 'one_liner', pattern: 'email' },
+    { field: 'did_notes', chip: '포스터 제작', pattern: 'phone' },
+  ],
+  preview_hash: 'hash-1',
+} satisfies PublishPreviewRaw;
+
+export const publishConfirm = {
+  experience_id: 'exp-1',
+  visibility: 'anonymous',
+  published_at: '2026-12-22T09:00:00Z',
+  accept_questions: true,
+  masked: ['official_period'],
+} satisfies PublishConfirmRaw;
+
+export const unpublish = { experience_id: 'exp-1', visibility: 'private' } satisfies UnpublishRaw;
+
+export const publishSettings = { experience_id: 'exp-1', accept_questions: false } satisfies PublishSettingsRaw;
+
+export const publishStatus = {
+  experience_id: 'exp-1',
+  visibility: 'anonymous',
+  published_at: '2026-12-22T09:00:00Z',
+  accept_questions: true,
+  changed_since_publish: true,
+} satisfies PublishStatusRaw;
+
+export const piiCheck = {
+  found: [{ type: 'phone', span: [6, 19] }],
+  cleaned: '연락 주세요',
+} satisfies PiiCheckRaw;
+
+// ── 찾아보기 검색 (재현 #31, 손으로 쓴 타입). group=all: 묶음마다 3개까지, next_cursor 는 늘 null ──
+export const searchAll = {
+  activities: {
+    items: [
+      {
+        id: 'act-2',
+        name: '예비창업패키지',
+        organizer: '창업진흥원',
+        genre: '경영·마케팅',
+        type: null,
+        experience_count: null,
+        matches: [{ field: 'name', key: null, text: '예비창업패키지', start: 0, end: 4 }],
+      },
+    ],
+    total: 1,
+    next_cursor: null,
+  },
+  content: {
+    items: [{ card: cardBlurred, matches: [{ field: 'activity_name', key: null, text: '예비창업패키지', start: 0, end: 4 }] }],
+    total: 5,
+    next_cursor: null,
+  },
+  qa: {
+    items: [
+      {
+        id: 'qa-1',
+        experience_id: 'card-1',
+        activity_name: '대학 축제 운영',
+        question: '예비 창업자랑 같이 했나요?',
+        answer: null,
+        status: 'waiting',
+        is_mine: false,
+        matches: [{ field: 'question', key: null, text: '예비 창업자랑 같이 했나요?', start: 0, end: 5 }],
+      },
+    ],
+    total: 1,
+    next_cursor: null,
+  },
+} satisfies SearchResponseRaw;
