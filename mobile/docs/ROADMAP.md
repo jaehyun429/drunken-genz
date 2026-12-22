@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.10 · 최종 갱신: 2026-12-22
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.11 · 최종 갱신: 2026-12-22
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -161,6 +161,8 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - [ ] **T10b** 원격 푸시 (P1-T7 에서 옮김): 푸시 토큰 → `push_device` upsert(시작·포그라운드 복귀, 로그아웃 시 delete) · 서버 알림 코드(`jaehyun/notification` 머지 필요) · FCM v1(Firebase)·APNs(유료 Apple Developer) 인증 정보 · EAS projectId
   - 완료 기준: 서버가 보낸 실제 푸시를 개발 빌드에서 눌러 5장 표대로 이동
 - [ ] **T11** 서버 미구현 7개는 mock 저장소로 (`/profiles/{id}`·`/summarize`·`/flow-summary`·`/qa`·`/qa/{id}/answer`·`/qa/{id}/helpful`·`/reports`). 서버가 생기면 저장소만 교체
+- [ ] **T12** iOS 개발 빌드 (P1-T7b 의 iOS 몫, P2 후반): ① Xcode 설치(App Store) + `sudo xcode-select -s /Applications/Xcode.app` + 시뮬레이터 하나 ② `ios.bundleIdentifier` 임시값 (ROUTING R-10, 안드로이드와 같은 이름) ③ `npx expo run:ios` 로 시뮬레이터 ④ 내 아이폰에 **무료 Apple 계정(Personal Team)** 으로 설치: 아이폰 개발자 모드 켜기 → `npx expo run:ios --device`. 무료 계정은 설치 후 7일 지나면 다시 설치해야 함 ⑤ **원격 푸시는 유료 Apple Developer(연 $99) 필요** — APNs 키가 있어야 해서 무료 계정으론 확인 못 함 (로컬 알림은 됨)
+  - 완료 기준: 시뮬레이터·내 아이폰에서 `drunkengenz://card/card-1` 열림 + 뒤로 = 홈, 로컬 알림 눌러 이동, 실제 데이터 화면(T4~)이 안드로이드와 같게 보임. 원격 푸시는 유료 계정이 생기면 T10b 에서
 
 각 Task 완료 기준: 해당 stub 화면들에 실제 응답 표시 · 에러 코드별 동작 확인(404 → `<Unavailable />` 등) · **화면 파일에 `supabase`·`fetch` import 0개**
 
@@ -230,7 +232,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 | 항목 | 값 |
 |---|---|
 | 지금 Phase | **P1 완료** (12/22). 다음은 P2 (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
-| 다음 Task | P2-T1 타입 (P2 점검 목록이 풀리면). iOS 개발 빌드 확인은 Xcode 설치 후 |
+| 다음 Task | P2-T1 타입 (P2 점검 목록이 풀리면). iOS 개발 빌드는 P2-T12 |
 | 막고 있는 것 | P2: P0 "P2 시작 전 점검 목록" 7개 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9·R-10(패키지 이름) (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
@@ -245,6 +247,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
 | 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-22 | v2.0.11: P2-T12 iOS 개발 빌드 추가 (Xcode·시뮬레이터·무료 계정 실기기, 원격 푸시는 유료 계정) |
 | 2026-12-22 | v2.0.10: P1-T7b 완료 (안드로이드 개발 빌드: 스킴·꺼진 앱 알림·채널 6개), P1 완료. 재현 채널 안내 |
 | 2026-12-20 | v2.0.9: P1-T7a 완료 (딥링크·리다이렉트·로컬 알림·가짜 알림), check 에 테스트 |
 | 2026-12-20 | v2.0.8: P1-T6 완료 (draft 스토어, 닫기 확인, 저장 후 모달 닫기) |
