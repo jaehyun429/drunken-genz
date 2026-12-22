@@ -1,18 +1,19 @@
 // 루트 레이아웃 (ROUTING 3장). Provider 를 감싸고, 인증 가드 세 개로 보이는 그룹을 고른다 (원칙 5: 가드는 여기 한 곳)
 // 폰트·테마는 P3
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { createQueryClient } from '@/api/queryClient';
 import { SessionProvider, useSession } from '@/auth/session';
 import { useDraftReminderSync } from '@/features/record/draftReminder';
 import { createChannelsIfAllowed } from '@/navigation/androidChannels';
 import { useNotificationRouting } from '@/navigation/notificationRouting';
 
 export default function RootLayout() {
-  // 앱 안의 단 하나의 캐시 (ROADMAP P2). 다시 그려져도 새로 만들지 않게 state 에 둔다
-  const [queryClient] = useState(() => new QueryClient());
+  // 앱 안의 단 하나의 캐시 (ROADMAP P2, 기본값은 src/api/queryClient.ts). 다시 그려져도 새로 만들지 않게 state 에 둔다
+  const [queryClient] = useState(createQueryClient);
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>

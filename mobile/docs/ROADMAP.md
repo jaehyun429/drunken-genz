@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.15 · 최종 갱신: 2026-12-22
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.16 · 최종 갱신: 2026-12-22
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -154,6 +154,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - 남은 것: Supabase 절반 (`src/types/supabase.ts` + DB 모델, 초대 오면). 분석의 `SavedQuestion` 은 그때 DB `question` 모델과 합침
 - [ ] **T2** Supabase 클라이언트(anon 키) + FastAPI 클라이언트(JWT 첨부, `{error:{code}}` 파싱) + `AppError` + `src/constants/errors.ts`
   - 12/22 서버 쪽 완료 (Supabase 클라이언트는 초대 오면 T3 과 같이): `src/constants/errors.ts`(명세 14개 + 앱 전용 `NETWORK`·`UNKNOWN`·`DUPLICATE`, 문구 TODO(기획)) · `src/api/AppError.ts`(서버 형식·FastAPI 422→`VALIDATION_FAILED`·형식 없는 응답·DB `P0001`/`42501`/`23514`/`23505`) · `src/api/client.ts`(openapi-fetch, `@server-api` = 루트 `app-types/`, 주소 `EXPO_PUBLIC_API_URL`, JWT·401 은 `setAuthHooks` 자리, ngrok 주소면 건너뛰기 헤더, JSON 아닌 2xx → `NETWORK`). 테스트 14개
+- [x] **T2b** (12/22 추가) TanStack Query 기반 — 서버 없이 mock 위에서. **실제 경로**: 기본값 `src/api/queryClient.ts`(`NETWORK` 만 2번 다시 시도, 쓰기는 다시 시도 안 함, staleTime 30초, 401 로그아웃은 client.ts 한 곳) · 쿼리 키 + 쓰기 뒤 무효화 규칙 `src/api/queryKeys.ts` · 영역별 훅 `src/features/{cards,question,analysis,publish,record,qa,profile}/hooks.ts` · 테스트 `src/api/hooks.test.tsx`(`@testing-library/react-native`)
 - [ ] **T3** 개발용 로그인: `__DEV__`에서 확인용 "하영" 계정 `signInWithPassword` (`.env.local`, 커밋 금지). 가드를 실제 세션으로 전환. 서버 주소는 ROUTING 0.6 후보 중 하나
   - 완료 기준: 앱 실행 → 자동 로그인 → 홈. 로그아웃 → `(auth)` stub
 
@@ -260,6 +261,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
 | 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-22 | v2.0.16: P2-T2b TanStack Query 기반 (기본값·키·무효화·영역별 훅) |
 | 2026-12-22 | v2.0.15: P2-T11 완료 (저장소 인터페이스 + mock, 서버 미구현 7개 포함), pickEnum 경고 |
 | 2026-12-22 | v2.0.14: P2-T1 서버 절반 (`src/models/`, `src/api/mappers.ts`, `manual-types.ts`, fixtures), 실제 경로 기록 |
 | 2026-12-22 | v2.0.13: P2-T2 서버 쪽 (AppError·에러 코드·openapi-fetch 클라이언트) |

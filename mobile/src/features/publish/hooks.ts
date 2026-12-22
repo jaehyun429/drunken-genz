@@ -1,0 +1,49 @@
+// 공개 훅 (PUB-01). 미리보기는 DB 를 안 바꾸므로 조회(query)로 다룬다
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { repos } from '@/api';
+import { invalidate, queryKeys } from '@/api/queryKeys';
+import type { ConfirmInput } from '@/api/repositories';
+
+export function usePublishPreview(experienceId: string | undefined, visibility: 'anonymous' | 'profile') {
+  return useQuery({
+    queryKey: queryKeys.publish.preview(experienceId ?? '', visibility),
+    queryFn: () => repos.publish.preview(experienceId!, visibility),
+    enabled: !!experienceId,
+    // 확정 직전에 늘 새 hash 로 (캐시된 미리보기로 확정하면 STALE)
+    staleTime: 0,
+  });
+}
+
+export function usePublishStatus(experienceId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.publish.status(experienceId ?? ''),
+    queryFn: () => repos.publish.status(experienceId!),
+    enabled: !!experienceId,
+  });
+}
+
+// 409 PUBLISH_PREVIEW_STALE 이면 화면이 미리보기를 다시 보여줌 (error.details.preview)
+export function useConfirmPublish() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ConfirmInput) => repos.publish.confirm(input),
+    onSuccess: (_, input) => invalidate.afterPublish(qc, input.experienceId),
+  });
+}
+
+export function useUnpublish() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (experienceId: string) => repos.publish.unpublish(experienceId),
+    onSuccess: (_, experienceId) => invalidate.afterPublish(qc, experienceId),
+  });
+}
+
+export function usePublishSettings(experienceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (acceptQuestions: boolean) => repos.publish.settings(experienceId, acceptQuestions),
+    onSuccess: () => invalidate.afterPublish(qc, experienceId),
+  });
+}
