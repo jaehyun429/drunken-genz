@@ -141,7 +141,7 @@ def test_org_label_blurs_and_unblurs_with_counts(client, tok):
 
     me = _user()
     items = client.get("/v1/activities/search", params={"q": f"예비창업패키지{tok}"}, headers=h(me)).json()["items"]
-    assert items[0]["has_orgs"] is True
+    assert items[0]["has_orgs"] is False            # 12/7 운영기관 뺌. 목록은 남아 있어도 앱에 칸을 안 띄움
     assert client.get(f"/v1/activities/{aid}/orgs", headers=h(me)).json()["items"] == [{"id": str(org), "name": "수원대학교"}]
     assert client.get(f"/v1/activities/{other_aid}/orgs", headers=h(me)).json()["items"] == []
     with pytest.raises(asyncpg.ForeignKeyViolationError):    # 다른 활동의 운영기관은 못 고름
@@ -183,4 +183,4 @@ def test_org_label_blurs_and_unblurs_with_counts(client, tok):
 
 def test_pii_check(client):
     r = client.post("/v1/pii-check", json={"text": "메일 a@b.co"}, headers=h(_user())).json()
-    assert r == {"found": [{"type": "email", "span": [3, 9]}]}
+    assert r == {"found": [{"type": "email", "span": [3, 9]}], "cleaned": "메일"}

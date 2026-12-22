@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from ..constants import RELATED_LLM_ATTEMPTS, RELATED_MAX, RELATED_REASON_MAX
+from ..constants import RELATED_LIST_MAX, RELATED_LLM_ATTEMPTS, RELATED_REASON_MAX
 from ..llm import client as llm
 
 PROMPT_NAME = "related_v1"
@@ -38,7 +38,7 @@ def clean_reason(reason) -> str | None:
 
 
 def parse(data: dict, n_candidates: int) -> list[Ranked]:
-    """LLM 출력 → 순서 있는 목록. 범위 밖 번호·중복은 버리고 최대 RELATED_MAX 개."""
+    """LLM 출력 → 순서 있는 목록. 범위 밖 번호·중복은 버리고 최대 RELATED_LIST_MAX 개."""
     out: list[Ranked] = []
     seen: set[int] = set()
     for it in data.get("items") or []:
@@ -49,7 +49,7 @@ def parse(data: dict, n_candidates: int) -> list[Ranked]:
             continue
         seen.add(n)
         out.append(Ranked(index=n - 1, reason=clean_reason(it.get("reason"))))
-        if len(out) >= RELATED_MAX:
+        if len(out) >= RELATED_LIST_MAX:
             break
     return out
 
@@ -57,7 +57,7 @@ def parse(data: dict, n_candidates: int) -> list[Ranked]:
 def build_messages(question: str, source_text: str, candidate_texts: list[str]) -> tuple[str, str, str]:
     """(prompt_version, system, user)."""
     version, system = llm.load_prompt(PROMPT_NAME)
-    system = system.replace("{max}", str(RELATED_MAX)).replace("{reason_max}", str(RELATED_REASON_MAX))
+    system = system.replace("{max}", str(RELATED_LIST_MAX)).replace("{reason_max}", str(RELATED_REASON_MAX))
     cands = "\n".join(f"[{i}] {t}" for i, t in enumerate(candidate_texts, 1))
     user = f"## 질문\n{question}\n\n## 출처 경험\n{source_text or '(삭제된 기록)'}\n\n## 후보\n{cands}"
     return version, system, user

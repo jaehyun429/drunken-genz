@@ -5,6 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends
 from pydantic import BaseModel
 
 from .. import db
+from .. import responses as R
 from ..auth import current_user_id, verify_webhook_secret
 from ..errors import AppError
 from . import service, sweep
@@ -41,7 +42,7 @@ class RegenerateIn(BaseModel):
     experience_id: uuid.UUID
 
 
-@router.post("/questions/regenerate", status_code=202)
+@router.post("/questions/regenerate", status_code=202, responses={202: {"model": R.BatchStarted}})
 async def regenerate(body: RegenerateIn, bg: BackgroundTasks, user_id: uuid.UUID = Depends(current_user_id)):
     """사용자 재생성 버튼. 기록당 24시간에 1회 + 더 적어보기에 답할 때마다 1회 (PRD 7.2, 11/14).
        담은 질문과 답한 더 적어보기는 남는다. 이전에 보여준 질문과 안 겹치는 새 질문이 없으면 batch.no_new."""
@@ -62,14 +63,14 @@ class AnswerIn(BaseModel):
     text: str
 
 
-@router.post("/questions/{question_id}/answer")
+@router.post("/questions/{question_id}/answer", responses={200: {"model": R.AnswerOut}})
 async def answer(question_id: uuid.UUID, body: AnswerIn, user_id: uuid.UUID = Depends(current_user_id)):
     """더 적어보기에 쓴 한 줄 저장 (기능명세서 14.1). 내 write_more 질문만. 같은 글을 다시 보내면 그대로 200."""
     async with db.pool().acquire() as conn:
         return await service.answer_question(conn, user_id, question_id, body.text)
 
 
-@router.post("/questions/retry", status_code=202)
+@router.post("/questions/retry", status_code=202, responses={202: {"model": R.BatchStarted}})
 async def retry(body: RegenerateIn, bg: BackgroundTasks, user_id: uuid.UUID = Depends(current_user_id)):
     """실패(connection)했을 때 앱의 '다시 시도' 버튼. 하루 횟수에 안 셈. 마지막 batch 가 connection 실패여야 함."""
     async with db.pool().acquire() as conn:

@@ -3,7 +3,7 @@
    python -m scripts.demo_questions f02 f04                      # 골라서
    python -m scripts.demo_questions --force-reask f02            # 다시 묻기를 실제 모델로 확인 (아래 force_reask)
    python -m scripts.demo_questions --regen f02                  # 다시 만들기: 방금 낸 질문을 '이전에 보여준 질문'으로 주고 한 번 더
-   .env 의 LLM_BASE_URL 이 GPU 서버를 가리켜야 함 (컨테이너 안에서 돌리거나 터널)."""
+   LLM 은 Claude API (12/19). 루트 .env 의 ANTHROPIC_API_KEY 를 읽어 두고 돌린다 (README "DB 없이 데모")."""
 import asyncio, json, sys, time, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 

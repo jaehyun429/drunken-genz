@@ -1,0 +1,100 @@
+{"field": "one_liner", "text": "서울 대치동 학원 조교", "expected": null, "note": "띄어쓰기 오탐"}
+{"field": "one_liner", "text": "대구 대명동 공연", "expected": null, "note": "띄어쓰기 오탐"}
+{"field": "one_liner", "text": "강원 대관령 축제", "expected": null, "note": "띄어쓰기 오탐"}
+{"field": "one_liner", "text": "부산 대학생 연합 동아리", "expected": null, "note": "부산대학+생 아님"}
+{"field": "one_liner", "text": "한 세대 위 선배들과 함께", "expected": null, "note": "한세대"}
+{"field": "one_liner", "text": "세종대왕 동상 앞 행사", "expected": null, "note": "뒤에 붙은 말"}
+{"field": "one_liner", "text": "인천대교 마라톤 스태프", "expected": null, "note": "뒤에 붙은 말"}
+{"field": "one_liner", "text": "서울대공원 봉사", "expected": null, "note": "뒤에 붙은 말"}
+{"field": "role", "text": "경기대회 스태프", "expected": null, "note": "뒤에 붙은 말"}
+{"field": "place", "text": "서울대입구역 카페", "expected": null, "note": "역 이름"}
+{"field": "one_liner", "text": "서울대표 선발", "expected": null, "note": "뒤에 붙은 말"}
+{"field": "place", "text": "강남대로 카페", "expected": null, "note": "길 이름 (조사처럼 보임)"}
+{"field": "one_liner", "text": "연대 책임", "expected": null, "note": "애매한 줄임말 → 안 잡음"}
+{"field": "one_liner", "text": "이화여대 축제", "expected": "서울 소재 대학 축제", "note": "여대"}
+{"field": "one_liner", "text": "숙명여대랑 공모전", "expected": "서울 소재 대학이랑 공모전", "note": "여대 + 조사"}
+{"field": "one_liner", "text": "한국외대에서 통역", "expected": "국내 대학에서 통역", "note": "외대"}
+{"field": "one_liner", "text": "서울과기대 학생", "expected": "서울 소재 대학 학생", "note": "과기대"}
+{"field": "place", "text": "카이스트 연구실", "expected": "대전 소재 대학 연구실", "note": "직접 별칭"}
+{"field": "place", "text": "포스텍 연구실", "expected": "경북 소재 대학 연구실", "note": "직접 별칭"}
+{"field": "one_liner", "text": "국립공주대 축제", "expected": "충남 소재 대학 축제", "note": "국립"}
+{"field": "one_liner", "text": "국립부경대 축제", "expected": "부산 소재 대학 축제", "note": "국립"}
+{"field": "one_liner", "text": "서울대로 편입", "expected": "서울 소재 대학으로 편입", "note": "조사 로"}
+{"field": "one_liner", "text": "연세대로 교환학생", "expected": "국내 대학으로 교환학생", "note": "조사 로"}
+{"field": "role", "text": "서울대생 과외", "expected": "서울 소재 대학생 과외", "note": "○○대생"}
+{"field": "place", "text": "수원대 학생회관", "expected": "경기 소재 대학 학생회관", "note": ""}
+{"field": "one_liner", "text": "수원대학교 축제", "expected": "경기 소재 대학 축제", "note": ""}
+{"field": "one_liner", "text": "수원 대학교 축제", "expected": "경기 소재 대학 축제", "note": "정식 이름 띄어쓰기"}
+{"field": "place", "text": "KAIST 연구실", "expected": "대전 소재 대학 연구실", "note": "영문"}
+{"field": "one_liner", "text": "고려대(세종) 축제", "expected": "국내 대학 축제", "note": "괄호 캠퍼스"}
+{"field": "one_liner", "text": "고려대학교 세종 캠퍼스 축제", "expected": "국내 대학 축제", "note": "캠퍼스"}
+{"field": "place", "text": "고려대 세종캠에서", "expected": "국내 대학에서", "note": "캠 줄임"}
+{"field": "role", "text": "수원대 여름캠프 스태프", "expected": "경기 소재 대학 여름캠프 스태프", "note": "캠프는 캠퍼스 아님"}
+{"field": "one_liner", "text": "수원대와 연합", "expected": "경기 소재 대학과 연합", "note": "조사 와→과"}
+{"field": "one_liner", "text": "수원대를 다니며", "expected": "경기 소재 대학을 다니며", "note": "조사 를→을"}
+{"field": "one_liner", "text": "고려대가 주최", "expected": "국내 대학이 주최", "note": "조사 가→이"}
+{"field": "one_liner", "text": "서울대는", "expected": "서울 소재 대학은", "note": "조사 는→은"}
+{"field": "one_liner", "text": "연세대에서 했어요", "expected": "국내 대학에서 했어요", "note": ""}
+{"field": "one_liner", "text": "서울대와 연세대 연합 축제", "expected": "서울 소재 대학과 국내 대학 연합 축제", "note": "두 학교"}
+{"field": "place", "text": "인하대 후문 카페 알바", "expected": "인천 소재 대학 후문 카페 알바", "note": ""}
+{"field": "place", "text": "충남대 앞 원룸", "expected": "대전 소재 대학 앞 원룸", "note": ""}
+{"field": "place", "text": "동국대 중앙도서관에서", "expected": "국내 대학 중앙도서관에서", "note": ""}
+{"field": "place", "text": "한양대 에리카캠에서 수업", "expected": "국내 대학에서 수업", "note": "캠 줄임"}
+{"field": "one_liner", "text": "경희대랑 연합 축제", "expected": "국내 대학이랑 연합 축제", "note": ""}
+{"field": "place", "text": "국민대학교 조형관", "expected": "서울 소재 대학 조형관", "note": ""}
+{"field": "one_liner", "text": "성균관대에서 교환학생", "expected": "서울 소재 대학에서 교환학생", "note": ""}
+{"field": "one_liner", "text": "숭실대생들이 모였다", "expected": "서울 소재 대학생들이 모였다", "note": "○○대생들"}
+{"field": "one_liner", "text": "중앙대와 경희대가 같이", "expected": "국내 대학과 국내 대학이 같이", "note": "두 학교 + 조사"}
+{"field": "one_liner", "text": "국립강릉원주대 축제", "expected": "강원 소재 대학 축제", "note": "국립"}
+{"field": "place", "text": "부산 대연동 카페", "expected": null, "note": "띄어쓰기 오탐"}
+{"field": "place", "text": "제주 대정읍 봉사", "expected": null, "note": "띄어쓰기 오탐"}
+{"field": "one_liner", "text": "대전 대덕구 축제", "expected": null, "note": "띄어쓰기 오탐"}
+{"field": "place", "text": "울산 대공원 산책", "expected": null, "note": ""}
+{"field": "place", "text": "한성대입구역 맛집", "expected": null, "note": "역 이름"}
+{"field": "place", "text": "건대입구 근처", "expected": null, "note": "역 이름"}
+{"field": "place", "text": "광운대역 앞에서", "expected": null, "note": "역 이름"}
+{"field": "place", "text": "명지대 인문캠 동아리", "expected": "국내 대학 동아리", "note": "캠 줄임"}
+{"field": "activity_name", "text": "연세대·고려대 연합 마케팅 학회", "expected": "국내 대학·국내 대학 연합 마케팅 학회", "note": "가운뎃점"}
+{"field": "activity_name", "text": "KAIST 해커톤 운영진", "expected": "대전 소재 대학 해커톤 운영진", "note": ""}
+{"field": "place", "text": "한양대학교 서울캠퍼스 학생회관", "expected": "국내 대학 학생회관", "note": "캠퍼스"}
+{"field": "place", "text": "부산 서면 카페", "expected": null, "note": ""}
+{"field": "place", "text": "대학로 소극장", "expected": null, "note": "대학로"}
+{"field": "place", "text": "서울대학교 관악캠퍼스", "expected": "서울 소재 대학", "note": "캠퍼스"}
+{"field": "role", "text": "경희대 축제 기획단 부단장", "expected": "국내 대학 축제 기획단 부단장", "note": ""}
+{"field": "role", "text": "서울대 출신 멘토 보조", "expected": "서울 소재 대학 출신 멘토 보조", "note": ""}
+{"field": "one_liner", "text": "중앙대 친구랑 같이 나갔는데 상을 받았다", "expected": "국내 대학 친구랑 같이 나갔는데 상을 받았다", "note": ""}
+{"field": "one_liner", "text": "대학교 축제라서 사람이 많았다", "expected": null, "note": "학교 이름 없음"}
+{"field": "place", "text": "서울 대학가 원룸 알바", "expected": null, "note": "대학가"}
+{"field": "place", "text": "인천 대학병원 봉사", "expected": null, "note": ""}
+{"field": "place", "text": "건대 앞 고깃집 알바", "expected": null, "note": "애매한 줄임말 → 안 잡음"}
+{"field": "place", "text": "홍대 버스킹 스태프", "expected": null, "note": "애매한 줄임말 → 안 잡음"}
+{"field": "place", "text": "이대 앞 카페 알바", "expected": null, "note": "애매한 줄임말 → 안 잡음"}
+{"field": "place", "text": "서울대병원 어린이 병동 봉사", "expected": "?", "note": "병원 — 지은 확인"}
+{"field": "place", "text": "전남대병원 응급실 실습", "expected": "?", "note": "병원 — 지은 확인"}
+{"field": "one_liner", "text": "세종대왕릉 문화재 해설 봉사", "expected": null, "note": ""}
+{"field": "one_liner", "text": "한국외대 통번역 대학원 준비", "expected": "국내 대학 통번역 대학원 준비", "note": ""}
+{"field": "place", "text": "고려대학교병원 봉사", "expected": "?", "note": "병원 — 지은 확인"}
+{"field": "one_liner", "text": "덕성여대 축제에서 부스", "expected": "서울 소재 대학 축제에서 부스", "note": ""}
+{"field": "one_liner", "text": "동덕여대랑 연합", "expected": "서울 소재 대학이랑 연합", "note": ""}
+{"field": "one_liner", "text": "서울과학기술대학교 공모전", "expected": "서울 소재 대학 공모전", "note": ""}
+{"field": "place", "text": "포항공대 연구실 인턴", "expected": "경북 소재 대학 연구실 인턴", "note": "공대"}
+{"field": "place", "text": "대구 대학로 축제", "expected": null, "note": ""}
+{"field": "place", "text": "경북대 앞 자취방", "expected": "국내 대학 앞 자취방", "note": ""}
+{"field": "place", "text": "수원 대학교 앞 카페 알바", "expected": "경기 소재 대학 앞 카페 알바", "note": "정식 이름 띄어쓰기"}
+{"field": "one_liner", "text": "수원에서 대학 동기랑", "expected": null, "note": ""}
+{"field": "one_liner", "text": "서울대 다니는 형이 소개해 줬다", "expected": "서울 소재 대학 다니는 형이 소개해 줬다", "note": ""}
+{"field": "one_liner", "text": "우리 학교(한양대) 축제", "expected": "우리 학교(국내 대학) 축제", "note": "괄호 안 학교"}
+{"field": "one_liner", "text": "서울대,연세대,고려대 연합", "expected": "서울 소재 대학,국내 대학,국내 대학 연합", "note": "쉼표"}
+{"field": "one_liner", "text": "카이스트랑 포스텍 학생들과", "expected": "대전 소재 대학이랑 경북 소재 대학 학생들과", "note": ""}
+{"field": "one_liner", "text": "서울대학교의 지원으로", "expected": "서울 소재 대학의 지원으로", "note": "조사 의"}
+{"field": "place", "text": "인하대병원", "expected": "?", "note": "병원 — 지은 확인"}
+{"field": "place", "text": "경기대 수원캠 축제", "expected": "국내 대학 축제", "note": "캠 줄임"}
+{"field": "place", "text": "연세대 원주캠에서", "expected": "국내 대학에서", "note": "캠 줄임"}
+{"field": "one_liner", "text": "대전 대학생 연합 봉사", "expected": null, "note": ""}
+{"field": "place", "text": "광주 대인시장 플리마켓", "expected": null, "note": "띄어쓰기 오탐"}
+{"field": "one_liner", "text": "인천대공원 플로깅", "expected": null, "note": "뒤에 붙은 말"}
+{"field": "place", "text": "부산대학교병원", "expected": "?", "note": "병원 — 지은 확인"}
+{"field": "one_liner", "text": "강원대 친구들과 MT", "expected": "강원 소재 대학 친구들과 MT", "note": ""}
+{"field": "one_liner", "text": "전북대에서 열린 해커톤", "expected": "전북 소재 대학에서 열린 해커톤", "note": ""}
+{"field": "one_liner", "text": "부산외대랑 교류전", "expected": "부산 소재 대학이랑 교류전", "note": "외대"}
+{"field": "role", "text": "홍익대 앞 공방 보조", "expected": "국내 대학 앞 공방 보조", "note": "정식 줄임말은 잡음"}

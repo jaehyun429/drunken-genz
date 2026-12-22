@@ -3,7 +3,7 @@
    python -m scripts.question_lab f01 f07                       # 기록 골라서
    python -m scripts.question_lab --only v6,free f07            # 판 골라서
    python -m scripts.question_lab --dry                         # 모델 없이 배선만 확인 (가짜 응답)
-   .env 의 LLM_BASE_URL 이 모델을 가리켜야 한다 (GPU 서버의 Qwen, 또는 README 의 Anthropic 호환 주소).
+   LLM 은 Claude API (12/19). 11/28 까지의 기록은 GPU 서버의 Qwen 으로 잰 것이다.
 
    판 (v6 말고는 먼저 적는 칸 anchor·change 가 있다)
    - v6   : 11/28 까지 서비스가 쓰던 것

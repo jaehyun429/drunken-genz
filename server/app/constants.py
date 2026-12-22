@@ -24,7 +24,8 @@ QUESTION_SAVE_MAX = 20           # 담기 최대
 # TODO(기획): 앱이 쓰는 칩 표가 레포에 없어 PRD 글자 그대로 넣었다. 칩 표가 나오면 거기서 읽는다
 QUESTION_DECISION_CHIPS = ("범위 축소", "피드백 반영", "새 형식 시도", "재실험", "원인 추적", "수업 방식 변경")
 LLM_MAX_ATTEMPTS = 3             # 서버 자동 재시도. 재생성 횟수에 안 셈
-LLM_MAX_TOKENS = 4096             # 응답 상한. 사고(thinking) 토큰까지 세는 모델이 있어 1024 는 모자람
+LLM_MAX_TOKENS = 16000            # 응답 상한. Claude 는 생각(thinking) 토큰까지 세서 4096 이면 잘릴 수 있다. 쓴 만큼만 냄
+LLM_FALLBACK_BETA = "server-side-fallback-2026-07-01"   # 거절 시 서버가 대체 모델로 (fallbacks="default")
 LLM_RETRY_BACKOFF_S = (1.0, 2.0) # 1차 실패 후 1초, 2차 실패 후 2초
 QUESTION_DEDUPE_SIMILARITY = 0.5 # 문자 2-gram 자카드. 이상이면 겹치는 질문으로 보고 뒤의 것을 버림. 이전에 보여준 질문과 견줄 때도 같은 값
 QUESTION_REASK_MAX = 1           # 걸러낸 뒤 4개가 안 되거나 해볼 것·상상해보기 중 하나가 없으면 다시 묻는 횟수. 재생성 횟수에 안 셈
@@ -47,7 +48,10 @@ EMBED_SWEEP_MIN_AGE_S = 60       # 공개 직후 웹훅이 오는 중일 수 있
 EMBED_SWEEP_BATCH_LIMIT = 50
 
 # 관련 경험
-RELATED_MAX = 10
+RELATED_MAX = 10                 # POST /related 한 번에 주는 기본 개수 (limit 을 안 보냈을 때). EXP-01 화면의 첫 목록
+RELATED_LIST_MAX = 30            # 질문 하나의 관련 경험 전체 상한 = LLM 이 고를 수 있는 최대 개수 (EXP-01d 더보기, 12/10 명세)
+                                 # 결정: 명세엔 "스크롤로 더 불러옴"만 있고 끝 개수가 없음. 후보 수(RELATED_CANDIDATES)와 같게
+RELATED_PAGE_MAX = 30            # limit 상한
 RELATED_CANDIDATES = 30
 RELATED_MIN_SIMILARITY = 0.55    # BGE-M3 코사인. 11/14 유튜브 추출본 481장 실측: 질문만 넣으면 전체 중앙값 0.36~0.41, 상위 0.5~0.58 로
                                  # 0.35 는 아무것도 못 거름. 질문을 "출처 경험 맥락 + 질문" 으로 넣으면 맞는 카드 0.64~0.70, 중앙값 0.41~0.47
@@ -64,10 +68,24 @@ CARDS_GENRE_MAX = 20             # genre 쿼리 길이 상한 (분야 이름보�
 REACTION_CHIPS = ("나도 그랬어", "나는 반대였어", "다른 상황이었어")   # db/006 의 check 와 같아야 함
 REACTION_NOTE_MAX = 80           # '어떤 점이 달랐나요?'(선택). TODO(기획): 길이가 명세에 없어 보강글과 같게 둠
 
+# 찾아보기 검색 (기능명세서 19장 POL-29, EXP-03a). 지은 12/17: 친 글자 그대로 찾고, 뜻이 비슷한 것은 MVP 에서 뺌
+SEARCH_QUERY_MIN_CHARS = 2       # 띄어쓰기 빼고 센다. 공식 활동 검색과 같게
+SEARCH_QUERY_MAX_CHARS = 40      # 결정: 명세에 없음. 활동명 상한(40자)과 같게
+SEARCH_PREVIEW_PER_GROUP = 3     # 전체 보기에서 묶음마다 (명세 "묶음별 2~3개 + 더보기")
+SEARCH_PAGE_SIZE = 20            # 한 묶음만 볼 때 한 번에 (GET /cards 와 같게)
+SEARCH_EXPERIENCE_COUNT_MIN = 5  # 공식 활동 행의 경험 수가 이보다 적으면 null → 앱이 '경험이 아직 적어요' (EXP-03a-②, BLUR_MIN_RECORDS 와 같은 숫자)
+# 내용 일치 순서: 걸린 칸 가운데 가장 무거운 칸 → 앞부분 일치 → 걸린 칸 수 → 최신 공개. 결정: 명세는 "관련도 순"뿐
+SEARCH_FIELD_WEIGHTS = {
+    "activity_name": 3, "role": 3, "did_chips": 3, "custom_chips": 3,
+    "situation_chips": 2, "one_liner": 2, "did_notes": 2, "situation_notes": 2,
+    "genre": 1,
+}
+
 # 공식 활동 검색 (소윤)
 ACTIVITY_SEARCH_MIN_CHARS = 2    # 띄어쓰기 빼고 센다
 ACTIVITY_SEARCH_LIMIT = 5
 ACTIVITY_RECORD_COUNT_MIN = 5    # 기록 수가 이보다 적으면 null (명세 1.8)
+ACTIVITY_ORGS_ENABLED = False    # 12/7 회의: 운영기관 뺌 → 검색 has_orgs 항상 false. 목록(official_activity_org)은 지우지 않고 보관
 
 # 프로필 (소윤). db/000_soyun_record.sql profile 의 check 와 같아야 함
 PROFILE_NICKNAME_MIN = 2         # 피그마 PRF-⑨
