@@ -10,3 +10,15 @@ export const DRAFT_REMINDER_DAYS = 2;
 export const QUESTION_SAVE_MAX = 20; // 질문 담기
 export const QA_DAILY_MAX = 5; // Q&A 하루
 export const QA_PER_CARD_MAX = 3; // Q&A 카드당
+
+// Q&A 질문 글자 수 (CLAUDE.md 7장 "10~100자")
+export const QA_TEXT_MIN = 10;
+export const QA_TEXT_MAX = 100;
+
+// 공식 활동 검색: 2글자부터, 최대 5개 (CLAUDE.md 6장)
+export const ACTIVITY_SEARCH_MIN_CHARS = 2;
+export const ACTIVITY_SEARCH_MAX = 5;
+
+// 질문 다시 만들기: 기록당 24시간에 1번 + 더 적어보기에 답할 때마다 1번 (API 명세 0번 QUESTION_REGEN_LIMIT)
+export const QUESTION_REGEN_PER_WINDOW = 1;
+export const QUESTION_REGEN_WINDOW_HOURS = 24;

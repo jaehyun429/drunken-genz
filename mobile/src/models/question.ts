@@ -37,6 +37,8 @@ export type Pattern = {
   editedText: string | null;
   reask: OrUnknown<PatternReask> | null;
   reaskNewCount: number | null;
+  // 피드백 응답(POST /analysis/feedback)에서만 옴. "아니에요"로 숨긴 패턴. 분석 응답에선 늘 false
+  hidden: boolean;
 };
 
 export type Analysis = {

@@ -18,9 +18,12 @@ import {
   type CardDetail,
   type CardQa,
   type Evidence,
+  type FlowSummary,
   type Page,
   type Pattern,
   type PiiCheck,
+  type ProfileField,
+  type PublicProfile,
   type PublishConfirmResult,
   type PublishPreview,
   type PublishSettingsResult,
@@ -33,22 +36,26 @@ import {
   type SearchGroup,
   type SearchQa,
   type SearchResult,
+  type SummarizeSuggestion,
   type UnpublishResult,
 } from '@/models';
 
 import type {
   ActivitySearchResponseRaw,
+  FlowSummaryRaw,
   PiiCheckRaw,
   PublishConfirmRaw,
   PublishPreviewRaw,
   PublishSettingsRaw,
   PublishStatusRaw,
+  PublicProfileRaw,
   SearchActivityRaw,
   SearchContentRaw,
   SearchGroupRaw,
   SearchMatchRaw,
   SearchQaRaw,
   SearchResponseRaw,
+  SummarizeRaw,
   UnpublishRaw,
 } from './manual-types';
 
@@ -155,6 +162,7 @@ function toPattern(raw: S['Pattern']): Pattern {
     editedText: raw.edited_text,
     reask: raw.reask == null ? null : pickEnum(raw.reask, PATTERN_REASKS, 'Pattern.reask'),
     reaskNewCount: raw.reask_new_count,
+    hidden: false,
   };
 }
 
@@ -169,6 +177,11 @@ export function toAnalysis(raw: S['AnalysisOut']): Analysis {
     hasNewRecords: raw.has_new_records,
     reaskCount: raw.reask_count,
   };
+}
+
+// 피드백 응답: 바뀐 패턴 하나 (hidden 포함)
+export function toFeedbackPattern(raw: S['FeedbackOut']): Pattern {
+  return { ...toPattern(raw.pattern), hidden: raw.pattern.hidden };
 }
 
 export function toAnswerResult(raw: S['AnswerOut']): AnswerResult {
@@ -282,4 +295,39 @@ export function toSearchResult(raw: SearchResponseRaw): SearchResult {
     content: toGroup(raw.content, toSearchContent),
     qa: toGroup(raw.qa, toSearchQa),
   };
+}
+
+// ── 서버 미구현 7개 (소윤, manual-types) ──
+// 키가 없으면 비공개, null 이면 미입력
+function toProfileField<K extends 'school' | 'major_field' | 'grade'>(raw: PublicProfileRaw, key: K): ProfileField<string> {
+  if (!(key in raw) || raw[key] === undefined) return { kind: 'hidden' };
+  const value = raw[key];
+  return value == null || value === '' ? { kind: 'empty' } : { kind: 'value', value };
+}
+
+export function toPublicProfile(raw: PublicProfileRaw): PublicProfile {
+  return {
+    nickname: raw.nickname,
+    school: toProfileField(raw, 'school'),
+    major: toProfileField(raw, 'major_field'),
+    grade: toProfileField(raw, 'grade'),
+    cards: raw.cards.map(toCard),
+    qaVisible: raw.qa_visible,
+  };
+}
+
+export function toSummarize(raw: SummarizeRaw): SummarizeSuggestion {
+  return {
+    suggestedChips: {
+      did: raw.suggested_chips?.did ?? [],
+      situation: raw.suggested_chips?.situation ?? [],
+      emotion: raw.suggested_chips?.emotion ?? [],
+    },
+    alreadySelected: raw.already_selected ?? [],
+    followUp: raw.follow_up ?? [],
+  };
+}
+
+export function toFlowSummary(raw: FlowSummaryRaw): FlowSummary {
+  return { summary: raw.summary ?? null, logCount: raw.log_count };
 }

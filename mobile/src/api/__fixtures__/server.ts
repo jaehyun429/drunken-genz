@@ -5,12 +5,15 @@ import type { components } from '@server-api';
 
 import type {
   ActivitySearchResponseRaw,
+  FlowSummaryRaw,
   PiiCheckRaw,
   PublishConfirmRaw,
   PublishPreviewRaw,
   PublishSettingsRaw,
   PublishStatusRaw,
+  PublicProfileRaw,
   SearchResponseRaw,
+  SummarizeRaw,
   UnpublishRaw,
 } from '../manual-types';
 
@@ -117,6 +120,42 @@ export const cardDetail = {
     },
   ],
   my_reaction: '나도 그랬어',
+  my_reaction_note: null,
+} satisfies S['CardDetail'];
+
+// 목록 2쪽 (cursor-2 로 부르면). next_cursor null = 끝
+export const cardPage2 = {
+  items: [{ ...cardPlain, experience_id: 'card-3', activity_name: '교내 축제 스태프', role: '안내 담당', qa_count: 0 }],
+  next_cursor: null,
+} satisfies S['CardList'];
+
+// 질문 받기 꺼진 흐린 카드의 상세 (Q&A 없음)
+export const cardDetailBlurred = {
+  ...cardDetail,
+  card: cardBlurred,
+  detail: { ...cardDetail.detail, period_start: null, period_end: null, place: null },
+  qa: [],
+  my_reaction: null,
+  my_reaction_note: null,
+} satisfies S['CardDetail'];
+
+// 내 카드의 상세: 내가 답할 질문 하나 (qa-3, 카드 주인 답하기 확인용)
+export const cardDetailMine = {
+  ...cardDetail,
+  card: cardMine,
+  qa: [
+    {
+      id: 'qa-3',
+      type: '결정 이유',
+      question: '마감 일정을 왜 직접 정하셨어요?',
+      answer: null,
+      status: 'waiting',
+      answered_at: null,
+      is_mine: false,
+      helpful_reasons: [],
+    },
+  ],
+  my_reaction: null,
   my_reaction_note: null,
 } satisfies S['CardDetail'];
 
@@ -266,3 +305,24 @@ export const searchAll = {
     next_cursor: null,
   },
 } satisfies SearchResponseRaw;
+
+// ── 서버 미구현 7개 (소윤, 손으로 쓴 타입) ──
+// 학교는 공개, 전공은 비공개(키 없음), 학년은 미입력(null)
+export const publicProfile = {
+  nickname: '두디',
+  school: '서울 소재 대학',
+  grade: null,
+  cards: [cardPlain],
+  qa_visible: false,
+} satisfies PublicProfileRaw;
+
+export const summarize = {
+  suggested_chips: { did: ['포스터 제작', '일정 관리'], situation: ['마감이 촉박함'], emotion: ['뿌듯함'] },
+  already_selected: ['포스터 제작'],
+  follow_up: ['마감을 정할 때 누구와 상의했나요?'],
+} satisfies SummarizeRaw;
+
+export const flowSummary = {
+  summary: '처음엔 포스터만 맡았다가 3주차부터 일정까지 챙기게 됐어요',
+  log_count: 4,
+} satisfies FlowSummaryRaw;

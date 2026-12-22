@@ -1,0 +1,345 @@
+// mock 저장소 (ROADMAP P2-T11). __fixtures__ 응답을 mappers 에 통과시켜 돌려준다 → real 로 바꿔도 모델이 같다
+// 쓰기는 이 객체의 메모리에만 (새로고침하면 사라짐). 규칙 에러도 흉내 낸다 (config.ts MOCK_SPECIAL_ID)
+import {
+  ACTIVITY_SEARCH_MAX,
+  ACTIVITY_SEARCH_MIN_CHARS,
+  QA_DAILY_MAX,
+  QA_PER_CARD_MAX,
+  QA_TEXT_MAX,
+  QA_TEXT_MIN,
+  QUESTION_REGEN_PER_WINDOW,
+  QUESTION_REGEN_WINDOW_HOURS,
+} from '@/constants/limits';
+import type { components } from '@server-api';
+
+import { AppError } from '../AppError';
+import * as fx from '../__fixtures__/server';
+import {
+  toActivitySearch,
+  toAnalysis,
+  toAnswerResult,
+  toBatchStarted,
+  toCardDetail,
+  toCardPage,
+  toFeedbackPattern,
+  toFlowSummary,
+  toPiiCheck,
+  toPublicProfile,
+  toPublishConfirm,
+  toPublishPreview,
+  toPublishSettings,
+  toPublishStatus,
+  toReaction,
+  toRelatedPage,
+  toSearchResult,
+  toSummarize,
+  toUnpublish,
+} from '../mappers';
+import type { PiiCheckRaw } from '../manual-types';
+import type { Repos } from '../repositories';
+
+import { MOCK_SPECIAL_ID as SPECIAL, mockDelay } from './config';
+
+type S = components['schemas'];
+
+// fixtures 를 고치지 않게 복사해서 쓴다
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+const notFound = () => new AppError('NOT_FOUND', 'mock', { status: 404 });
+const validation = (field: string, extra: Record<string, unknown> = {}) =>
+  new AppError('VALIDATION_FAILED', 'mock', { status: 400, details: { field, ...extra } });
+
+// 연락처 흉내 (서버는 한국 전화번호·이메일·SNS 정규식). mock 은 대충만
+const PHONE = /01[016789]-?\d{3,4}-?\d{4}/g;
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+function findPii(text: string): PiiCheckRaw['found'] {
+  const found: PiiCheckRaw['found'] = [];
+  for (const [type, re] of [['phone', PHONE], ['email', EMAIL]] as const) {
+    for (const m of text.matchAll(re)) found.push({ type, span: [m.index ?? 0, (m.index ?? 0) + m[0].length] });
+  }
+  return found.sort((a, b) => a.span[0] - b.span[0]);
+}
+
+const compact = (s: string) => s.replace(/\s+/g, '').toLowerCase();
+
+export function createMockRepos(): Repos {
+  // ── 메모리 상태 ──
+  const details: Record<string, S['CardDetail']> = {
+    'card-1': clone(fx.cardDetail),
+    'card-2': clone(fx.cardDetailBlurred),
+    'exp-1': clone(fx.cardDetailMine),
+  };
+  const blockedExperiences = new Set<string>();
+  const blockedUsers = new Set<string>([SPECIAL.blockedUser]);
+  // 다시 만들기 남은 횟수 (기록별). 더 적어보기에 답하면 +1
+  const regenLeft: Record<string, number> = {};
+  const qaAskedPerCard: Record<string, number> = {};
+  let qaAskedToday = 0;
+  const helpfulSentCards = new Set<string>();
+  const patterns: S['Pattern'][] = clone(fx.analysisOut.patterns);
+  // 공개 상태 (기록별)
+  const publishState: Record<string, { hash: string; status: S['CardDetail']['card'] & { visibility: string } }> = {};
+
+  const findQa = (qaId: string) => {
+    for (const [experienceId, d] of Object.entries(details)) {
+      const qa = d.qa.find((q) => q.id === qaId);
+      if (qa) return { experienceId, detail: d, qa };
+    }
+    return null;
+  };
+
+  const getPublish = (experienceId: string) => {
+    if (experienceId !== 'exp-1' && experienceId !== SPECIAL.staleExperience) throw notFound();
+    publishState[experienceId] ??= {
+      hash: fx.publishPreview.preview_hash,
+      status: { ...fx.cardMine, experience_id: experienceId, visibility: 'private', published_at: null },
+    };
+    return publishState[experienceId];
+  };
+
+  return {
+    cards: {
+      async list(params = {}) {
+        await mockDelay();
+        const page = params.cursor === fx.cardList.next_cursor ? fx.cardPage2 : fx.cardList;
+        const items = page.items.filter(
+          (c) => !blockedExperiences.has(c.experience_id) && (!params.genre || c.genre === params.genre),
+        );
+        return toCardPage({ items: clone(items), next_cursor: page.next_cursor });
+      },
+      async detail(experienceId) {
+        await mockDelay();
+        const d = details[experienceId];
+        // 차단한 상대는 티 안 나게 NOT_FOUND (CLAUDE.md 7장)
+        if (!d || blockedExperiences.has(experienceId)) throw notFound();
+        return toCardDetail(clone(d));
+      },
+      async react({ experienceId, chip, note = null }) {
+        await mockDelay();
+        const d = details[experienceId];
+        if (!d || blockedExperiences.has(experienceId)) throw notFound();
+        d.my_reaction = chip;
+        d.my_reaction_note = note;
+        return toReaction({ experience_id: experienceId, chip, note });
+      },
+      async related({ questionId }) {
+        await mockDelay();
+        if (questionId === SPECIAL.relatedEmptyQuestion) return toRelatedPage({ items: [], next_cursor: null });
+        if (questionId !== 'q-1') throw notFound();
+        return toRelatedPage(clone(fx.relatedOut));
+      },
+      async search({ q, group = 'all' }) {
+        await mockDelay();
+        if (compact(q).length < 2) {
+          const empty = { items: [], total: 0, next_cursor: null };
+          return toSearchResult({ activities: empty, content: empty, qa: empty });
+        }
+        const all = clone(fx.searchAll);
+        if (group === 'all') return toSearchResult(all);
+        return toSearchResult({
+          activities: group === 'activities' ? all.activities : null,
+          content: group === 'content' ? all.content : null,
+          qa: group === 'qa' ? all.qa : null,
+        });
+      },
+    },
+
+    questions: {
+      async regenerate(experienceId) {
+        await mockDelay();
+        regenLeft[experienceId] ??= QUESTION_REGEN_PER_WINDOW;
+        if (regenLeft[experienceId] <= 0) {
+          throw new AppError('QUESTION_REGEN_LIMIT', 'mock', {
+            status: 429,
+            details: { limit: QUESTION_REGEN_PER_WINDOW, window_hours: QUESTION_REGEN_WINDOW_HOURS },
+          });
+        }
+        regenLeft[experienceId] -= 1;
+        return toBatchStarted(clone(fx.batchStarted));
+      },
+      async retry() {
+        await mockDelay();
+        return toBatchStarted(clone(fx.batchStarted));
+      },
+      async answer(questionId, text) {
+        await mockDelay();
+        if (questionId !== 'wm-1') throw notFound(); // 더 적어보기(write_more) 질문만
+        if (!text.trim()) throw validation('text');
+        // 답할 때마다 다시 만들기 1번 더 (wm-1 은 exp-1 의 질문)
+        regenLeft['exp-1'] = (regenLeft['exp-1'] ?? QUESTION_REGEN_PER_WINDOW) + 1;
+        return toAnswerResult(clone(fx.answerOut));
+      },
+    },
+
+    analysis: {
+      async get() {
+        await mockDelay();
+        return toAnalysis({ ...clone(fx.analysisOut), patterns: clone(patterns) });
+      },
+      async feedback({ patternId, feedback, editedText = null }) {
+        await mockDelay();
+        const p = patterns.find((x) => x.id === patternId);
+        if (!p) throw notFound();
+        p.feedback = feedback;
+        p.edited_text = feedback === 'edit' ? editedText : null;
+        // "아니에요"면 숨김
+        return toFeedbackPattern({ pattern: { ...clone(p), hidden: feedback === 'no' } });
+      },
+    },
+
+    publish: {
+      async preview(experienceId, visibility) {
+        await mockDelay();
+        // 학교 인증이 나중이라 베타에선 profile 공개가 늘 막힘 (CLAUDE.md 4장)
+        if (visibility === 'profile') throw new AppError('PROFILE_VERIFICATION_REQUIRED', 'mock', { status: 403 });
+        const state = getPublish(experienceId);
+        return toPublishPreview({ ...clone(fx.publishPreview), preview_hash: state.hash });
+      },
+      async confirm(input) {
+        await mockDelay();
+        if (input.visibility === 'profile') throw new AppError('PROFILE_VERIFICATION_REQUIRED', 'mock', { status: 403 });
+        const state = getPublish(input.experienceId);
+        // exp-stale: 처음 확정은 결과가 달라졌다고 하고 새 hash 를 준다
+        if (input.experienceId === SPECIAL.staleExperience && state.hash === fx.publishPreview.preview_hash) {
+          state.hash = 'hash-2';
+        }
+        if (input.previewHash !== state.hash) {
+          const preview = { ...clone(fx.publishPreview), preview_hash: state.hash };
+          throw new AppError('PUBLISH_PREVIEW_STALE', 'mock', { status: 409, details: { preview } });
+        }
+        const publishedAt = '2026-12-22T09:00:00Z';
+        state.status = { ...state.status, visibility: input.visibility, published_at: publishedAt, accept_questions: input.acceptQuestions };
+        return toPublishConfirm({ ...clone(fx.publishConfirm), experience_id: input.experienceId, accept_questions: input.acceptQuestions });
+      },
+      async unpublish(experienceId) {
+        await mockDelay();
+        const state = getPublish(experienceId);
+        state.status.visibility = 'private';
+        return toUnpublish({ experience_id: experienceId, visibility: 'private' });
+      },
+      async settings(experienceId, acceptQuestions) {
+        await mockDelay();
+        const state = getPublish(experienceId);
+        if (state.status.visibility === 'private') throw notFound(); // 공개된 카드만
+        state.status.accept_questions = acceptQuestions;
+        return toPublishSettings({ experience_id: experienceId, accept_questions: acceptQuestions });
+      },
+      async status(experienceId) {
+        await mockDelay();
+        const { status } = getPublish(experienceId);
+        return toPublishStatus({
+          experience_id: experienceId,
+          visibility: status.visibility,
+          published_at: status.published_at,
+          accept_questions: status.accept_questions,
+          changed_since_publish: status.visibility !== 'private',
+        });
+      },
+    },
+
+    activities: {
+      async search(q) {
+        await mockDelay();
+        // 서버는 초성·별칭도 찾지만 mock 은 글자 포함만
+        if (compact(q).length < ACTIVITY_SEARCH_MIN_CHARS) return [];
+        const items = fx.activitySearch.items.filter((a) => compact(a.name).includes(compact(q)));
+        return toActivitySearch({ items: clone(items).slice(0, ACTIVITY_SEARCH_MAX) });
+      },
+    },
+
+    pii: {
+      async check(text) {
+        await mockDelay();
+        const found = findPii(text);
+        const cleaned = text.replace(PHONE, '').replace(EMAIL, '').replace(/ {2,}/g, ' ').trim();
+        return toPiiCheck({ found, cleaned });
+      },
+    },
+
+    profiles: {
+      async getPublic(userId) {
+        await mockDelay();
+        if (blockedUsers.has(userId) || userId !== 'user-2') throw notFound();
+        return toPublicProfile(clone(fx.publicProfile));
+      },
+    },
+
+    recordAi: {
+      async summarize(experienceId) {
+        await mockDelay();
+        if (experienceId === SPECIAL.summarizeFailExperience) throw new AppError('AI_UNAVAILABLE', 'mock', { status: 503 });
+        if (experienceId !== 'exp-1') throw notFound();
+        return toSummarize(clone(fx.summarize));
+      },
+      async flowSummary(experienceId) {
+        await mockDelay();
+        if (experienceId !== 'exp-1') throw notFound();
+        return toFlowSummary(clone(fx.flowSummary));
+      },
+    },
+
+    qa: {
+      async ask({ experienceId, question }) {
+        await mockDelay();
+        const d = details[experienceId];
+        if (!d || blockedExperiences.has(experienceId)) throw notFound();
+        if (!d.card.accept_questions) throw new AppError('FORBIDDEN', 'mock: 질문 받기 꺼짐', { status: 403 });
+        const length = Array.from(question.trim()).length;
+        if (length < QA_TEXT_MIN || length > QA_TEXT_MAX) throw validation('question');
+        if (findPii(question).length) throw validation('question', { pii: true });
+        if ((qaAskedPerCard[experienceId] ?? 0) >= QA_PER_CARD_MAX) {
+          throw new AppError('QA_PER_CARD_LIMIT', 'mock', { status: 429 });
+        }
+        if (qaAskedToday >= QA_DAILY_MAX) throw new AppError('QA_DAILY_LIMIT', 'mock', { status: 429 });
+        qaAskedPerCard[experienceId] = (qaAskedPerCard[experienceId] ?? 0) + 1;
+        qaAskedToday += 1;
+        d.qa.push({
+          id: `qa-new-${qaAskedToday}`,
+          type: '조건',
+          question,
+          answer: null,
+          status: 'waiting',
+          answered_at: null,
+          is_mine: true,
+          helpful_reasons: [],
+        });
+        d.card.qa_count += 1;
+      },
+      async answer(qaId, answer) {
+        await mockDelay();
+        const found = findQa(qaId);
+        if (!found) throw notFound();
+        if (!found.detail.card.is_mine) throw new AppError('FORBIDDEN', 'mock: 카드 주인만', { status: 403 });
+        if (!answer.trim()) throw validation('answer');
+        found.qa.answer = answer;
+        found.qa.status = 'answered';
+        found.qa.answered_at = '2026-12-22T09:00:00Z';
+      },
+      async helpful(qaId, { chip, text }) {
+        await mockDelay();
+        const found = findQa(qaId);
+        if (!found) throw notFound();
+        // 카드당 1번 (POL-14)
+        if (helpfulSentCards.has(found.experienceId)) throw new AppError('HELPFUL_ALREADY_SENT', 'mock', { status: 409 });
+        helpfulSentCards.add(found.experienceId);
+        found.qa.helpful_reasons.push({ chip, text });
+      },
+    },
+
+    reports: {
+      async report({ targetType, targetId, block }) {
+        await mockDelay();
+        if (!block) return;
+        // 차단하면 서로 안 보임 → 그 카드는 목록·상세에서 NOT_FOUND
+        if (targetType === 'experience') blockedExperiences.add(targetId);
+        if (targetType === 'qa') {
+          const found = findQa(targetId);
+          if (found) found.detail.qa = found.detail.qa.filter((q) => q.id !== targetId);
+        }
+        if (targetType === 'user') blockedUsers.add(targetId);
+      },
+    },
+  };
+}
+
+export { MOCK_SPECIAL_ID, setMockDelay } from './config';

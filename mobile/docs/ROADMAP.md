@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.14 · 최종 갱신: 2026-12-22
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.15 · 최종 갱신: 2026-12-22
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -170,7 +170,10 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - [ ] **T10** 프로필·알림함·알림 설정·회차 기록 (DB 직접)
 - [ ] **T10b** 원격 푸시 (P1-T7 에서 옮김): 푸시 토큰 → `push_device` upsert(시작·포그라운드 복귀, 로그아웃 시 delete) · 서버 알림 코드(`jaehyun/notification` 머지 필요) · FCM v1(Firebase)·APNs(유료 Apple Developer) 인증 정보 · EAS projectId
   - 완료 기준: 서버가 보낸 실제 푸시를 개발 빌드에서 눌러 5장 표대로 이동
-- [ ] **T11** 서버 미구현 7개는 mock 저장소로 (`/profiles/{id}`·`/summarize`·`/flow-summary`·`/qa`·`/qa/{id}/answer`·`/qa/{id}/helpful`·`/reports`). 서버가 생기면 저장소만 교체
+- [x] **T11** 서버 미구현 7개는 mock 저장소로 (`/profiles/{id}`·`/summarize`·`/flow-summary`·`/qa`·`/qa/{id}/answer`·`/qa/{id}/helpful`·`/reports`). 서버가 생기면 저장소만 교체
+  - 12/22 완료. **실제 경로**: 인터페이스 `src/api/repositories.ts` (영역 10개: cards·questions·analysis·publish·activities·pii + 서버 미구현 profiles·recordAi·qa·reports) · mock `src/api/mock/index.ts`(`createMockRepos`, fixtures → mappers, 쓰기는 메모리) · 설정 `src/api/mock/config.ts`(지연 300ms, `setMockDelay(0)` 테스트용, 규칙 에러용 특별 id `MOCK_SPECIAL_ID`) · 고르는 곳 `src/api/index.ts`(`repos`, 지금 전부 mock, 영역별 TODO 에 real 로 바꿀 Task) · 테스트 `src/api/mock/mock.test.ts`
+  - 흉내 내는 에러: 없는 id `NOT_FOUND` · 질문 받기 꺼짐(`card-2`) `FORBIDDEN` · Q&A 글자 수·연락처 `VALIDATION_FAILED` · Q&A 카드당·하루 한도 · 도움 이유 카드당 1번 · 답하기는 카드 주인만(`qa-3`) · 정리 확인 실패(`exp-ai-fail`) `AI_UNAVAILABLE` · 공개 확정 STALE(`exp-stale`) · profile 공개 `PROFILE_VERIFICATION_REQUIRED` · 관련 경험 0개(`q-empty`) · 다시 만들기 한도 `QUESTION_REGEN_LIMIT`(더 적어보기 답하면 +1) · 차단하면 안 보임(`user-blocked`)
+  - real 구현은 서버 주소를 받은 뒤 T5~T10 에서 영역별로. Supabase 직접 경로 mock 은 초대 오면 T1 Supabase 절반과 같이
 - [ ] **T12** iOS 개발 빌드 (P1-T7b 의 iOS 몫, P2 후반): ① Xcode 설치(App Store) + `sudo xcode-select -s /Applications/Xcode.app` + 시뮬레이터 하나 ② `ios.bundleIdentifier` 임시값 (ROUTING R-10, 안드로이드와 같은 이름) ③ `npx expo run:ios` 로 시뮬레이터 ④ 내 아이폰에 **무료 Apple 계정(Personal Team)** 으로 설치: 아이폰 개발자 모드 켜기 → `npx expo run:ios --device`. 무료 계정은 설치 후 7일 지나면 다시 설치해야 함 ⑤ **원격 푸시는 유료 Apple Developer(연 $99) 필요** — APNs 키가 있어야 해서 무료 계정으론 확인 못 함 (로컬 알림은 됨)
   - 완료 기준: 시뮬레이터·내 아이폰에서 `drunkengenz://card/card-1` 열림 + 뒤로 = 홈, 로컬 알림 눌러 이동, 실제 데이터 화면(T4~)이 안드로이드와 같게 보임. 원격 푸시는 유료 계정이 생기면 T10b 에서
 
@@ -242,7 +245,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 | 항목 | 값 |
 |---|---|
 | 지금 Phase | **P1 완료** (12/22). 다음은 P2 (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
-| 다음 Task | P2-T11 mock 저장소. iOS 개발 빌드는 P2-T12 |
+| 다음 Task | 초대·계정이 오면 P2-T1 Supabase 절반 → T2 Supabase 클라이언트 → T3 → T4. 그 전에 서버 없이 할 것은 하영 결정 대기 (12/22) |
 | 막고 있는 것 | P2-T1(Supabase 절반)~T4: ⑥ Supabase 초대 + ② 테스트 계정. T5~: ① 서버 주소. 서버 없이 되는 T1(서버 절반)·T2·T11 은 막힌 것 없음 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9·R-10(패키지 이름) (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
@@ -257,6 +260,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
 | 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-22 | v2.0.15: P2-T11 완료 (저장소 인터페이스 + mock, 서버 미구현 7개 포함), pickEnum 경고 |
 | 2026-12-22 | v2.0.14: P2-T1 서버 절반 (`src/models/`, `src/api/mappers.ts`, `manual-types.ts`, fixtures), 실제 경로 기록 |
 | 2026-12-22 | v2.0.13: P2-T2 서버 쪽 (AppError·에러 코드·openapi-fetch 클라이언트) |
 | 2026-12-22 | v2.0.12: P0 점검 목록 12/22 상태로 (타입 위치 루트 `app-types/` 확정, T1~T4 는 초대+계정만, 서버 주소는 T5 부터), P2-T1 문구 |

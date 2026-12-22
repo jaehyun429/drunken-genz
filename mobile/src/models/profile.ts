@@ -1,0 +1,15 @@
+// 남의 프로필 GET /profiles/{id} (소윤, 서버 미구현 → mock). 손으로 쓴 타입 src/api/manual-types.ts
+import type { Card } from './card';
+
+// 서버가 비공개 항목은 키 자체를 빼고, 미입력은 null (CLAUDE.md 7장) → 화면이 "비공개"와 "미입력"을 다르게 그린다
+export type ProfileField<T> = { kind: 'hidden' } | { kind: 'empty' } | { kind: 'value'; value: T };
+
+export type PublicProfile = {
+  nickname: string;
+  school: ProfileField<string>; // "서울 소재 대학"처럼 넓힌 값
+  major: ProfileField<string>;
+  grade: ProfileField<string>; // TODO(소윤): 명세 예시가 null 뿐이라 글자/숫자 미정
+  // visibility = 'profile' 인 카드만
+  cards: Card[];
+  qaVisible: boolean;
+};
