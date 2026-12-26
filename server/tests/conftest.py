@@ -19,6 +19,7 @@ _RESPONSE_MODELS = [
     ("POST", r"/v1/questions/[0-9a-f-]+/answer", "AnswerOut"),
     ("POST", r"/v1/analysis", "AnalysisOut"),
     ("POST", r"/v1/analysis/feedback", "FeedbackOut"),
+    ("GET", r"/v1/search", "SearchOut"),
 ]
 CHECKED_RESPONSES: list[str] = []
 

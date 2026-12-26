@@ -49,17 +49,13 @@ import type {
   PublishSettingsRaw,
   PublishStatusRaw,
   PublicProfileRaw,
-  SearchActivityRaw,
-  SearchContentRaw,
-  SearchGroupRaw,
-  SearchMatchRaw,
-  SearchQaRaw,
-  SearchResponseRaw,
   SummarizeRaw,
   UnpublishRaw,
 } from './manual-types';
 
 type S = components['schemas'];
+// 검색 묶음 세 개(SearchActivityPage·SearchContentPage·SearchQaPage)의 공통 모양
+type SearchPageRaw<R> = { items: R[]; total: number; next_cursor: string | null };
 
 // ── 카드 (재현) ──
 export function toCard(raw: S['PublicCard']): Card {
@@ -252,15 +248,15 @@ export function toPiiCheck(raw: PiiCheckRaw): PiiCheck {
 }
 
 // ── 찾아보기 검색 (재현, manual-types) ──
-function toMatch(raw: SearchMatchRaw) {
+function toMatch(raw: S['SearchMatch']) {
   return { field: raw.field, key: raw.key ?? null, text: raw.text, start: raw.start, end: raw.end };
 }
 
-function toGroup<R, T>(raw: SearchGroupRaw<R> | null, map: (r: R) => T): SearchGroup<T> | null {
+function toGroup<R, T>(raw: SearchPageRaw<R> | null, map: (r: R) => T): SearchGroup<T> | null {
   return raw ? { items: raw.items.map(map), total: raw.total, nextCursor: raw.next_cursor } : null;
 }
 
-function toSearchActivity(raw: SearchActivityRaw): SearchActivity {
+function toSearchActivity(raw: S['SearchActivity']): SearchActivity {
   return {
     id: raw.id,
     name: raw.name,
@@ -272,11 +268,11 @@ function toSearchActivity(raw: SearchActivityRaw): SearchActivity {
   };
 }
 
-function toSearchContent(raw: SearchContentRaw): SearchContent {
+function toSearchContent(raw: S['SearchContent']): SearchContent {
   return { card: toCard(raw.card), matches: raw.matches.map(toMatch) };
 }
 
-function toSearchQa(raw: SearchQaRaw): SearchQa {
+function toSearchQa(raw: S['SearchQa']): SearchQa {
   return {
     id: raw.id,
     experienceId: raw.experience_id,
@@ -289,7 +285,7 @@ function toSearchQa(raw: SearchQaRaw): SearchQa {
   };
 }
 
-export function toSearchResult(raw: SearchResponseRaw): SearchResult {
+export function toSearchResult(raw: S['SearchOut']): SearchResult {
   return {
     activities: toGroup(raw.activities, toSearchActivity),
     content: toGroup(raw.content, toSearchContent),

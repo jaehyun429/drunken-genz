@@ -12,7 +12,6 @@ import type {
   PublishSettingsRaw,
   PublishStatusRaw,
   PublicProfileRaw,
-  SearchResponseRaw,
   SummarizeRaw,
   UnpublishRaw,
 } from '../manual-types';
@@ -304,7 +303,7 @@ export const searchAll = {
     total: 1,
     next_cursor: null,
   },
-} satisfies SearchResponseRaw;
+} satisfies S['SearchOut'];
 
 // ── 서버 미구현 7개 (소윤, 손으로 쓴 타입) ──
 // 학교는 공개, 전공은 비공개(키 없음), 학년은 미입력(null)

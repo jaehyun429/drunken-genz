@@ -28,6 +28,22 @@ describe('fromServerResponse — 서버 에러', () => {
     expect(e.details).toEqual({ field: 'question_id' });
   });
 
+  it('서버 400 입력 검사 (#39): details.fields[0] 에서 접두어 뗀 details.field 를 만든다', () => {
+    const fields = [{ field: 'body.text', type: 'missing' }];
+    const e = fromServerResponse(400, { error: { code: 'VALIDATION_FAILED', message: '입력이 올바르지 않음', details: { fields } } });
+    expect(e.code).toBe('VALIDATION_FAILED');
+    expect(e.details).toEqual({ field: 'text', fields });
+    const query = fromServerResponse(400, { error: { code: 'VALIDATION_FAILED', details: { fields: [{ field: 'query.limit' }] } } });
+    expect(query.details.field).toBe('limit');
+  });
+
+  it('서버가 details.field 를 직접 주면 그대로, 다른 코드의 fields 는 건드리지 않음', () => {
+    const own = fromServerResponse(400, { error: { code: 'VALIDATION_FAILED', details: { field: 'role', fields: [{ field: 'body.x' }] } } });
+    expect(own.details.field).toBe('role');
+    const other = fromServerResponse(403, { error: { code: 'FORBIDDEN', details: { fields: [{ field: 'body.x' }] } } });
+    expect(other.details.field).toBeUndefined();
+  });
+
   it('형식 없는 응답은 상태 코드로', () => {
     expect(fromServerResponse(401, '').code).toBe('UNAUTHENTICATED');
     expect(fromServerResponse(404, '<html>').code).toBe('NOT_FOUND');

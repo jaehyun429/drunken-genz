@@ -30,7 +30,7 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
 | 401 | `UNAUTHENTICATED` | 로그인 만료 |
 | 403 | `FORBIDDEN` | 남의 데이터 수정 시도 |
 | 404 | `NOT_FOUND` | 없음, 비공개로 내려감, **차단 관계** (차단 티 안 나게 403 대신 이걸로) |
-| 400 | `VALIDATION_FAILED` | 글자 수·칩 개수 위반. `details.field` |
+| 400 | `VALIDATION_FAILED` | 글자 수·칩 개수 위반. `details.field`. 요청 모양 자체가 틀린 경우(필수 값 없음, 숫자 칸에 글자)도 422 가 아니라 이 코드로 주고 `details.fields = [{"field": "body.text", "type": "missing"}]` `[v0.3.9]` (12/22 하영님 요청) |
 | 409 | `VERSION_CONFLICT` | 저장 후 수정 충돌 (`updated_at` 다름) |
 | 409 | `PUBLISH_PREVIEW_STALE` | 미리보기와 확정 결과가 달라짐 |
 | 429 | `QUESTION_REGEN_LIMIT` | AI 질문 재생성 횟수 초과. 기록당 24시간에 1번 + 더 적어보기에 답할 때마다 1번. `details.limit`, `details.window_hours` `[v0.3.2]` |

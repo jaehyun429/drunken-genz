@@ -25,6 +25,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+// loc·field 앞의 위치 표시(body·query·path)는 화면이 쓸 칸 이름이 아니라서 뗀다. 'body.question_id' → 'question_id'
+function stripLocation(parts: unknown[]): string {
+  return parts.map(String).filter((part) => part !== 'body' && part !== 'query' && part !== 'path').join('.');
+}
+
+// 서버 입력 검사 400 (#39): details.fields = [{ field: 'body.text', type }] 만 있고 details.field 가 없다
+// → 첫 번째 것으로 details.field 를 만든다. 화면은 VALIDATION_FAILED 를 늘 details.field 로 본다. fields 는 그대로 둔다
+function withField(code: string, details: Record<string, unknown>): Record<string, unknown> {
+  if (code !== 'VALIDATION_FAILED' || typeof details.field === 'string' || !Array.isArray(details.fields)) return details;
+  const first: unknown = details.fields[0];
+  const raw = isRecord(first) && typeof first.field === 'string' ? first.field : '';
+  const field = stripLocation(raw.split('.'));
+  return field ? { ...details, field } : details;
+}
+
 // 서버 응답 (2xx 아님). body 는 JSON 으로 읽은 값, 못 읽었으면 문자열
 export function fromServerResponse(status: number, body: unknown): AppError {
   // 1) 명세 형식 { error: { code, message, details } }
@@ -34,14 +49,14 @@ export function fromServerResponse(status: number, body: unknown): AppError {
     const text = typeof message === 'string' ? message : '';
     // 모르는 코드는 기본 처리 (응답 호환 규칙). 원래 코드는 details 에 남긴다
     if (!isServerErrorCode(code)) return new AppError('UNKNOWN', text, { status, details: { ...safeDetails, serverCode: code } });
-    return new AppError(code, text, { status, details: safeDetails });
+    return new AppError(code, text, { status, details: withField(code, safeDetails) });
   }
-  // 2) FastAPI 기본 입력 검사 422 { detail: [{ loc, msg }] } — 서버가 명세 형식으로 안 바꿔서 앱이 바꾼다 (12/22 하영)
+  // 2) FastAPI 기본 입력 검사 422 { detail: [{ loc, msg }] } — 옛 서버용. 12/22 #39 부터 서버가 400 형식으로 준다 (withField)
   if (status === 422 && isRecord(body) && Array.isArray(body.detail)) {
     const first = body.detail.find(isRecord);
     const loc = first && Array.isArray(first.loc) ? first.loc : [];
     // loc 예: ['body', 'question_id'] → field 'question_id'
-    const field = loc.filter((part) => part !== 'body' && part !== 'query' && part !== 'path').join('.');
+    const field = stripLocation(loc);
     return new AppError('VALIDATION_FAILED', typeof first?.msg === 'string' ? first.msg : '', {
       status,
       details: field ? { field } : {},
