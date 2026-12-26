@@ -10,6 +10,7 @@ import uuid
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
+from . import responses as R
 from .auth import current_user_id
 
 _SEP = r"[\s.-]?"
@@ -64,7 +65,7 @@ class PiiReq(BaseModel):
     text: str = ""
 
 
-@router.post("/pii-check")
+@router.post("/pii-check", responses={200: {"model": R.PiiCheck}})
 async def pii_check(body: PiiReq, _: uuid.UUID = Depends(current_user_id)):
     """found: 찾은 연락처. cleaned: 지운 글 (12/16 필드 추가). 보낼 때 서버가 다시 검사한다."""
     return {"found": find(body.text), "cleaned": strip(body.text)}

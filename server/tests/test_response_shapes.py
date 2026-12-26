@@ -9,7 +9,13 @@ def test_my_endpoints_declare_response_models():
             ("/v1/analysis", "post"): "AnalysisOut", ("/v1/analysis/feedback", "post"): "FeedbackOut",
             ("/v1/questions/{question_id}/answer", "post"): "AnswerOut",
             ("/v1/questions/regenerate", "post"): "BatchStarted", ("/v1/questions/retry", "post"): "BatchStarted",
-            ("/v1/search", "get"): "SearchOut"}
+            ("/v1/search", "get"): "SearchOut",
+            # 소윤
+            ("/v1/activities/search", "get"): "ActivitySearch",
+            ("/v1/pii-check", "post"): "PiiCheck",
+            ("/v1/publish/preview", "post"): "PublishPreview", ("/v1/publish/confirm", "post"): "PublishConfirm",
+            ("/v1/publish/unpublish", "post"): "Unpublish", ("/v1/publish/settings", "post"): "PublishSettings",
+            ("/v1/publish/status/{experience_id}", "get"): "PublishStatus"}
     for (p, m), name in want.items():
         rs = paths[p][m]["responses"]
         refs = [v["content"]["application/json"]["schema"].get("$ref", "") for c, v in rs.items()
