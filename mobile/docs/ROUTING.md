@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.5 (2026-12-20, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.6 (2026-12-26, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 **`jaehyun/notification` 브랜치(미머지, PR 없음)** 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -209,7 +209,7 @@ app/
 | ANA-01 | 분석 | `/analysis` | push | — | API `POST /analysis`·`/analysis/feedback`. 잠김이면 화면 안에서 잠김 상태 (redirect 안 함) |
 | ❓ | 알림함 | `/notifications` | push | — | DB `notification` (cursor=created_at, `read`만 update) |
 | ❓ | 설정 | `/settings` | push | — | 로그아웃(`push_device` delete), 계정 — TODO(기획) |
-| ❓ | 알림 설정 | `/settings/notifications` | push | — | DB `notification_setting` **upsert** (행이 없을 수 있음). `types` 키 = 분류 6개 `qa·recommend·reach·reminder·draft·verification`. 방해 금지 칸 없음 (11/24). 안드로이드 알림 채널 6개는 앱 시작 때 생성 |
+| ❓ | 알림 설정 | `/settings/notifications` | push | — | DB `notification_setting` **upsert** (행이 없을 수 있음). `types` 키 = 분류 6개 `qa·recommend·reach·reminder·draft·verification`. 방해 금지 칸 없음 (11/24). 안드로이드 알림 채널 6개 + `default`(기타)는 앱 시작 때 생성 (5장) |
 | ❓ | 활동별 리마인드 | `/settings/reminder/[experienceId]` | push | experienceId | DB `notification_setting.reminders` (`days` 0=일 … 6=토) |
 | EXP-03a | 찾아보기 검색 | `/search` | push | `?q=&group=` | API `GET /search?q=&group=&cursor=` (PR #31). 최근 검색어 = 로컬. 탐색 탭에서 진입 → R-7 |
 | PRF-⑩ | 프로필 편집 | `/profile-edit` | modal | — | DB `profile` update (셋 다 공개하면 "특정될 수 있어요") |
@@ -227,6 +227,7 @@ app/
 
 공통:
 - 푸시 data = `{ notification_id, type, payload }`. 아래 표의 payload는 `data.payload`
+- 안드로이드 채널: 서버가 푸시에 `channelId` = 분류 이름(`qa·recommend·reach·reminder·draft·verification`)을 싣고, 분류에 없는 type 은 `default`. 앱이 7개(6개 + `default` "기타")를 미리 만든다 — 폰에 없는 채널로 오면 알림이 안 뜸 (`src/navigation/androidChannels.ts`, 12/26)
 - 탭하면 `data.notification_id`로 `notification.read = true` (로컬 알림은 id 없음 → 생략)
 - **5장 전체가 `jaehyun/notification` 브랜치 기준.** main에는 알림 생성 코드가 없음 (Q&A 트리거 함수만 있고 안 붙어 있음)
 - 구현 메모: 리스너는 앱이 켜진 뒤 온 알림만 잡는다. **앱이 꺼진 상태에서 알림을 눌러 열린 경우**는 앱 시작 때 마지막 알림 응답(`getLastNotificationResponseAsync` / `useLastNotificationResponse`)을 확인해서 이동 (9장 체크리스트 항목)
@@ -315,6 +316,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-26 | v0.3.6 5장: 안드로이드 `default`(기타) 채널 — 서버가 모르는 type 에 싣는 channelId (PR #40) |
 | 2026-12-20 | v0.3.5 R-10 앱 식별자(안드로이드 패키지 이름) 추가, 임시 `com.drunkengenz.app` |
 | 2026-12-20 | v0.3.4 머리말: ROADMAP 레포에 있음, CLAUDE_DESIGN 은 P3 전에 |
 | 2026-12-20 | v0.3.3 6장 가드: 로그아웃이면 `/welcome`부터, 프로필 없으면 `/dev/*`도 숨김 (P1-T5 에서 발견) |

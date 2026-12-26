@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.18 · 최종 갱신: 2026-12-26
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.19 · 최종 갱신: 2026-12-26
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -115,7 +115,7 @@ Phase      몇 주짜리 큰 목표.          "왜 이 순서인가"가 있다
   - 완료 기준: 가짜 알림을 눌러 5장 표대로 이동 (Expo Go), `exp://…/--/card/card-1?qa=qa-1`·웹 주소로 이동, 리다이렉트 2개 동작, 변환 단위 테스트 통과
   - Expo Go 제약 (SDK 58 문서 확인 12/20): 커스텀 스킴 안 열림(`exp://` 만), 안드로이드 원격 푸시 없음. 로컬 알림·응답 리스너·마지막 응답은 됨
   - 12/20 완료: `deeplink.ts`·`redirects.ts`(판단 함수 하나씩, P2 에서 진짜 데이터로)·`pendingDestination.ts`·`notificationRouting.ts`·`draftReminder.ts`, 알림함 stub 의 가짜 알림. `npm run check` = 타입 + 린트 + 테스트(20개). 웹에서 리다이렉트 2개·가짜 알림 7종 이동 확인. 폰(Expo Go)에서 가짜 알림 눌러 이동은 하영 확인
-- [x] **T7b** 개발 빌드 확인 (**안드로이드 에뮬레이터 먼저**, iOS 는 Xcode 설치 후): `drunkengenz://` 스킴 (`npx uri-scheme open drunkengenz://card/card-1`) · 꺼진 앱에서 알림 눌러 열기 · 안드로이드 알림 채널 6개
+- [x] **T7b** 개발 빌드 확인 (**안드로이드 에뮬레이터 먼저**, iOS 는 Xcode 설치 후): `drunkengenz://` 스킴 (`npx uri-scheme open drunkengenz://card/card-1`) · 꺼진 앱에서 알림 눌러 열기 · 안드로이드 알림 채널 6개 (12/26 `default`(기타) 추가 → 7개, 모르는 type 용. 에뮬레이터 확인은 아직)
   - 준비: Android Studio + SDK, JDK 17, `ANDROID_HOME` (지금 맥엔 없음, Java 23 만 있음). iOS 는 Xcode (지금 없음)
   - 완료 기준: ROUTING 9장 체크리스트 중 딥링크 항목 통과 (개발 빌드)
   - 12/22 완료 (에뮬레이터 Medium_Phone_API_37.0): `drunkengenz://card/card-1`·`?qa=qa-1`·`experience/exp-1/log/new`(시트) 열림 + 뒤로 = 홈 · 10초 뒤 가짜 알림 예약 → 앱 프로세스 종료 → 알림 탭 → 차가운 시작에서 `/card/card-1?qa=qa-1`, 뒤로 = 홈 · 설정 > 알림에 채널 6개 (qa·reminder 중요도 HIGH, 나머지 DEFAULT) · 알림 권한은 앱 시작 때 안 묻고 버튼 누를 때 · 웹 회귀(t7a·t6·f4·flows) 통과
@@ -262,6 +262,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
 | 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-26 | v2.0.19: 안드로이드 `default`(기타) 채널 — 서버가 모르는 type 에 싣는 channelId (PR #40), ROUTING v0.3.6 |
 | 2026-12-26 | v2.0.18: main(#39) merge — 검색 타입 app-types 로, 서버 400 입력 검사 `fields` → `field` |
 | 2026-12-22 | v2.0.17: P2-T2c stub 에 mock 응답 (카드 목록·상세, 관련 경험, 분석, 공개) |
 | 2026-12-22 | v2.0.16: P2-T2b TanStack Query 기반 (기본값·키·무효화·영역별 훅) |

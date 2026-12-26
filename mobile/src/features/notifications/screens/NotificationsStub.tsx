@@ -34,12 +34,10 @@ async function sendFake(data: NotificationData, delaySeconds?: number) {
   const channel = channelForType(data.type);
   await Notifications.scheduleNotificationAsync({
     content: { title: '가짜 알림', body: data.type ?? '', data: { notification_id: `fake-${Date.now()}`, ...data } },
-    // 채널이 없는 종류(모르는 종류)는 채널을 안 붙인다 — 폰에 없는 채널로 보내면 알림이 안 뜬다
+    // 모르는 종류는 'default'(기타) 채널 — 서버 푸시와 같은 규칙 (androidChannels.ts)
     trigger: delaySeconds
       ? { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: delaySeconds, channelId: channel }
-      : channel
-        ? { channelId: channel }
-        : null,
+      : { channelId: channel },
   });
 }
 

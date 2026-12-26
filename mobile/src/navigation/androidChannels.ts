@@ -1,9 +1,12 @@
-// 안드로이드 알림 채널 6개 (ROADMAP P1-T7b). 사용자가 폰 설정에서 채널마다 켜고 끌 수 있다
+// 안드로이드 알림 채널 6개 + 기타 1개 (ROADMAP P1-T7b). 사용자가 폰 설정에서 채널마다 켜고 끌 수 있다
 // id 는 서버 분류 이름과 같다 (jaehyun/notification 의 constants.NOTIFICATION_CATEGORIES). 서버가 푸시에 channelId 를 실으면
 // (PUSH_ANDROID_CHANNELS) 이 채널로 들어온다 — 폰에 없는 채널로 보내면 알림이 안 뜨므로 앱이 먼저 만들어야 한다
 // 알림 종류 → 채널 매핑은 이 파일 한 곳에만
 import { AndroidImportance, getPermissionsAsync, requestPermissionsAsync, setNotificationChannelAsync } from 'expo-notifications';
 import { Platform } from 'react-native';
+
+// 서버(PR #40) 가 분류에 없는 type 에 싣는 channelId 와 같아야 한다
+export const DEFAULT_CHANNEL_ID = 'default';
 
 type Channel = { id: string; name: string; importance: AndroidImportance; types: readonly string[] };
 
@@ -17,11 +20,14 @@ export const ANDROID_CHANNELS: readonly Channel[] = [
   { id: 'reminder', name: '진행 중 활동 리마인드', importance: AndroidImportance.HIGH, types: ['reminder'] },
   { id: 'draft', name: '미뤄둔 경험', importance: AndroidImportance.DEFAULT, types: ['draft'] },
   { id: 'verification', name: '증빙', importance: AndroidImportance.DEFAULT, types: ['verification'] },
+  // 모르는 종류 (12/26): 서버는 분류에 없는 type 에 channelId 'default' 를 싣는다 (PR #40 service.py).
+  // 폰에 이 채널이 없으면 안드로이드가 알림을 안 띄우므로 앱이 만들어 둔다. 커피챗 등 나중 종류도 일단 여기로
+  { id: DEFAULT_CHANNEL_ID, name: '기타', importance: AndroidImportance.DEFAULT, types: [] },
 ];
 
-// 알림 종류의 채널 id. 모르는 종류는 undefined → 안드로이드 기본 채널
-export function channelForType(type: string | undefined): string | undefined {
-  return ANDROID_CHANNELS.find((c) => type !== undefined && c.types.includes(type))?.id;
+// 알림 종류의 채널 id. 모르는 종류는 'default'(기타) — 서버와 같은 규칙
+export function channelForType(type: string | undefined): string {
+  return ANDROID_CHANNELS.find((c) => type !== undefined && c.types.includes(type))?.id ?? DEFAULT_CHANNEL_ID;
 }
 
 // 채널 만들기 (이미 있으면 이름만 갱신되고 중요도는 그대로).
