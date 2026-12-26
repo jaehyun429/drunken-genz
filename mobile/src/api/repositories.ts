@@ -1,0 +1,125 @@
+// 저장소 인터페이스 (ROADMAP P2 그림: src/api/* = 서버와 대화하는 유일한 곳). 훅·화면은 이것만 본다
+// 영역마다 real / mock 두 구현이 같은 인터페이스를 따른다. 어느 쪽을 쓸지는 src/api/index.ts 한 곳
+// 에러는 전부 AppError { code } 로 던진다 (ROUTING 6장). 입력·출력은 앱 모델 (camelCase)
+// Supabase 직접 경로(내 경험·질문 목록·알림함·내 프로필·회차 기록)는 초대가 오면 P2-T1 Supabase 절반과 같이 추가
+import type {
+  ActivitySearchItem,
+  Analysis,
+  AnswerResult,
+  BatchStarted,
+  Card,
+  CardDetail,
+  FlowSummary,
+  HelpfulInput,
+  Page,
+  Pattern,
+  PatternFeedback,
+  PiiCheck,
+  PublicProfile,
+  PublishConfirmResult,
+  PublishPreview,
+  PublishSettingsResult,
+  PublishStatus,
+  QaAskInput,
+  Reaction,
+  RelatedCard,
+  ReportInput,
+  SearchResult,
+  SummarizeSuggestion,
+  UnpublishResult,
+} from '@/models';
+
+// ── 서버에 있는 것 (재현) ──
+export type CardListParams = { genre?: string; roleFilter?: 'same' | 'different'; cursor?: string };
+// filter: all · same_role · different_role · genre:{분야}
+export type RelatedParams = { questionId: string; filter?: string; cursor?: string; limit?: number };
+export type SearchGroupName = 'all' | 'activities' | 'content' | 'qa';
+export type SearchParams = { q: string; group?: SearchGroupName; cursor?: string };
+
+export interface CardRepo {
+  list(params?: CardListParams): Promise<Page<Card>>;
+  detail(experienceId: string): Promise<CardDetail>;
+  react(input: { experienceId: string; chip: string; note?: string | null }): Promise<Reaction>;
+  related(params: RelatedParams): Promise<Page<RelatedCard>>;
+  search(params: SearchParams): Promise<SearchResult>;
+}
+
+export interface QuestionRepo {
+  // 429 QUESTION_REGEN_LIMIT (details.limit·window_hours)
+  regenerate(experienceId: string): Promise<BatchStarted>;
+  retry(experienceId: string): Promise<BatchStarted>;
+  // 더 적어보기 답 (write_more 질문만)
+  answer(questionId: string, text: string): Promise<AnswerResult>;
+}
+
+export interface AnalysisRepo {
+  get(options?: { force?: boolean }): Promise<Analysis>;
+  feedback(input: { patternId: string; feedback: PatternFeedback; editedText?: string | null }): Promise<Pattern>;
+}
+
+// ── 서버에 있는 것 (소윤, 응답 타입은 손으로) ──
+export type ConfirmInput = {
+  experienceId: string;
+  visibility: 'anonymous' | 'profile';
+  // 없는 제안은 받아들인 것으로 봄
+  maskDecisions: Record<string, 'accept' | 'keep'>;
+  acceptQuestions: boolean;
+  previewHash: string;
+};
+
+export interface PublishRepo {
+  // profile + 학교 인증 없음 → 403 PROFILE_VERIFICATION_REQUIRED
+  preview(experienceId: string, visibility: 'anonymous' | 'profile'): Promise<PublishPreview>;
+  // 미리보기와 결과가 다르면 409 PUBLISH_PREVIEW_STALE (details.preview 에 새 미리보기)
+  confirm(input: ConfirmInput): Promise<PublishConfirmResult>;
+  unpublish(experienceId: string): Promise<UnpublishResult>;
+  settings(experienceId: string, acceptQuestions: boolean): Promise<PublishSettingsResult>;
+  status(experienceId: string): Promise<PublishStatus>;
+}
+
+export interface ActivityRepo {
+  // 2글자 미만이면 빈 목록
+  search(q: string): Promise<ActivitySearchItem[]>;
+}
+
+export interface PiiRepo {
+  check(text: string): Promise<PiiCheck>;
+}
+
+// ── 서버 미구현 7개 (소윤) → 서버가 생길 때까지 mock 만 ──
+export interface ProfileRepo {
+  // 차단 관계면 404 NOT_FOUND
+  getPublic(userId: string): Promise<PublicProfile>;
+}
+
+export interface RecordAiRepo {
+  // 5초 초과·실패 → 503 AI_UNAVAILABLE (화면은 조용히 건너뜀)
+  summarize(experienceId: string): Promise<SummarizeSuggestion>;
+  flowSummary(experienceId: string): Promise<FlowSummary>;
+}
+
+export interface QaRepo {
+  // 질문 받기 꺼짐 403 · 하루·카드당 한도 429 · 연락처 400 VALIDATION_FAILED(details.pii)
+  ask(input: QaAskInput): Promise<void>;
+  // 카드 주인만
+  answer(qaId: string, answer: string): Promise<void>;
+  // 카드당 1번 → 409 HELPFUL_ALREADY_SENT
+  helpful(qaId: string, input: HelpfulInput): Promise<void>;
+}
+
+export interface ReportRepo {
+  report(input: ReportInput): Promise<void>;
+}
+
+export type Repos = {
+  cards: CardRepo;
+  questions: QuestionRepo;
+  analysis: AnalysisRepo;
+  publish: PublishRepo;
+  activities: ActivityRepo;
+  pii: PiiRepo;
+  profiles: ProfileRepo;
+  recordAi: RecordAiRepo;
+  qa: QaRepo;
+  reports: ReportRepo;
+};

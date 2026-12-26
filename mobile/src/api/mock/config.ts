@@ -1,0 +1,30 @@
+// mock 저장소 설정 한 곳 (ROADMAP P2-T11)
+
+// 응답 지연 (로딩 화면이 보이게). 테스트는 setMockDelay(0)
+const DEFAULT_DELAY_MS = 300;
+let delayMs = DEFAULT_DELAY_MS;
+
+export function setMockDelay(ms: number) {
+  delayMs = ms;
+}
+
+export function mockDelay(): Promise<void> {
+  return delayMs > 0 ? new Promise((resolve) => setTimeout(resolve, delayMs)) : Promise.resolve();
+}
+
+// 규칙 에러를 흉내 내는 특별한 id. 화면 확인할 때 이 id 로 들어가면 그 에러가 난다
+// (보통 id 는 screens.ts MOCK_ID 와 같음: card-1·exp-1·q-1·qa-1·user-2·wm-1)
+export const MOCK_SPECIAL_ID = {
+  // 질문 받기 꺼진 흐린 카드 → POST /qa 403 FORBIDDEN
+  questionsOffCard: 'card-2',
+  // 관련 경험 0개 → "새 경험 생기면 알려드릴까요?" (notify_on_related)
+  relatedEmptyQuestion: 'q-empty',
+  // 정리 확인 실패 → 503 AI_UNAVAILABLE
+  summarizeFailExperience: 'exp-ai-fail',
+  // 공개 확정이 처음 한 번 409 PUBLISH_PREVIEW_STALE (새 미리보기로 다시 확정하면 통과)
+  staleExperience: 'exp-stale',
+  // 남의 프로필 차단 관계 → 404 NOT_FOUND
+  blockedUser: 'user-blocked',
+  // 내 카드의 질문 (카드 주인이 답할 수 있는 것)
+  myCardQa: 'qa-3',
+} as const;

@@ -1,0 +1,297 @@
+# ROADMAP.md — 앱 프론트엔드 로드맵 & 작업 지침
+
+> 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
+> Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.23 · 최종 갱신: 2026-12-26
+> 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
+
+---
+
+## 0. 북극성
+
+> **같은 데이터를 여러 화면이 보여주고, 바꾸기 쉬운 구조.**
+
+모든 순서 결정은 이 질문 하나로 한다: **"나중에 이걸 바꾸려면 몇 군데를 고쳐야 하나?"**
+답이 "한 군데"가 되도록 **바꾸기 어려운 것(라우터·데이터 경로) → 눈에 보이는 것(부품·화면·3D)** 순으로 쌓는다.
+
+### v2.0에서 바뀐 전제 (12/19)
+- 앱 코드는 **`mobile/`에 새로 시작**한다 (레포에 앱 코드 0개 확인). v1의 "기존 `App.tsx`·`Tower.tsx` 이전" 작업은 없어짐. 3D 프로토타입이 따로 있으면 P5에서 가져온다
+- **디자인보다 구조 먼저.** 모든 화면을 `<ScreenStub>`으로 먼저 깔고, 디자인이 오면 stub 자리에 끼운다 (ROUTING 0.5장)
+- 백엔드가 상당 부분 만들어져 있으므로 **화면 디자인 전에 실제 서버를 붙여본다** (P2). 서버 미구현 7개는 mock 유지 (ROUTING 4장 "(서버 미구현)")
+
+---
+
+## 1. 이 문서를 읽는 법
+
+```
+Phase      몇 주짜리 큰 목표.          "왜 이 순서인가"가 있다
+  └ Milestone  눈으로 확인 가능한 결과.    "앱을 켜면 ~가 보인다"
+      └ Task       한 세션 = 한 커밋 크기.    리뷰 15분 안에 끝나는 크기
+          └ 완료 기준  체크리스트.              전부 ✅여야 Task 완료
+```
+
+### Task 크기 판단 기준 (하나라도 넘으면 쪼갠다)
+- 한 문장으로 설명이 안 된다
+- 변경이 대략 300줄을 넘는다 (생성 파일·stub 일괄 생성은 예외)
+- 화면이 2개 이상 걸려 있다 (같은 화면의 상태 여러 개는 OK, P1 stub 일괄 생성은 예외)
+- 하영이 15분 안에 리뷰할 수 없다
+
+### 모든 Task 공통 완료 기준 (Definition of Done)
+- [ ] `npm run check` 통과 (타입 검사 + 린트 + 테스트. P1-T1에서 만들고 P1-T7a에서 테스트 추가)
+- [ ] 기기(또는 웹)에서 직접 눈으로 확인함
+- [ ] P3 이후: 하드코딩된 색·간격 없음 (토큰만 사용)
+- [ ] 라우트를 바꿨으면 `ROUTING.md` 먼저 고침
+- [ ] 이 문서의 Task 체크박스 + 3장 "현재 위치" 갱신
+- [ ] 커밋 메시지: 루트 `CLAUDE.md` 규칙 따름 — `feat(P1-T2): 탭 라우터 구성`. 명세 화면이면 `feat(REC-04): …`
+
+---
+
+## 2. 전체 지도
+
+| Phase | 이름 | 끝나면 보이는 것 | 왜 이 순서 |
+|---|---|---|---|
+| **P0** | 문서 | 레포에 ROUTING·ROADMAP·CLAUDE_DESIGN이 있다 | 클코가 읽을 기준이 레포 안에 있어야 함 |
+| **P1** | 뼈대 | **모든 화면이 간판(stub)으로 있고, 눌러서 다 돌아다닌다.** 딥링크도 된다 | 화면을 만든 뒤 라우터를 넣으면 전부 옮겨야 함 |
+| **P2** | 데이터 층 + 실제 연결 | **stub 화면에 진짜 서버 데이터가 뜬다** (미구현 API는 mock) | 화면이 "어디서 가져오는지" 모르게 만들어야 갈아끼우기 쉬움. 서버와 어긋나는 곳을 디자인 전에 찾음 |
+| **P3** | 토큰·부품 | 버튼·칩·카드가 갤러리에 다 있다 | 화면은 부품 조립. 부품 없이 화면부터 만들면 같은 버튼이 세 벌 |
+| **P4** | 화면 | stub이 하나씩 진짜 화면으로 바뀐다 | 디자인 "뒤집어씌우기". 데이터는 이미 붙어 있음 |
+| **P5** | 3D | 홈·보관소에 블록이 들어간다 | 화면 틀 안에 끼우는 것. 성능 작업이 따로 큼 |
+| **P6** | 품질 | 실기기에서 빠르고, 예외 상황에 안 깨진다 | 마지막에 측정해서 고침 |
+
+> P3·P4는 디자인이 오는 순서대로 화면 단위로 겹쳐 진행해도 된다.
+
+---
+
+## P0. 문서
+
+- [x] **T1** `mobile/docs/`에 `ROUTING.md`·`ROADMAP.md`·`CLAUDE_DESIGN.md` 커밋 — ROUTING·ROADMAP 커밋 완료 (12/20), CLAUDE_DESIGN 은 P3 전에
+- [x] **T2** 루트 `CLAUDE.md`에 "앱 작업 전에 `mobile/docs/ROUTING.md`·`ROADMAP.md`를 읽는다. 라우트를 바꾸면 `ROUTING.md` 먼저" 추가
+- [x] **T3** ROUTING 7장 R-1·R-2·R-7 "확정 12/19" 표시
+  - 완료 기준: 새 클코 세션에서 "작업 전에 뭘 읽어야 해?"에 세 문서를 답한다
+
+**사람이 할 일 (코드와 병행):**
+**P2 시작 전 점검 목록** (12/22 갱신). **P2-T1~T4 는 ⑥ Supabase 초대 + ② 테스트 계정만 있으면 됨** (Supabase 직접 경로). 서버 주소는 T5 부터:
+- [ ] ① 재현: 서버 주소 (T5 부터 필요) — 12/19 GPU 서버 사용 금지로 확인용 서버(GPU+ngrok)가 살아 있는지 모름. 공유 주소가 없으면 하영 맥에서 로컬 서버 (LLM 이 Claude API 라 맥에서 돎, ROUTING 0.6)
+- [ ] ② 재현: 테스트 계정 (T3 부터 필요) — 확인용 "하영" 계정에 비밀번호 걸기 (`.env.local`, 커밋 금지)
+- [ ] ③ 재현: CORS — main(12/22)에도 없음. Expo 웹에서 서버 부를 때만 필요, 폰·에뮬레이터는 상관없음 → 웹 확인이 필요해질 때까지 미뤄도 됨
+- [ ] ④ 재현·하영: ngrok 헤더 — ① 주소를 받으면 `ngrok-skip-browser-warning` 필요한지 확인 (클라이언트에 자리만 둠)
+- [x] ⑤ 타입 위치 — PR #34 머지(12/21)로 **루트 `app-types/server-api.ts`** 로 확정 (12/22 하영). 앱은 `import type` 으로만 가져옴 (Metro 번들에 안 들어감)
+  - [ ] 재현: 다시 뽑기 — `GET /v1/search`(#31)가 타입에 없음 (#31 머지 전에 뽑힘)
+- [ ] ⑥ 소윤·재현: Supabase 초대 (T1 부터 필요) — 팀 프로젝트 URL·anon 키, `supabase gen types` 돌릴 접근 권한
+- [ ] ⑦ 소윤: 응답 모델 — 공식 활동 검색·공개 5개·연락처 응답이 여전히 `unknown` (12/22). 그 전까진 앱 타입을 명세 예시로 손으로 쓰고 `TODO(소윤)`
+- [ ] 재현 (12/22 추가): 임베딩(BGE-M3)이 GPU 서버 금지 후 어디서 도는지 (공개·관련 경험이 걸림) · 팀 DB 테스트 데이터(공개 카드 20장, 하영 계정 기록·질문)
+
+**그 밖에:**
+- [ ] 재현: ③ Vault 웹훅 주소 ④ 로컬 서버와 확인용 서버 동시 sweep 괜찮은지 (ROUTING 0.6)
+- [ ] 재현: `jaehyun/notification` 머지 시점, 안드로이드 알림 채널 6개 이름·중요도, 배포 위치(이슈 #19)
+  - 12/22: 앱에 채널 6개가 생김 (`src/navigation/androidChannels.ts`, id `qa`·`recommend`·`reach`·`reminder`·`draft`·`verification`) → 서버 `PUSH_ANDROID_CHANNELS` 켜도 됨. 이름·중요도는 임시값(TODO(재현)) — 정해지면 알려주기. 안드로이드는 채널을 만든 뒤 앱이 중요도를 못 바꿈
+- [ ] 소윤: 서버 미구현 7개 일정
+- [ ] 지은: ROUTING 8장 질문 (D-10 미뤄둔 경험, 분석 진입점, reach 화면, 로그인 방식)
+- [x] ~~팀: Expo Go vs 개발 빌드~~ → 개발 빌드 확정 (CLAUDE.md 3장, 11/09). 뼈대 1차는 Expo Go로도 확인 가능
+
+---
+
+## P1. 뼈대 — "간판만 있는 앱"
+
+**목표:** ROUTING.md 3장 트리 그대로 모든 라우트가 존재하고, 각 화면은 `<ScreenStub>`. 체험판(라우팅 뼈대 체험판 artifact)과 같은 동작을 진짜 앱에서.
+
+### M1-1. 프로젝트
+- [x] **T1** `mobile/`에 Expo(TypeScript) 생성, Expo Router, `app.json` scheme `drunkengenz`(ROUTING R-9 임시), `tsconfig` 경로 별칭(`@/`), `npm run check`, `.gitignore`(node_modules·.expo·ios·android), `.env.example`(ROUTING 0.6 변수)
+  - 완료 기준: 기기·웹에서 빈 화면이 뜸. `npm run check` 통과
+  - 12/20 완료: Expo SDK 58 (스토어 Expo Go 58.x와 짝, 59는 베타), 라우트는 ROUTING대로 `mobile/app/` (SDK 58 템플릿 기본은 `src/app/`이지만 `app/`도 동작 확인). 웹 확인 완료, 폰 Expo Go 확인은 하영
+
+### M1-2. 라우터
+- [x] **T2** `app/_layout.tsx`: SafeArea·QueryClient·세션 Provider 자리. `Stack.Protected` 가드 3개 (`(auth)` / `onboarding` / `(app)`) + 개발용 가짜 세션 `EXPO_PUBLIC_DEV_SESSION=1`
+  - 12/20 완료: 가짜 세션 값 `0` / `1` / `no-profile` (ROUTING 0.5), 세션은 `src/auth/session.tsx` 한 곳. 웹에서 세 값 각각 `/welcome`·`(app)`·`/onboarding/profile` 확인. `(app)/index.tsx` 는 T3 에서 지울 임시 파일
+- [x] **T3** `(app)/(tabs)` 탭 4개 (홈 / 내 경험 / 탐색 / 프로필, 기본 탭바), `(app)/_layout`에 `initialRouteName='(tabs)'`
+- [x] **T4** `<ScreenStub>` 컴포넌트: 화면 ID·이름·받은 params·데이터 출처(DB/API/로컬)·나가는 길 버튼. 화면 정의는 `src/navigation/screens.ts` **한 곳**(ROUTING 4장을 코드로 옮긴 표)에서 읽음
+  - 12/20 완료: 화면 38개(ROUTING 4장 + 기록 시작 `/record`)를 `screens.ts` 표로. 기존 라우트 6개(탭 4·welcome·onboarding)를 stub 으로 교체. 나머지 32개 화면 파일은 T5
+- [x] **T5** 나머지 라우트 파일 전부 생성 (ROUTING 3장 트리), 각 파일은 `<ScreenStub id="..."/>` 한 줄. 표시 방식(push/modal/full/sheet/overlay)은 레이아웃 `options`로
+  - 완료 기준: ROUTING 2장 흐름 F1~F7을 끝까지 눌러 이동. 뒤로가기 목적지가 ROUTING과 같음
+  - 12/20 완료: 라우트 파일 32개 추가(전체 38), 표시 방식은 `presentation.ts`가 `screens.ts`에서 읽음. 웹에서 F1~F7 클릭 확인. 모달·시트 모양은 폰 확인 필요. 기록 모달 전체 닫기는 T6
+- [x] **T6** 기록 플로우 draft 스토어 (Zustand + AsyncStorage persist, 7일), 수정 모드는 칸 분리·persist 안 함, 닫기 확인, 저장 후 `replace`로 기록 화면 제거
+  - 12/20 완료: `src/features/record/` (draft·draftStore·RecordFlow·RecordStubs). 웹에서 저장 후 모달 전체 닫기(뒤로 = 홈, 기록 화면 DOM 0개, draft 지워짐)·재시작 후 이어쓰기·닫기 확인·7일 만료·수정 모드 칸 분리 확인. 폰 확인은 하영 체크리스트
+- [x] **T7a** 딥링크 (Expo Go·웹에서 확인): 알림 → 주소 변환 `src/navigation/deeplink.ts` 한 곳 (ROUTING 5장 표, **단위 테스트**) · 알림 응답 리스너 + 앱 시작 때 마지막 알림 응답 확인 · 가드 리다이렉트(`write_more`, `/user/{me}`) · 로그인 전에 누른 알림의 목적지를 로그인 후 복원 · "쓰다 만 기록" 2일째 **로컬 알림** (저장하면 취소, CLAUDE.md 6장) · stub 의 "가짜 알림 보내기" 버튼 (로컬 알림으로 리스너 경로 확인)
+  - 완료 기준: 가짜 알림을 눌러 5장 표대로 이동 (Expo Go), `exp://…/--/card/card-1?qa=qa-1`·웹 주소로 이동, 리다이렉트 2개 동작, 변환 단위 테스트 통과
+  - Expo Go 제약 (SDK 58 문서 확인 12/20): 커스텀 스킴 안 열림(`exp://` 만), 안드로이드 원격 푸시 없음. 로컬 알림·응답 리스너·마지막 응답은 됨
+  - 12/20 완료: `deeplink.ts`·`redirects.ts`(판단 함수 하나씩, P2 에서 진짜 데이터로)·`pendingDestination.ts`·`notificationRouting.ts`·`draftReminder.ts`, 알림함 stub 의 가짜 알림. `npm run check` = 타입 + 린트 + 테스트(20개). 웹에서 리다이렉트 2개·가짜 알림 7종 이동 확인. 폰(Expo Go)에서 가짜 알림 눌러 이동은 하영 확인
+- [x] **T7b** 개발 빌드 확인 (**안드로이드 에뮬레이터 먼저**, iOS 는 Xcode 설치 후): `drunkengenz://` 스킴 (`npx uri-scheme open drunkengenz://card/card-1`) · 꺼진 앱에서 알림 눌러 열기 · 안드로이드 알림 채널 6개 (12/26 `default`(기타) 추가 → 7개, 모르는 type 용. 에뮬레이터 확인은 아직)
+  - 준비: Android Studio + SDK, JDK 17, `ANDROID_HOME` (지금 맥엔 없음, Java 23 만 있음). iOS 는 Xcode (지금 없음)
+  - 완료 기준: ROUTING 9장 체크리스트 중 딥링크 항목 통과 (개발 빌드)
+  - 12/22 완료 (에뮬레이터 Medium_Phone_API_37.0): `drunkengenz://card/card-1`·`?qa=qa-1`·`experience/exp-1/log/new`(시트) 열림 + 뒤로 = 홈 · 10초 뒤 가짜 알림 예약 → 앱 프로세스 종료 → 알림 탭 → 차가운 시작에서 `/card/card-1?qa=qa-1`, 뒤로 = 홈 · 설정 > 알림에 채널 6개 (qa·reminder 중요도 HIGH, 나머지 DEFAULT) · 알림 권한은 앱 시작 때 안 묻고 버튼 누를 때 · 웹 회귀(t7a·t6·f4·flows) 통과
+  - 빌드: `npm run android:build` (`scripts/with-jdk17.sh` 가 이 프로젝트에서만 JDK 17). 패키지 이름 `com.drunkengenz.app` 은 임시 (ROUTING R-10)
+  - 실행: Metro `npx expo start --dev-client --port 8081` → `adb reverse tcp:8081 tcp:8081`
+  - 에뮬레이터는 `-gpu host` 로 켠다 (`emulator -avd Medium_Phone_API_37.0 -gpu host`). auto 로 두면 이 맥에선 CPU 렌더러(lavapipe)가 골라져 시스템 UI 가 ANR
+  - API 37 에서 개발 빌드가 처음 켤 때 "주변 기기"(`ACCESS_LOCAL_NETWORK`) 권한을 물음 — 개발 빌드 런처가 Metro 를 찾는 용도. 거부하면 다시 물어서 허용함. 배포 빌드 권한에 남는지는 P7 전에 확인
+  - 경고: `unstable_settings.initialRouteName` 이 deprecated → `anchor` 로 바꾸라고 나옴. 동작은 같음. ROUTING 6장이 이 이름을 쓰므로 바꿀 땐 ROUTING 먼저
+
+**하지 말 것:** 색·아이콘·레이아웃 디자인. 서버 호출.
+
+---
+
+## P2. 데이터 층 + 실제 연결
+
+**목표:** 화면은 훅만 부른다. 훅 뒤에서 실제 서버 또는 mock이 돈다. stub 화면에 **응답 원본(JSON)을 그대로** 띄워 확인한다.
+
+```
+Supabase / FastAPI   ← 진짜 원본
+      ↑
+src/api/*            ← 저장소: 서버와 대화하는 유일한 곳. 영역별로 real / mock 구현
+      ↑                 DB 에러·서버 에러를 같은 AppError { code }로 바꿔 올림 (ROUTING 6장)
+src/features/*/hooks ← TanStack Query 훅: 앱 안의 단 하나의 사본(캐시)
+      ↑
+app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
+```
+
+### M2-1. 기반
+- [x] **T1** 타입: 서버 타입은 루트 `app-types/server-api.ts` (PR #34, 12/21 머지, 재현이 `gen_app_types.sh` 로 갱신)를 `import type` 으로만 씀 · Supabase 타입은 `supabase gen types typescript` → `src/types/supabase.ts` (초대 오면) · 앱 모델 `models.ts` + mapper. 서버 쪽 절반(app-types 응답 모양 → 모델)은 초대 없이 먼저 가능
+  - 12/22 서버 쪽 절반 완료. **실제 경로** (RULES.md 를 레포에 넣을 때 이 경로에 맞춘다):
+    - 앱 모델: `src/models/` — `common.ts`(Page·Period·`pickEnum`, 모르는 enum → `'unknown'`) · `card.ts` · `question.ts` · `publish.ts`(공개·연락처·공식 활동) · `search.ts` · `index.ts`(다시 내보내기). 이름은 camelCase, 날짜는 ISO 문자열
+    - 변환: `src/api/mappers.ts` (서버 snake_case → 모델, 순수 함수)
+    - 손으로 쓴 서버 타입: `src/api/manual-types.ts` (소윤 응답 `unknown` 인 것 + 서버 미구현 7개. `/search` 는 12/26 #39 로 app-types `SearchOut` 등으로 교체). 맨 위에 "app-types 재생성되면 지울 타입" 목록
+    - 서버 응답 예시: `src/api/__fixtures__/server.ts` (`satisfies` 로 타입 검사, T11 mock 이 다시 씀)
+    - 테스트: `src/api/mappers.test.ts`
+  - 12/26 Supabase 절반 완료. **실제 경로**:
+    - DB 타입(자동 생성, 손으로 안 고침): `src/types/supabase.ts` · 다시 뽑기 `npm run gen:types:supabase` = `scripts/gen-supabase-types.sh` (`npx supabase@3.8.0 gen types`, 프로젝트는 `.env.local` URL 에서. 먼저 각자 터미널에서 `npx supabase login`). **CLI 는 gen types 만** (루트 CLAUDE.md)
+    - 앱 모델: `src/models/experience.ts`(`MyExperience`, status `in_progress·done`) · `src/models/profile.ts`(`MyProfile`). 서버 전용·MVP 제외 칸(embedding·masked·published_snapshot·photos·official_org_id·show_org·accept_coffeechat)은 안 가져옴
+    - 변환: `src/api/dbMappers.ts` (`toMyExperience`·`toMyProfile`, jsonb 모양이 다르면 `{}` + 경고) · 예시 `src/api/__fixtures__/db.ts` · 테스트 `src/api/dbMappers.test.ts`
+    - 나머지 테이블(`question`·`experience_log`·`notification`·`notification_setting`·`push_device`) 모델은 그 테이블을 쓰는 Task(T5~T10b) 에서. 분석의 `SavedQuestion` 은 그때 DB `question` 모델과 합침
+    - 12/26 팀 DB 에 `qa`·`helpful_reason`·`report` 테이블 없음 (소윤 미구현 7개와 같은 상태, mock 유지)
+- [x] **T2** Supabase 클라이언트(anon 키) + FastAPI 클라이언트(JWT 첨부, `{error:{code}}` 파싱) + `AppError` + `src/constants/errors.ts`
+  - 12/22 서버 쪽 완료 (Supabase 클라이언트는 초대 오면 T3 과 같이): `src/constants/errors.ts`(명세 14개 + 앱 전용 `NETWORK`·`UNKNOWN`·`DUPLICATE`, 문구 TODO(기획)) · `src/api/AppError.ts`(서버 형식·FastAPI 422→`VALIDATION_FAILED`(옛 서버용)·서버 400 `details.fields[0]` → `details.field`(접두어 뗌, #39)·형식 없는 응답·DB `P0001`/`42501`/`23514`/`23505`) · `src/api/client.ts`(openapi-fetch, `@server-api` = 루트 `app-types/`, 주소 `EXPO_PUBLIC_API_URL`, JWT·401 은 `setAuthHooks` 자리, ngrok 주소면 건너뛰기 헤더, JSON 아닌 2xx → `NETWORK`). 테스트 16개
+  - 12/26 Supabase 클라이언트 완료. **실제 경로**: `src/api/supabase.ts` — `getDb()`(처음 부를 때 하나 만듦, `EXPO_PUBLIC_DEV_SESSION=real` + URL·anon 키가 있어야, 아니면 `AppError NETWORK` 이유 글자) · 세션 AsyncStorage + 자동 갱신(앱이 앞에 있을 때만, `AppState`) · `unwrapDb`/`unwrapDbMaybe`(PostgREST 에러 → `fromDbError`) · `DEV_SESSION` 해석 `src/auth/sessionMode.ts`(모르는 값 → `1` + 경고). `@supabase/supabase-js` 2.121 (JS 만, 다시 빌드 필요 없음). **URL 폴리필 안 넣음** — Expo 가 WHATWG `URL` 을 전역으로 깔아 둠(`expo/src/winter`, Expo 문서 "Using Supabase"). 테스트 `src/api/supabase.test.ts`. 서버 클라이언트 토큰 연결(`setAuthHooks`)은 T3
+- [x] **T2b** (12/22 추가) TanStack Query 기반 — 서버 없이 mock 위에서. **실제 경로**: 기본값 `src/api/queryClient.ts`(`NETWORK` 만 2번 다시 시도, 쓰기는 다시 시도 안 함, staleTime 30초, 401 로그아웃은 client.ts 한 곳) · 쿼리 키 + 쓰기 뒤 무효화 규칙 `src/api/queryKeys.ts` · 영역별 훅 `src/features/{cards,question,analysis,publish,record,qa,profile}/hooks.ts` · 테스트 `src/api/hooks.test.tsx`(`@testing-library/react-native`)
+- [x] **T2c** (12/22 추가) stub 에 훅 응답 글자로 (서버 경로 화면부터, mock): 탐색 카드 목록(`?genre=`, 다음 쪽)·카드 상세·질문의 관련 경험(`?filter=`)·분석·공개 미리보기+상태(`?visibility=profile` 에러). 로딩·에러(code·HTTP·문구·다시 시도)·빈 결과·끝을 글자로. **실제 경로**: `src/navigation/QueryDump.tsx`(`QueryDump`·`PageDump`) · `src/features/cards/screens/CardStubs.tsx` · `src/features/analysis/screens/AnalysisStub.tsx` · `src/features/publish/screens/PublishStub.tsx` · `src/features/question/screens/QuestionStub.tsx`(관련 경험 추가). 확인용 주소: `/card/nope`(NOT_FOUND) · `/question/q-empty`(0개) · `/experience/exp-1/publish?visibility=profile`
+- [x] **T3** 개발용 로그인: `__DEV__`에서 확인용 "하영" 계정 `signInWithPassword` (`.env.local`, 커밋 금지). 가드를 실제 세션으로 전환. 서버 주소는 ROUTING 0.6 후보 중 하나
+  - 완료 기준: 앱 실행 → 자동 로그인 → 홈. 로그아웃 → `(auth)` stub
+  - 12/26 완료 (`EXPO_PUBLIC_DEV_SESSION=real` 일 때만). **실제 경로**: 세션 `src/auth/session.tsx`(real: Supabase 세션 + 내 `profile` 행 유무로 가드, 앱을 켤 때 저장된 세션이 없으면 한 번 자동 로그인 — 로그아웃 뒤엔 다시 안 함, 서버 클라이언트 `setAuthHooks` 연결 / 가짜: 지금처럼 + 메모리 로그아웃) · 테스트 계정 `src/auth/devLogin.ts`(`__DEV__` 에서만) · 상태 글자·버튼 `src/auth/SessionPanel.tsx`(welcome·login·onboarding/profile·settings stub, 로그아웃 / 개발 계정으로 로그인) · lint `eslint.config.js`(다른 파일에서 `EXPO_PUBLIC_DEV_LOGIN_*` 금지) · **`npm run check:secrets`** = `scripts/check-secrets.mjs`(배포용 웹·안드로이드 번들에 값·변수 이름이 없는지, `--control` 은 개발용 번들에서 찾아지는지)
+  - 확인(웹): 자동 로그인 · 새로고침해도 세션 유지 · 로그아웃 → `/welcome` · 다시 로그인 · check:secrets 통과(웹 70개·안드로이드 28개 파일)
+  - **하영 계정(12/26 읽기만): `profile` 행 없음, `experience` 0개** → 자동 로그인 뒤 홈이 아니라 `/onboarding/profile` 로 감 (가드대로). `(app)` 화면(T4 보관소 포함)은 profile 행이 생겨야 열림 → 재현에게 profile·경험 데이터 요청
+
+### M2-2. 관통 한 줄 (walking skeleton) ⭐
+- [ ] **T4** 보관소: `experience` 목록을 실제 Supabase에서 → `/archive` stub에 JSON으로. 경험 하나 눌러 `/experience/[id]`에서 단건 조회
+  - 완료 기준: 실제 데이터가 보임. 명세와 다른 점을 `mobile/docs/명세_차이.md` 에 B-xx로 기록
+
+### M2-3. 영역별 연결 (영역 1개 = Task 1개, 서버 구현된 것부터)
+- [ ] **T5** 기록 저장: draft → `experience` insert, 수정(`updated_at` 체크 → `VERSION_CONFLICT`), `/activities/search`
+- [ ] **T6** 질문: `question`·`question_batch` 읽기, 담기·메모, `/questions/regenerate`·`/retry`·`/{id}/answer`, `/related`
+- [ ] **T7** 탐색·카드: `GET /cards`, `GET /cards/{id}`, `/reactions`, `/search`
+- [ ] **T8** 공개: `/publish/preview`·`/confirm`(409 STALE)·`/settings`·`/unpublish`·`/status`
+- [ ] **T9** 분석: `/analysis`·`/analysis/feedback`
+- [ ] **T10** 프로필·알림함·알림 설정·회차 기록 (DB 직접)
+- [ ] **T10b** 원격 푸시 (P1-T7 에서 옮김): 푸시 토큰 → `push_device` upsert(시작·포그라운드 복귀, 로그아웃 시 delete) · 서버 알림 코드(`jaehyun/notification` 머지 필요) · FCM v1(Firebase)·APNs(유료 Apple Developer) 인증 정보 · EAS projectId
+  - 완료 기준: 서버가 보낸 실제 푸시를 개발 빌드에서 눌러 5장 표대로 이동
+- [x] **T11** 서버 미구현 7개는 mock 저장소로 (`/profiles/{id}`·`/summarize`·`/flow-summary`·`/qa`·`/qa/{id}/answer`·`/qa/{id}/helpful`·`/reports`). 서버가 생기면 저장소만 교체
+  - 12/22 완료. **실제 경로**: 인터페이스 `src/api/repositories.ts` (영역 10개: cards·questions·analysis·publish·activities·pii + 서버 미구현 profiles·recordAi·qa·reports) · mock `src/api/mock/index.ts`(`createMockRepos`, fixtures → mappers, 쓰기는 메모리) · 설정 `src/api/mock/config.ts`(지연 300ms, `setMockDelay(0)` 테스트용, 규칙 에러용 특별 id `MOCK_SPECIAL_ID`) · 고르는 곳 `src/api/index.ts`(`repos`, 지금 전부 mock, 영역별 TODO 에 real 로 바꿀 Task) · 테스트 `src/api/mock/mock.test.ts`
+  - 흉내 내는 에러: 없는 id `NOT_FOUND` · 질문 받기 꺼짐(`card-2`) `FORBIDDEN` · Q&A 글자 수·연락처 `VALIDATION_FAILED` · Q&A 카드당·하루 한도 · 도움 이유 카드당 1번 · 답하기는 카드 주인만(`qa-3`) · 정리 확인 실패(`exp-ai-fail`) `AI_UNAVAILABLE` · 공개 확정 STALE(`exp-stale`) · profile 공개 `PROFILE_VERIFICATION_REQUIRED` · 관련 경험 0개(`q-empty`) · 다시 만들기 한도 `QUESTION_REGEN_LIMIT`(더 적어보기 답하면 +1) · 차단하면 안 보임(`user-blocked`)
+  - real 구현은 서버 주소를 받은 뒤 T5~T10 에서 영역별로. Supabase 직접 경로 mock 은 초대 오면 T1 Supabase 절반과 같이
+- [ ] **T12** iOS 개발 빌드 (P1-T7b 의 iOS 몫, P2 후반): ① Xcode 설치(App Store) + `sudo xcode-select -s /Applications/Xcode.app` + 시뮬레이터 하나 ② `ios.bundleIdentifier` 임시값 (ROUTING R-10, 안드로이드와 같은 이름) ③ `npx expo run:ios` 로 시뮬레이터 ④ 내 아이폰에 **무료 Apple 계정(Personal Team)** 으로 설치: 아이폰 개발자 모드 켜기 → `npx expo run:ios --device`. 무료 계정은 설치 후 7일 지나면 다시 설치해야 함 ⑤ **원격 푸시는 유료 Apple Developer(연 $99) 필요** — APNs 키가 있어야 해서 무료 계정으론 확인 못 함 (로컬 알림은 됨)
+  - 완료 기준: 시뮬레이터·내 아이폰에서 `drunkengenz://card/card-1` 열림 + 뒤로 = 홈, 로컬 알림 눌러 이동, 실제 데이터 화면(T4~)이 안드로이드와 같게 보임. 원격 푸시는 유료 계정이 생기면 T10b 에서
+
+각 Task 완료 기준: 해당 stub 화면들에 실제 응답 표시 · 에러 코드별 동작 확인(404 → `<Unavailable />` 등) · **화면 파일에 `supabase`·`fetch` import 0개**
+
+---
+
+## P3. 토큰·부품
+
+**목표:** 화면을 만들 때 필요한 부품이 전부 미리 있다. 화면 작업은 조립만.
+
+- [ ] **T1** Figma `get_variable_defs`로 토큰 → `src/theme/` (1층 primitive / 2층 semantic). CLAUDE_DESIGN 2장
+- [ ] **T2** SUIT 폰트 굵기별 정적 파일 + `expo-font`, 로딩 전 스플래시 유지
+- [ ] **T3** 개발용 갤러리 `app/dev/gallery.tsx` (`__DEV__`에서만)
+- [ ] **T4~** 부품 (CLAUDE_DESIGN 4장 순서, 부품 1~2개 = Task 1개): Button · Icon · Chip · Card · Header · TabBar · BottomSheet · BlockTag · LockedCard · Check · `<Unavailable />` · 빈 상태 · 로딩
+
+각 부품 완료 기준: 갤러리에 모든 상태 · 긴 텍스트/빈 값으로도 안 깨짐 · 토큰만 사용 · CLAUDE_DESIGN 4장 ✅
+
+---
+
+## P4. 화면 — stub을 진짜 화면으로
+
+**목표:** 디자인된 화면이 실제 데이터로 동작한다. **화면 1개 = Milestone 1개.** 디자인 없는 화면은 stub 유지 (CLAUDE.md 13장).
+
+권장 순서 (사용자 핵심 흐름 순, 디자인이 온 것부터):
+1. **M4-1 HOME-01 홈** (기본 · 분석 잠김/해제 · 미뤄둔 경험 · 알림 진입) — 3D 자리는 박스
+2. **M4-2 ARC 보관소** (블록/리스트 · 담은 질문 · 내 분석) ⛔ D-09
+3. **M4-3 REC 기록 7단계 + 저장 완료 + 정리 확인**
+4. **M4-4 이후** 질문 상세 → 카드 상세 → 탐색 → 공개 → 분석 → 프로필 → 알림 …
+
+### 화면 하나를 만드는 레시피 (모든 M4-x 공통, 단계 = Task)
+| 단계 | 할 일 | 결과물 |
+|---|---|---|
+| ① 읽기 | 해당 화면 프레임들 + 주석, CLAUDE_DESIGN 5장, ROUTING 4장 그 줄 | 상태 목록, 질문 목록 |
+| ② 계획 | 상태 목록(로딩/빈/에러 포함), 쓰는 훅(이미 P2에 있음), 재사용 부품, 부족한 부품을 **코드 전에 하영에게 보여줌** | 짧은 계획 (승인 후 진행) |
+| ③ 정적 레이아웃 | stub을 지우고 기본 상태 하나 | 화면이 보임 |
+| ④ 상태 분기 | 나머지 상태들 | 모든 상태 전환 가능 |
+| ⑤ 인터랙션 | 탭·시트·이동·애니메이션 | 시안 흐름대로 동작 |
+| ⑥ 예외 | 긴 텍스트, 데이터 0개/많을 때, 작은 화면, 에러 코드 | 안 깨짐 |
+| ⑦ 기록 | CLAUDE_DESIGN 5장 ✅, 새 질문 8장 | 문서 최신 |
+
+> ②에서 부족한 부품이 나오면 화면 작업을 멈추고 P3 방식으로 부품부터.
+
+---
+
+## P5. 3D
+
+**목표:** "무엇을 그리나(렌더링)"와 "어디에 놓나(레이아웃)"를 분리해서 홈과 보관소가 같은 재료를 쓴다. 기준: `블록탑_구현명세_SPEC.md`
+
+- [ ] **T1** 3D 프로토타입 코드 가져오기(있으면) → `src/three/`. 3D import는 `src/three/r3f`에서만
+- [ ] **T2** 공통 재료 추출: 블록 메시·재질, 회전 제스처, 선택 애니메이션 → `src/three/blocks/`
+- [ ] **T3** 레이아웃 인터페이스 `(blocks) => 위치·회전 배열`. `TowerLayout`(보관소: 쌓기)
+- [ ] **T4** `HomeLayout`(홈: 흩어놓기) + 블록 탭 → 가운데로 → `/experience/[id]`
+- [ ] **T5** 안 보이는 탭의 캔버스 `frameloop` 정지 (SPEC T4)
+
+---
+
+## P6. 품질
+
+- [ ] **T1** 실기기 성능표 (SPEC T8): 기준 기기, 경험 8/32/128개, fps
+- [ ] **T2** 모션 줄이기 대응 (SPEC T3)
+- [ ] **T3** 접근성: 터치 영역 44pt, 스크린리더 라벨
+- [ ] **T4** 엣지 케이스 순회: 오프라인, 긴 텍스트, 경험 0개, 세션 만료, 딥링크 전체 (ROUTING 9장)
+
+---
+
+## 3. 현재 위치
+
+| 항목 | 값 |
+|---|---|
+| 지금 Phase | **P1 완료** (12/22). 다음은 P2 (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
+| 다음 Task | P2-T4 보관소 (12/26, T1~T3 완료). real 로 보려면 하영 계정 profile 행 필요 — 재현 요청. 그 전엔 mock·빈 목록부터 |
+| 막고 있는 것 | T4 를 real 로 보기: 하영 계정 `profile` 행 + `experience` 데이터 (재현 요청, 팀 DB 에 앱이 직접 쓰지 않음). T5~: ① 서버 주소 |
+| 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9·R-10(패키지 이름) (R-1·R-2·R-7 확정 12/19) |
+| 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
+| 대기 중인 기획/서버 답 | D-08, D-10, ROUTING 8장 |
+
+> Claude Code: Task를 끝낼 때마다 이 표를 갱신한다.
+
+---
+
+## 4. 변경 이력
+| 날짜 | 변경 |
+|---|---|
+| 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
+| 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-26 | v2.0.23: P2-T3 완료 (진짜 로그인 `DEV_SESSION=real`, 로그아웃 버튼, check:secrets). 하영 계정 profile 없음·경험 0개 |
+| 2026-12-26 | v2.0.22: P2-T2 완료 (Supabase 클라이언트, `DEV_SESSION=real` 해석) |
+| 2026-12-26 | v2.0.21: P2-T1 완료 (Supabase 절반: 자동 생성 타입, `MyExperience`·`MyProfile`, `dbMappers.ts`) |
+| 2026-12-26 | v2.0.20: 명세와 다른 점은 `mobile/docs/명세_차이.md`(B-xx) 에, 진짜 로그인은 `EXPO_PUBLIC_DEV_SESSION=real` (ROUTING v0.3.7), Supabase CLI 는 gen types 만 (루트 CLAUDE.md) |
+| 2026-12-26 | v2.0.19: 안드로이드 `default`(기타) 채널 — 서버가 모르는 type 에 싣는 channelId (PR #40), ROUTING v0.3.6 |
+| 2026-12-26 | v2.0.18: main(#39) merge — 검색 타입 app-types 로, 서버 400 입력 검사 `fields` → `field` |
+| 2026-12-22 | v2.0.17: P2-T2c stub 에 mock 응답 (카드 목록·상세, 관련 경험, 분석, 공개) |
+| 2026-12-22 | v2.0.16: P2-T2b TanStack Query 기반 (기본값·키·무효화·영역별 훅) |
+| 2026-12-22 | v2.0.15: P2-T11 완료 (저장소 인터페이스 + mock, 서버 미구현 7개 포함), pickEnum 경고 |
+| 2026-12-22 | v2.0.14: P2-T1 서버 절반 (`src/models/`, `src/api/mappers.ts`, `manual-types.ts`, fixtures), 실제 경로 기록 |
+| 2026-12-22 | v2.0.13: P2-T2 서버 쪽 (AppError·에러 코드·openapi-fetch 클라이언트) |
+| 2026-12-22 | v2.0.12: P0 점검 목록 12/22 상태로 (타입 위치 루트 `app-types/` 확정, T1~T4 는 초대+계정만, 서버 주소는 T5 부터), P2-T1 문구 |
+| 2026-12-22 | v2.0.11: P2-T12 iOS 개발 빌드 추가 (Xcode·시뮬레이터·무료 계정 실기기, 원격 푸시는 유료 계정) |
+| 2026-12-22 | v2.0.10: P1-T7b 완료 (안드로이드 개발 빌드: 스킴·꺼진 앱 알림·채널 6개), P1 완료. 재현 채널 안내 |
+| 2026-12-20 | v2.0.9: P1-T7a 완료 (딥링크·리다이렉트·로컬 알림·가짜 알림), check 에 테스트 |
+| 2026-12-20 | v2.0.8: P1-T6 완료 (draft 스토어, 닫기 확인, 저장 후 모달 닫기) |
+| 2026-12-20 | v2.0.7: T7 을 T7a(Expo Go·웹)·T7b(개발 빌드)로 분할, "쓰다 만 기록" 로컬 알림을 T7a 로, 원격 푸시를 P2-T10b 로, P0 에 P2 시작 전 점검 목록 |
+| 2026-12-20 | v2.0.6: P1-T5 완료 (라우트 38개, F1~F7 웹 확인) |
+| 2026-12-20 | v2.0.5: P1-T4 완료 (ScreenStub, screens.ts 38행) |
+| 2026-12-20 | v2.0.4: P1-T3 완료 (탭 4개, 글자 라벨만) |
+| 2026-12-20 | v2.0.3: P1-T2 완료 (가드 3개, 가짜 세션 값 셋) |
+| 2026-12-20 | v2.0.2: P1-T1 완료 (SDK 58, `mobile/app/`) |
+| 2026-12-20 | v2.0.1: P0 완료 체크 (CLAUDE_DESIGN 은 P3 전에 따로 커밋), 현재 위치 P1 |
+| 2026-12-19 | **v2.0**: 앱 새로 시작 전제로 재구성. 순서 = 문서 → 뼈대(stub) → 데이터+실제 연결 → 토큰·부품 → 화면 → 3D → 품질. 서버 미구현 7개 mock, 커밋 규칙을 루트 CLAUDE.md에 맞춤 |
