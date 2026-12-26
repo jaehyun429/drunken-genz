@@ -83,7 +83,9 @@ export type DbErrorLike = { code?: string | null; message?: string | null; detai
 export function fromDbError(error: DbErrorLike): AppError {
   const code = error.code ?? '';
   const message = error.message ?? '';
-  const details = { dbCode: code };
+  // check·unique 위반이면 어느 제약인지 (예: profile_nickname_no_contact). 같은 VALIDATION_FAILED 라도 화면이 문구를 고를 수 있게
+  const constraint = /constraint "([^"]+)"/.exec(message)?.[1];
+  const details: Record<string, unknown> = constraint ? { dbCode: code, constraint } : { dbCode: code };
   // 트리거가 raise exception '<코드>' (P0001): QUESTION_SAVE_LIMIT, FORBIDDEN (db/002_jaehyun_rls.sql)
   if (code === 'P0001') {
     return isServerErrorCode(message) ? new AppError(message, '', { details }) : new AppError('UNKNOWN', message, { details });

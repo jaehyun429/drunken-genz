@@ -110,7 +110,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     specId: 'PRF-⑨', name: '프로필 만들기 (닉네임 필수)', route: '/onboarding/profile', presentation: 'push',
     data: [{ via: 'DB', detail: 'profile insert' }],
     exits: [{ label: '완료 → 홈', kind: 'replace', to: 'home' }],
-    notes: ['뒤로가기 없음 (로그아웃 버튼만)', '가짜 세션에서는 가드가 막는다'],
+    notes: ['뒤로가기 없음 (로그아웃 버튼만)', 'P2-T3b: 닉네임 저장 → profile=true → 가드가 홈으로. real 은 DB insert, 가짜는 메모리'],
   },
 
   // ---------- 4.2 탭 ----------

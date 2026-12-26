@@ -62,6 +62,8 @@ describe('fromDbError — Supabase 직접 호출', () => {
   it('권한·제약·중복', () => {
     expect(fromDbError({ code: '42501', message: 'new row violates row-level security policy' }).code).toBe('FORBIDDEN');
     expect(fromDbError({ code: '23514', message: 'check constraint' }).code).toBe('VALIDATION_FAILED');
+    const nick = fromDbError({ code: '23514', message: 'new row for relation "profile" violates check constraint "profile_nickname_no_contact"' });
+    expect(nick.details).toEqual({ dbCode: '23514', constraint: 'profile_nickname_no_contact' });
     expect(fromDbError({ code: '23505', message: 'duplicate key' }).code).toBe('DUPLICATE');
     expect(fromDbError({ code: 'PGRST301', message: '' }).details).toEqual({ dbCode: 'PGRST301' });
   });

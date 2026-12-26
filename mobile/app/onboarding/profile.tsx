@@ -1,7 +1,6 @@
-// ROUTING 4장 — 화면 정의는 src/navigation/screens.ts 의 'onboardingProfile'. 세션 상태·로그인/로그아웃 버튼은 SessionPanel (P2-T3)
-import { SessionPanel } from '@/auth/SessionPanel';
-import { ScreenStub } from '@/navigation/ScreenStub';
+// ROUTING 4장 — 화면 정의는 src/navigation/screens.ts 의 'onboardingProfile'. 닉네임 저장은 OnboardingProfileStub (P2-T3b)
+import { OnboardingProfileStub } from '@/features/profile/screens/OnboardingProfileStub';
 
 export default function Screen() {
-  return <ScreenStub id="onboardingProfile" extra={<SessionPanel />} />;
+  return <OnboardingProfileStub />;
 }

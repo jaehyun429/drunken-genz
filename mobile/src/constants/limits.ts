@@ -22,3 +22,10 @@ export const ACTIVITY_SEARCH_MAX = 5;
 // 질문 다시 만들기: 기록당 24시간에 1번 + 더 적어보기에 답할 때마다 1번 (API 명세 0번 QUESTION_REGEN_LIMIT)
 export const QUESTION_REGEN_PER_WINDOW = 1;
 export const QUESTION_REGEN_WINDOW_HOURS = 24;
+
+// 닉네임: 앞뒤 공백 빼고 2~12자, 전화번호·이메일 모양 금지는 DB 가 막음 (API 명세 1.7, 피그마 PRF-⑨)
+export const NICKNAME_MIN = 2;
+export const NICKNAME_MAX = 12;
+
+// 보관소 목록 한 쪽 (ROUTING 4.2 ARC-01 "cursor 20")
+export const ARCHIVE_PAGE_SIZE = 20;

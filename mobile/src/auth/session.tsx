@@ -4,7 +4,7 @@
 //   0 / 1 / no-profile → 가짜 세션 (뼈대 1차, mock). Supabase 를 부르지 않는다
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { isAppError } from '@/api/AppError';
+import { AppError, fromDbError, isAppError } from '@/api/AppError';
 import { setAuthHooks } from '@/api/client';
 import { getDb, unwrapDbMaybe } from '@/api/supabase';
 
@@ -26,6 +26,9 @@ export type SessionState = {
   signOut: () => Promise<void>;
   // real + __DEV__: 테스트 계정으로 다시 로그인 (로그아웃 뒤 확인용). 가짜 세션에서는 로그인 상태로 되돌림
   devSignIn: () => Promise<void>;
+  // 온보딩 프로필 만들기 (PRF-⑨, P2-T3b). 닉네임은 검사·앞뒤 공백 정리가 끝난 값. 실패하면 AppError 를 던진다
+  // real: profile 행 insert (명세 1.7, 앱 직접) → 성공하면 profile=true 라 가드가 (app) 으로 보낸다 / 가짜: 메모리에서만
+  createProfile: (nickname: string) => Promise<void>;
 };
 
 // 가짜 세션의 내 id. 뼈대에서 /user/{내 id} → /profile 확인용 (screens.ts 의 MOCK_ID.me)
@@ -65,6 +68,7 @@ function FakeSessionProvider({ fake, children }: { fake: FakeSession; children: 
       error: null,
       signOut: async () => setSnapshot(fakeSnapshot('0')),
       devSignIn: async () => setSnapshot(fakeSnapshot(fake === '0' ? '1' : fake)),
+      createProfile: async () => setSnapshot((s) => (s.session ? { ...s, profile: true } : s)),
     }),
     [snapshot, fake],
   );
@@ -163,6 +167,16 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
       devSignIn: async () => {
         setState((s) => ({ ...s, error: null }));
         await signInWithDevAccount().catch((error: unknown) => setState((s) => ({ ...s, error: reason(error) })));
+      },
+      createProfile: async (nickname) => {
+        const userId = state.userId;
+        if (!state.session || !userId) throw new AppError('UNAUTHENTICATED', '로그인 안 됨');
+        // user_id 는 안 보낸다 — DB 기본값 auth.uid() (명세 1.7). 팀 DB 에 진짜 행이 생긴다
+        const { error } = await getDb().from('profile').insert({ nickname });
+        // 23505 = 이미 있음 (다른 기기에서 먼저 만듦 등) → 실패로 보지 않고 다시 읽는다
+        if (error && error.code !== '23505') throw fromDbError(error);
+        if (!(await hasProfile(userId))) throw new AppError('UNKNOWN', '저장했는데 profile 을 다시 못 읽음');
+        setState((s) => ({ ...s, profile: true, error: null }));
       },
     }),
     [state, signInWithDevAccount],
