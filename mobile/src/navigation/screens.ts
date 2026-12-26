@@ -104,7 +104,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     specId: '❓', name: '로그인·가입', route: '/login', presentation: 'push',
     data: [{ via: 'auth', detail: 'Supabase Auth (방식 TODO(기획))' }],
     exits: [{ label: '가입 → 프로필 만들기', to: 'onboardingProfile' }],
-    notes: ['가짜 세션에서는 가드가 막는다. 세션 값을 바꿔 확인 (ROUTING 0.5)'],
+    notes: ['가짜 세션(0·1·no-profile)에서는 가드가 막는다. 세션 값을 바꿔 확인 (ROUTING 0.5)', 'real: __DEV__ 에서 앱을 켤 때 테스트 계정 자동 로그인 (P2-T3). 실제 로그인 화면은 TODO(기획)'],
   },
   onboardingProfile: {
     specId: 'PRF-⑨', name: '프로필 만들기 (닉네임 필수)', route: '/onboarding/profile', presentation: 'push',

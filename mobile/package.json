@@ -43,7 +43,8 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "test": "jest",
     "android:build": "bash scripts/with-jdk17.sh expo run:android",
-    "gen:types:supabase": "bash scripts/gen-supabase-types.sh"
+    "gen:types:supabase": "bash scripts/gen-supabase-types.sh",
+    "check:secrets": "node scripts/check-secrets.mjs"
   },
   "private": true,
   "jest": {
