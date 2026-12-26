@@ -11,6 +11,7 @@ import uuid
 from fastapi import APIRouter, Depends
 
 from . import db
+from . import responses as R
 from .auth import current_user_id
 from .constants import ACTIVITY_ORGS_ENABLED, ACTIVITY_RECORD_COUNT_MIN, ACTIVITY_SEARCH_LIMIT, ACTIVITY_SEARCH_MIN_CHARS
 
@@ -59,7 +60,7 @@ def _item(r) -> dict:
             "has_orgs": ACTIVITY_ORGS_ENABLED and r["has_orgs"]}
 
 
-@router.get("/activities/search")
+@router.get("/activities/search", responses={200: {"model": R.ActivitySearch}})
 async def search(q: str = "", _: uuid.UUID = Depends(current_user_id)):
     t = search_text(q)
     if len(t) < ACTIVITY_SEARCH_MIN_CHARS:

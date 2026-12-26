@@ -283,7 +283,7 @@ $$;
 -- 글자 수는 server/app/constants.py PROFILE_* 와 같아야 한다
 create table if not exists profile (
   user_id         uuid primary key default auth.uid() references auth.users(id) on delete cascade,
-  -- 2~12자 (피그마 PRF-⑨). 실명은 기계로 못 거르고, 연락처 모양만 DB 가 막는다 (앱이 서버 없이 직접 저장하므로)
+  -- 2~12자 (피그마 PRF-⑨). → 12/22 2~10자·중복 금지로 바뀜 (007_soyun_profile_nickname.sql). 실명은 기계로 못 거르고, 연락처 모양만 DB 가 막는다 (앱이 서버 없이 직접 저장하므로)
   nickname        text not null check (char_length(btrim(nickname)) between 2 and 12),
   school          text check (char_length(school) <= 40),        -- 남에게는 "서울 소재 대학"처럼 넓혀서 (서버가 바꿔 보냄)
   major_field     text check (char_length(major_field) <= 40),   -- 전공 계열 ("인문계열"). TODO(기획): 고르는 값 목록

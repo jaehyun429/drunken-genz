@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from .. import db, pii
+from .. import responses as R
 from ..auth import current_user_id
 from ..cards.public import to_public_card
 from ..errors import AppError
@@ -117,7 +118,7 @@ async def _check_visibility(conn, me: uuid.UUID, visibility: str):
             raise AppError("PROFILE_VERIFICATION_REQUIRED", "학교 인증 필요")
 
 
-@router.post("/publish/preview")
+@router.post("/publish/preview", responses={200: {"model": R.PublishPreview}})
 async def preview(body: PreviewReq, me: uuid.UUID = Depends(current_user_id)):
     async with db.pool().acquire() as conn:
         await _check_visibility(conn, me, body.visibility)
@@ -125,7 +126,7 @@ async def preview(body: PreviewReq, me: uuid.UUID = Depends(current_user_id)):
         return await _preview(conn, me, exp, official, org, body.visibility)
 
 
-@router.post("/publish/confirm")
+@router.post("/publish/confirm", responses={200: {"model": R.PublishConfirm}})
 async def confirm(body: ConfirmReq, me: uuid.UUID = Depends(current_user_id)):
     async with db.pool().acquire() as conn:
         await _check_visibility(conn, me, body.visibility)
@@ -147,7 +148,7 @@ async def confirm(body: ConfirmReq, me: uuid.UUID = Depends(current_user_id)):
             "published_at": row["published_at"].isoformat(), "accept_questions": row["accept_questions"], "masked": masked}
 
 
-@router.post("/publish/unpublish")
+@router.post("/publish/unpublish", responses={200: {"model": R.Unpublish}})
 async def unpublish(body: ExpReq, me: uuid.UUID = Depends(current_user_id)):
     """바로 private. 스냅샷은 남겨 둠 (뷰가 private 을 안 보여 줘서 카드·Q&A 다 안 보임). TODO(기획): Q&A 보존 여부."""
     async with db.pool().acquire() as conn:
@@ -158,7 +159,7 @@ async def unpublish(body: ExpReq, me: uuid.UUID = Depends(current_user_id)):
     return {"experience_id": str(body.experience_id), "visibility": "private"}
 
 
-@router.post("/publish/settings")
+@router.post("/publish/settings", responses={200: {"model": R.PublishSettings}})
 async def settings_(body: SettingsReq, me: uuid.UUID = Depends(current_user_id)):
     """공개된 카드만. 질문 받기를 끄면 새 질문만 막고 기존 Q&A 는 그대로 (POL-12)."""
     async with db.pool().acquire() as conn:
@@ -170,7 +171,7 @@ async def settings_(body: SettingsReq, me: uuid.UUID = Depends(current_user_id))
     return {"experience_id": str(body.experience_id), "accept_questions": row["accept_questions"]}
 
 
-@router.get("/publish/status/{experience_id}")
+@router.get("/publish/status/{experience_id}", responses={200: {"model": R.PublishStatus}})
 async def status(experience_id: uuid.UUID, me: uuid.UUID = Depends(current_user_id)):
     """보관소가 "다시 공개할까요?"를 띄울지. 지금 원본으로 스냅샷을 다시 만들어(가린 칸은 공개본 값 그대로) 공개본과 비교."""
     async with db.pool().acquire() as conn:

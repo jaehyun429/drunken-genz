@@ -4,7 +4,7 @@ os.environ.setdefault("AUTH_DEV_BYPASS", "1")
 
 
 # ---------- 응답 모양 검사 ----------
-# 재현 API 의 2xx 응답을 app/responses.py 모델로 검사한다. 앱 타입(app-types/server-api.ts)이 실제 응답과 어긋나지 않게.
+# 재현·소윤 API 의 2xx 응답을 app/responses.py 모델로 검사한다. 앱 타입(app-types/server-api.ts)이 실제 응답과 어긋나지 않게.
 # 통합 테스트가 부르는 모든 요청에 자동으로 걸린다.
 import re
 import pytest
@@ -20,6 +20,14 @@ _RESPONSE_MODELS = [
     ("POST", r"/v1/analysis", "AnalysisOut"),
     ("POST", r"/v1/analysis/feedback", "FeedbackOut"),
     ("GET", r"/v1/search", "SearchOut"),
+    # 소윤
+    ("GET", r"/v1/activities/search", "ActivitySearch"),
+    ("POST", r"/v1/pii-check", "PiiCheck"),
+    ("POST", r"/v1/publish/preview", "PublishPreview"),
+    ("POST", r"/v1/publish/confirm", "PublishConfirm"),
+    ("POST", r"/v1/publish/unpublish", "Unpublish"),
+    ("POST", r"/v1/publish/settings", "PublishSettings"),
+    ("GET", r"/v1/publish/status/[0-9a-f-]+", "PublishStatus"),
 ]
 CHECKED_RESPONSES: list[str] = []
 

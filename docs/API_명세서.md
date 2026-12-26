@@ -281,7 +281,7 @@ RLS: 본인 전부. 앱이 시작·포그라운드 복귀 시 upsert, 로그아�
 | 컬럼 | 타입 |
 |---|---|
 | user_id | uuid PK. 기본 `auth.uid()` |
-| nickname | text, 필수, 2~12자 (앞뒤 공백 빼고). 전화번호·이메일 모양이면 DB가 막음 (피그마 PRF-⑨) |
+| nickname | text, 필수, **2~10자** (앞뒤 공백 빼고), **다른 사람과 같으면 안 됨** (앞뒤 공백·영문 대소문자만 다른 것도 같은 것으로 봄). 전화번호·이메일 모양이면 DB가 막음 (피그마 PRF-⑨, 기능명세서 POL-35). ~~2~12자~~ (12/26) |
 | school | text, nullable, 40자. 남에게는 "서울 소재 대학"처럼 넓혀서 |
 | major_field | text, nullable, 40자. 전공 계열 ("인문계열") `TODO(기획): 값 목록` |
 | grade | text, nullable, 10자 `TODO(기획): 값 목록` |
@@ -297,6 +297,14 @@ RLS: 본인 전부(읽기·만들기·고치기·지우기). 단 `school_verifie
 supabase.from('profile').insert({ nickname, school, show_school })
 supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user_id', me)
 ```
+
+**닉네임이 막혔을 때** (12/26). 앱은 에러의 `code` 와 메시지 속 제약 이름으로 문구를 고른다. 제약 이름은 바꾸지 않는다 (바꾸면 미리 공지). DB 는 `007_soyun_profile_nickname.sql`
+
+| 제약 이름 | Postgres `code` | 뜻 |
+|---|---|---|
+| `profile_nickname_length` | `23514` | 2~10자가 아님 |
+| `profile_nickname_no_contact` | `23514` | 연락처 모양 |
+| `profile_nickname_unique` | `23505` | 이미 있는 닉네임 |
 
 ### 앱이 직접 접근하지 않는 테이블 — FastAPI만 읽고 씀
 
@@ -758,6 +766,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
+- 12/26 (소윤) — 1.7 닉네임 2~10자·중복 금지 (기능명세서 POL-35). 막혔을 때 제약 이름 3개 표. DB 는 `007_soyun_profile_nickname.sql`. 응답 모양을 바꾸진 않고, `/activities/search`·`/pii-check`·`/publish/*` 5개에 응답 모델을 붙여 앱 타입(app-types)에 나오게 함 (하영 12/26 요청)
 - v0.3.7 (12/17) — `GET /search` 신설 (재현, 기능명세서 19장 POL-29 찾아보기). 친 글자 그대로 찾고 걸린 곳(`matches`)을 내려줌. 뜻 검색은 MVP 에서 뺌 (지은 12/17)
 
 - 12/1 (소윤) — 사진 Storage MVP 제외. `/activities/suggest-genre` 후순위로 뺌 (공식 활동 분야는 앱이 검색 결과로 채움)

@@ -1,4 +1,4 @@
-"""재현 API 의 응답 모양 (API 명세 0번 PublicCard, 2부). 앱 타입(app-types/server-api.ts)을 뽑으려고 둔다.
+"""재현·소윤 API 의 응답 모양 (API 명세 0번 PublicCard, 1.8, 2부). 앱 타입(app-types/server-api.ts)을 뽑으려고 둔다.
 
 라우터에는 responses={200: {"model": ...}} 로만 붙인다. 응답을 이 모델로 거르지 않으니 서버가 내려주는 값은 그대로다.
 대신 통합 테스트가 실제 응답을 이 모델로 검사한다 (extra="forbid": 서비스 코드에 필드를 더하면 여기도 더해야 테스트가 통과).
@@ -236,3 +236,79 @@ class FeedbackPattern(Pattern):
 
 class FeedbackOut(_Out):
     pattern: FeedbackPattern
+
+
+# ---------- 소윤: 공식 활동 검색 (명세 1.8) ----------
+
+class ActivityItem(_Out):
+    id: str
+    name: str
+    organizer: str | None
+    record_count: int | None         # 기준보다 적으면 null
+    genre: str | None
+    type: str | None
+    has_orgs: bool                   # 12/7 뒤로 늘 false
+
+
+class ActivitySearch(_Out):
+    items: list[ActivityItem]
+
+
+# ---------- 소윤: 연락처 검사 ----------
+
+class PiiFound(_Out):
+    type: Literal["phone", "email", "sns"]
+    span: list[int]                  # [시작, 끝]
+
+
+class PiiCheck(_Out):
+    found: list[PiiFound]
+    cleaned: str                     # 연락처를 지운 글
+
+
+# ---------- 소윤: 공개 (API 명세 2부) ----------
+
+class MaskSuggestion(_Out):
+    field: str
+    original: str
+    suggested: str | None            # 기수는 null (카드에서 빠짐)
+    reason: str                      # "기수" / "학교 이름"
+
+
+class PiiWarning(_Out):
+    field: str
+    chip: str | None = None          # did_notes·situation_notes 일 때만
+    pattern: Literal["phone", "email", "sns"]
+
+
+class PublishPreview(_Out):
+    preview: PublicCard
+    mask_suggestions: list[MaskSuggestion]
+    pii_warnings: list[PiiWarning]
+    preview_hash: str
+
+
+class PublishConfirm(_Out):
+    experience_id: str
+    visibility: Literal["anonymous", "profile"]
+    published_at: str
+    accept_questions: bool
+    masked: list[str]                # 가린 칸 이름
+
+
+class Unpublish(_Out):
+    experience_id: str
+    visibility: Literal["private"]
+
+
+class PublishSettings(_Out):
+    experience_id: str
+    accept_questions: bool
+
+
+class PublishStatus(_Out):
+    experience_id: str
+    visibility: Literal["private", "anonymous", "profile"]
+    published_at: str | None
+    accept_questions: bool
+    changed_since_publish: bool      # true 면 "다시 공개할까요?"
