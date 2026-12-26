@@ -40,6 +40,7 @@ QUESTION_ENDING = r"요\?$"
 SWEEP_INTERVAL_S = 300           # 5분마다
 SWEEP_MIN_AGE_S = 60             # 저장 직후 웹훅이 오는 중일 수 있으니 1분은 기다림
 SWEEP_BATCH_LIMIT = 20           # 한 번에 최대 몇 개
+SWEEP_MAX_AGE_H = 72             # 이보다 오래된 경험은 질문을 안 만든다. 서버를 처음 켜거나 오래 껐다 켤 때 쌓인 기록 전부에 LLM 을 부르지 않게 (12/27 하영님 지적)
 
 # 임베딩 (공개된 경험만. 모델 BGE-M3 1024차원 코사인 — 바꾸면 전부 다시 돌려야 해서 안 바꿈)
 EMBED_DIM = 1024
