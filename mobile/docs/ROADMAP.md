@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.19 · 최종 갱신: 2026-12-26
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.20 · 최종 갱신: 2026-12-26
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -161,7 +161,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 
 ### M2-2. 관통 한 줄 (walking skeleton) ⭐
 - [ ] **T4** 보관소: `experience` 목록을 실제 Supabase에서 → `/archive` stub에 JSON으로. 경험 하나 눌러 `/experience/[id]`에서 단건 조회
-  - 완료 기준: 실제 데이터가 보임. 명세와 다른 점을 `CLAUDE_DESIGN.md` 8장에 B-xx로 기록
+  - 완료 기준: 실제 데이터가 보임. 명세와 다른 점을 `mobile/docs/명세_차이.md` 에 B-xx로 기록
 
 ### M2-3. 영역별 연결 (영역 1개 = Task 1개, 서버 구현된 것부터)
 - [ ] **T5** 기록 저장: draft → `experience` insert, 수정(`updated_at` 체크 → `VERSION_CONFLICT`), `/activities/search`
@@ -262,6 +262,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
 | 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-26 | v2.0.20: 명세와 다른 점은 `mobile/docs/명세_차이.md`(B-xx) 에, 진짜 로그인은 `EXPO_PUBLIC_DEV_SESSION=real` (ROUTING v0.3.7), Supabase CLI 는 gen types 만 (루트 CLAUDE.md) |
 | 2026-12-26 | v2.0.19: 안드로이드 `default`(기타) 채널 — 서버가 모르는 type 에 싣는 channelId (PR #40), ROUTING v0.3.6 |
 | 2026-12-26 | v2.0.18: main(#39) merge — 검색 타입 app-types 로, 서버 400 입력 검사 `fields` → `field` |
 | 2026-12-22 | v2.0.17: P2-T2c stub 에 mock 응답 (카드 목록·상세, 관련 경험, 분석, 공개) |
