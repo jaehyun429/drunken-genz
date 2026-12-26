@@ -43,7 +43,8 @@ export type ScreenKey =
   | 'search'
   | 'profileEdit'
   | 'export'
-  | 'devGallery';
+  | 'devGallery'
+  | 'devLab3d';
 
 // 표시 방식 (ROUTING 4장 머리말). 실제 적용은 레이아웃 options 에서 (P1-T5)
 export type Presentation = 'tab' | 'push' | 'modal' | 'full' | 'sheet' | 'overlay';
@@ -424,5 +425,11 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     data: [],
     exits: [BACK],
     notes: ['__DEV__ 아니면 not-found'],
+  },
+  devLab3d: {
+    specId: '—', name: '3D 실험실', route: '/dev/lab3d', presentation: 'push',
+    data: [],
+    exits: [BACK],
+    notes: ['__DEV__ 아니면 not-found', 'P5 전 3D 블록 실험 (feat/3d-lab). 실험 코드는 src/three/lab/'],
   },
 };

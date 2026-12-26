@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.5 (2026-12-20, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.6 (2026-12-26, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 **`jaehyun/notification` 브랜치(미머지, PR 없음)** 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -121,7 +121,7 @@ app/
 │   ├─ export.tsx
 │   └─ report.tsx                 formSheet
 │
-└─ dev/gallery.tsx                __DEV__ 에서만
+└─ dev/gallery.tsx · lab3d.tsx   __DEV__ 에서만
 ```
 
 **상세 화면을 탭 밖(루트 Stack)에 둔 이유**: 원칙 6. 탭마다 Stack을 두면 `card/[id]`가 탐색 탭·홈 탭·알림에서 각각 다른 주소가 되고, 딥링크가 어느 탭에 열려야 할지 애매해진다. 대가는 **상세 화면에서 하단 탭바가 사라지는 것**. 시안에서 상세 화면에도 탭바가 보이면 이 결정을 다시 본다 → R-1
@@ -215,6 +215,7 @@ app/
 | PRF-⑩ | 프로필 편집 | `/profile-edit` | modal | — | DB `profile` update (셋 다 공개하면 "특정될 수 있어요") |
 | ❓ | 내보내기 | `/export` | modal | `?ids=` (경험 상세에서 오면 미리 선택) | DB `experience` → 로컬 expo-print → 공유 시트 |
 | — | 컴포넌트 갤러리 | `/dev/gallery` | push | — | `__DEV__` 아니면 not-found |
+| — | 3D 실험실 | `/dev/lab3d` | push | — | `__DEV__` 아니면 not-found. P5 전 3D 블록 실험 (`feat/3d-lab`), 실험 코드는 `src/three/lab/` |
 
 ### 4.8 만들지 않는 라우트 (자리만 알아둠)
 
@@ -315,6 +316,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-26 | v0.3.6 개발용 `/dev/lab3d` (3D 실험실) 추가 — P5 전에 블록 디자인을 따로 실험 |
 | 2026-12-20 | v0.3.5 R-10 앱 식별자(안드로이드 패키지 이름) 추가, 임시 `com.drunkengenz.app` |
 | 2026-12-20 | v0.3.4 머리말: ROADMAP 레포에 있음, CLAUDE_DESIGN 은 P3 전에 |
 | 2026-12-20 | v0.3.3 6장 가드: 로그아웃이면 `/welcome`부터, 프로필 없으면 `/dev/*`도 숨김 (P1-T5 에서 발견) |
