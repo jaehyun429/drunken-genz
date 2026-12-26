@@ -42,3 +42,6 @@ yarn-error.*
 
 # 앱 비밀값 (ROUTING 0.6). .env.example 만 커밋
 .env
+
+# supabase CLI 가 남기는 캐시 (연결된 프로젝트 기록). 커밋하지 않는다
+supabase/.temp/

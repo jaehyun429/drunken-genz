@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.20 · 최종 갱신: 2026-12-26
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.21 · 최종 갱신: 2026-12-26
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -144,14 +144,19 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ```
 
 ### M2-1. 기반
-- [ ] **T1** 타입: 서버 타입은 루트 `app-types/server-api.ts` (PR #34, 12/21 머지, 재현이 `gen_app_types.sh` 로 갱신)를 `import type` 으로만 씀 · Supabase 타입은 `supabase gen types typescript` → `src/types/supabase.ts` (초대 오면) · 앱 모델 `models.ts` + mapper. 서버 쪽 절반(app-types 응답 모양 → 모델)은 초대 없이 먼저 가능
+- [x] **T1** 타입: 서버 타입은 루트 `app-types/server-api.ts` (PR #34, 12/21 머지, 재현이 `gen_app_types.sh` 로 갱신)를 `import type` 으로만 씀 · Supabase 타입은 `supabase gen types typescript` → `src/types/supabase.ts` (초대 오면) · 앱 모델 `models.ts` + mapper. 서버 쪽 절반(app-types 응답 모양 → 모델)은 초대 없이 먼저 가능
   - 12/22 서버 쪽 절반 완료. **실제 경로** (RULES.md 를 레포에 넣을 때 이 경로에 맞춘다):
     - 앱 모델: `src/models/` — `common.ts`(Page·Period·`pickEnum`, 모르는 enum → `'unknown'`) · `card.ts` · `question.ts` · `publish.ts`(공개·연락처·공식 활동) · `search.ts` · `index.ts`(다시 내보내기). 이름은 camelCase, 날짜는 ISO 문자열
     - 변환: `src/api/mappers.ts` (서버 snake_case → 모델, 순수 함수)
     - 손으로 쓴 서버 타입: `src/api/manual-types.ts` (소윤 응답 `unknown` 인 것 + 서버 미구현 7개. `/search` 는 12/26 #39 로 app-types `SearchOut` 등으로 교체). 맨 위에 "app-types 재생성되면 지울 타입" 목록
     - 서버 응답 예시: `src/api/__fixtures__/server.ts` (`satisfies` 로 타입 검사, T11 mock 이 다시 씀)
     - 테스트: `src/api/mappers.test.ts`
-  - 남은 것: Supabase 절반 (`src/types/supabase.ts` + DB 모델, 초대 오면). 분석의 `SavedQuestion` 은 그때 DB `question` 모델과 합침
+  - 12/26 Supabase 절반 완료. **실제 경로**:
+    - DB 타입(자동 생성, 손으로 안 고침): `src/types/supabase.ts` · 다시 뽑기 `npm run gen:types:supabase` = `scripts/gen-supabase-types.sh` (`npx supabase@3.8.0 gen types`, 프로젝트는 `.env.local` URL 에서. 먼저 각자 터미널에서 `npx supabase login`). **CLI 는 gen types 만** (루트 CLAUDE.md)
+    - 앱 모델: `src/models/experience.ts`(`MyExperience`, status `in_progress·done`) · `src/models/profile.ts`(`MyProfile`). 서버 전용·MVP 제외 칸(embedding·masked·published_snapshot·photos·official_org_id·show_org·accept_coffeechat)은 안 가져옴
+    - 변환: `src/api/dbMappers.ts` (`toMyExperience`·`toMyProfile`, jsonb 모양이 다르면 `{}` + 경고) · 예시 `src/api/__fixtures__/db.ts` · 테스트 `src/api/dbMappers.test.ts`
+    - 나머지 테이블(`question`·`experience_log`·`notification`·`notification_setting`·`push_device`) 모델은 그 테이블을 쓰는 Task(T5~T10b) 에서. 분석의 `SavedQuestion` 은 그때 DB `question` 모델과 합침
+    - 12/26 팀 DB 에 `qa`·`helpful_reason`·`report` 테이블 없음 (소윤 미구현 7개와 같은 상태, mock 유지)
 - [ ] **T2** Supabase 클라이언트(anon 키) + FastAPI 클라이언트(JWT 첨부, `{error:{code}}` 파싱) + `AppError` + `src/constants/errors.ts`
   - 12/22 서버 쪽 완료 (Supabase 클라이언트는 초대 오면 T3 과 같이): `src/constants/errors.ts`(명세 14개 + 앱 전용 `NETWORK`·`UNKNOWN`·`DUPLICATE`, 문구 TODO(기획)) · `src/api/AppError.ts`(서버 형식·FastAPI 422→`VALIDATION_FAILED`(옛 서버용)·서버 400 `details.fields[0]` → `details.field`(접두어 뗌, #39)·형식 없는 응답·DB `P0001`/`42501`/`23514`/`23505`) · `src/api/client.ts`(openapi-fetch, `@server-api` = 루트 `app-types/`, 주소 `EXPO_PUBLIC_API_URL`, JWT·401 은 `setAuthHooks` 자리, ngrok 주소면 건너뛰기 헤더, JSON 아닌 2xx → `NETWORK`). 테스트 16개
 - [x] **T2b** (12/22 추가) TanStack Query 기반 — 서버 없이 mock 위에서. **실제 경로**: 기본값 `src/api/queryClient.ts`(`NETWORK` 만 2번 다시 시도, 쓰기는 다시 시도 안 함, staleTime 30초, 401 로그아웃은 client.ts 한 곳) · 쿼리 키 + 쓰기 뒤 무효화 규칙 `src/api/queryKeys.ts` · 영역별 훅 `src/features/{cards,question,analysis,publish,record,qa,profile}/hooks.ts` · 테스트 `src/api/hooks.test.tsx`(`@testing-library/react-native`)
@@ -247,8 +252,8 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 | 항목 | 값 |
 |---|---|
 | 지금 Phase | **P1 완료** (12/22). 다음은 P2 (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
-| 다음 Task | 초대·계정이 오면 P2-T1 Supabase 절반 → T2 Supabase 클라이언트 → T3 → T4. 그 전에 서버 없이 할 것은 하영 결정 대기 (12/22) |
-| 막고 있는 것 | P2-T1(Supabase 절반)~T4: ⑥ Supabase 초대 + ② 테스트 계정. T5~: ① 서버 주소. 서버 없이 되는 T1(서버 절반)·T2·T11 은 막힌 것 없음 |
+| 다음 Task | P2-T2 Supabase 클라이언트 → T3 개발용 로그인(`DEV_SESSION=real`, check:secrets) → T4 보관소 (12/26, T1 완료) |
+| 막고 있는 것 | T2~T4: 없음 (Supabase 로그인·`.env.local` 12/26 준비). T4 확인용 데이터는 재현에게 부탁 예정. T5~: ① 서버 주소 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9·R-10(패키지 이름) (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
 | 대기 중인 기획/서버 답 | D-08, D-10, ROUTING 8장 |
@@ -262,6 +267,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
 | 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-26 | v2.0.21: P2-T1 완료 (Supabase 절반: 자동 생성 타입, `MyExperience`·`MyProfile`, `dbMappers.ts`) |
 | 2026-12-26 | v2.0.20: 명세와 다른 점은 `mobile/docs/명세_차이.md`(B-xx) 에, 진짜 로그인은 `EXPO_PUBLIC_DEV_SESSION=real` (ROUTING v0.3.7), Supabase CLI 는 gen types 만 (루트 CLAUDE.md) |
 | 2026-12-26 | v2.0.19: 안드로이드 `default`(기타) 채널 — 서버가 모르는 type 에 싣는 channelId (PR #40), ROUTING v0.3.6 |
 | 2026-12-26 | v2.0.18: main(#39) merge — 검색 타입 app-types 로, 서버 400 입력 검사 `fields` → `field` |

@@ -1,0 +1,39 @@
+// 내 경험 (Supabase experience 테이블을 앱이 직접 읽음 — 내 데이터만, CLAUDE.md 3장). 변환은 src/api/dbMappers.ts
+// 남에게 보이는 모양은 card.ts 의 Card(PublicCard). 이건 본인만 보는 원본
+import type { OrUnknown } from './common';
+import type { Visibility } from './publish';
+
+// 회의 11/03: "시작" 없앰 → 진행 중 / 끝 두 개 (CLAUDE.md 4장)
+export const EXPERIENCE_STATUSES = ['in_progress', 'done'] as const;
+export type ExperienceStatus = (typeof EXPERIENCE_STATUSES)[number];
+
+export type MyExperience = {
+  id: string;
+  status: OrUnknown<ExperienceStatus>;
+  activityName: string;
+  officialActivityId: string | null;
+  officialPeriod: number | null; // 기수 1~99 (11/20)
+  genre: string; // 분야 9개 중 하나 (DB 가 막음). 선택지 목록은 기록 Task 에서 상수로
+  type: string | null; // 유형 7개 중 하나, 선택
+  role: string;
+  periodStart: string; // "2026-03" 처럼 DB 값 그대로
+  periodEnd: string | null; // 진행 중이면 null 일 수 있음
+  place: string | null;
+  didChips: string[];
+  didNotes: Record<string, string>; // 칩 → 한 줄 보강 (80자)
+  customChips: string[];
+  conditions: Record<string, unknown>; // 규모·방식·내 역할·자율성. 키 모양은 기록 Task(T5) 에서 정함 TODO(소윤)
+  situationChips: string[];
+  situationNotes: Record<string, string>;
+  emotionChips: string[];
+  oneLiner: string | null;
+  aiTags: string[]; // 사용자가 켠 것만 (CLAUDE.md 7장)
+  visibility: OrUnknown<Visibility>;
+  acceptQuestions: boolean;
+  pinned: boolean;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string; // 저장 후 수정 버전 체크 (VERSION_CONFLICT)
+};
+// 안 가져오는 칸: embedding·masked·published_snapshot(서버 전용) · photos(MVP 제외 12/1) ·
+// official_org_id·show_org(12/7 운영기관 뺌) · accept_coffeechat(2순위) · user_id(RLS 로 늘 나)

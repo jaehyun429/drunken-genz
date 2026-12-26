@@ -41,7 +41,8 @@
     "lint": "expo lint -- --no-error-on-unmatched-pattern",
     "check": "npm run typecheck && npm run lint && npm run test",
     "test": "jest",
-    "android:build": "bash scripts/with-jdk17.sh expo run:android"
+    "android:build": "bash scripts/with-jdk17.sh expo run:android",
+    "gen:types:supabase": "bash scripts/gen-supabase-types.sh"
   },
   "private": true,
   "jest": {

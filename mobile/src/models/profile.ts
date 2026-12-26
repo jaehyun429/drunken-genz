@@ -1,4 +1,5 @@
 // 남의 프로필 GET /profiles/{id} (소윤, 서버 미구현 → mock). 손으로 쓴 타입 src/api/manual-types.ts
+// 내 프로필은 Supabase profile 테이블 직접 (MyProfile, 변환 src/api/dbMappers.ts)
 import type { Card } from './card';
 
 // 서버가 비공개 항목은 키 자체를 빼고, 미입력은 null (CLAUDE.md 7장) → 화면이 "비공개"와 "미입력"을 다르게 그린다
@@ -12,4 +13,17 @@ export type PublicProfile = {
   // visibility = 'profile' 인 카드만
   cards: Card[];
   qaVisible: boolean;
+};
+
+// 내 프로필 (profile 테이블, 본인 행). 행이 없으면 온보딩 (ROUTING 6장 가드)
+export type MyProfile = {
+  userId: string;
+  nickname: string;
+  school: string | null;
+  majorField: string | null;
+  grade: string | null;
+  bio: string | null;
+  schoolVerified: boolean; // 프로필 공개는 인증이 있어야 (CLAUDE.md 4장)
+  show: { school: boolean; major: boolean; grade: boolean; bio: boolean; qa: boolean };
+  updatedAt: string;
 };
