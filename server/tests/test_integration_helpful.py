@@ -1,4 +1,4 @@
-"""도움이 됐어요 👍 + 이유 (소윤, db/009·POST /qa/{id}/helpful). 답변마다 1인 1회, 수·이유는 카드 주인에게만 (12/27)."""
+"""도움이 됐어요 👍 + 이유 (소윤, db/009·POST /qa/{id}/helpful). 답변마다 1인 1회, 수는 모두·이유는 카드 주인에게만 (12/27)."""
 import pytest
 
 from test_integration_embedding import _reachable
@@ -36,8 +36,8 @@ def test_give_once_per_answer_and_owner_sees_count_and_reasons(env):
     assert mine["helpful_count"] == 2
     assert mine["helpful_reasons"] == [{"chip": JUDGE, "text": None}, {"chip": "기타", "text": "실수한 팀원을 대하는 기준이 생겼어요"}]
 
-    seen = detail_qa(client, reader, eid)[0]                       # 남에게는 수·이유 없이 내가 눌렀는지만
-    assert seen["helpful_count"] is None and seen["helpful_reasons"] == [] and seen["i_helpful"] is True
+    seen = detail_qa(client, reader, eid)[0]                       # 남에게도 수는 보임, 이유는 주인만
+    assert seen["helpful_count"] == 2 and seen["helpful_reasons"] == [] and seen["i_helpful"] is True
     assert detail_qa(client, user(), eid)[0]["i_helpful"] is False
 
     # 카드 주인에게 helpful 알림 한 행 (같은 카드·같은 날은 묶음), 남긴 사람은 안 드러남

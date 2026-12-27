@@ -43,7 +43,7 @@ def nickname(asker_id: uuid.UUID) -> str:
 
 
 def _item(r, viewer: uuid.UUID) -> dict:
-    owner = r["owner_id"] == viewer        # 👍 수·이유는 카드 주인에게만 (12/27)
+    owner = r["owner_id"] == viewer        # 이유는 카드 주인에게만 (VAL-01). 👍 수는 모두 (피그마 QA-01, 12/27)
     reasons = r["reasons"]
     return {
         "id": str(r["id"]), "question": r["question"], "answer": r["answer"],
@@ -54,7 +54,7 @@ def _item(r, viewer: uuid.UUID) -> dict:
         "asker_nickname": nickname(r["asker_id"]), "is_mine": r["asker_id"] == viewer,
         "curious_count": r["curious_count"], "i_curious": r["i_curious"],
         "i_helpful": r["i_helpful"],
-        "helpful_count": r["helpful_count"] if owner else None,
+        "helpful_count": r["helpful_count"],
         "helpful_reasons": (json.loads(reasons) if isinstance(reasons, str) else reasons) if owner else [],
     }
 

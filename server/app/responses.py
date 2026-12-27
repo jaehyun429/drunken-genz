@@ -79,7 +79,7 @@ class CardQa(_Out):
     curious_count: int                        # 나도 궁금해요 수
     i_curious: bool                           # 내가 눌렀는지
     i_helpful: bool                           # 내가 이 답변에 👍를 남겼는지 (답변마다 1번)
-    helpful_count: int | None                 # 👍 수. 카드 주인에게만, 남에게는 null
+    helpful_count: int                        # 👍 수. 모두에게 (피그마 QA-01 '👍 100')
     helpful_reasons: list[HelpfulReason]      # 받은 이유. 카드 주인에게만, 남에게는 []
 
 
