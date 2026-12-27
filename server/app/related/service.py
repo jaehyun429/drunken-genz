@@ -9,7 +9,7 @@ import uuid
 import asyncpg
 
 from ..cards.public import fetch_public_rows, snapshot_of, to_public_card
-from ..constants import (RELATED_CANDIDATES, RELATED_FILTER_CANDIDATES, RELATED_LIST_MAX, RELATED_MAX,
+from ..constants import (RELATED_CANDIDATES, RELATED_EMPTY_TTL_H, RELATED_FILTER_CANDIDATES, RELATED_LIST_MAX, RELATED_MAX,
                          RELATED_MIN_SIMILARITY, RELATED_NOTIFY_RECHECK_LIMIT, RELATED_PAGE_MAX,
                          RELATED_QUERY_WITH_CONTEXT)
 from ..embedding import client as embed_client
@@ -94,7 +94,7 @@ async def compute(conn: asyncpg.Connection, q, filter_: str, *, source: dict | N
             cands.append((r["experience_id"], float(r["similarity"]), snap))
     cands = cands[:RELATED_CANDIDATES]
     if not cands:
-        return [], None, True          # 임계값 위 후보가 없음 → 빈 목록. 억지로 채우지 않는다
+        return [], None, True          # 임계값 위 후보가 없음 → 빈 목록. 억지로 채우지 않는다. model 이 None 이라 저장은 안 됨
 
     source_text = card_text(source)
     try:
@@ -169,16 +169,24 @@ async def get_related(conn: asyncpg.Connection, user_id: uuid.UUID, question_id:
     if q["type"] == "write_more":   # 더 적어보기는 관련 경험을 붙이지 않는다 (기능명세서 14.1)
         raise AppError("VALIDATION_FAILED", "더 적어보기 질문에는 관련 경험이 없음", {"field": "question_id"})
 
-    cached = await conn.fetchval("select items from related_cache where question_id = $1 and filter = $2", question_id, filter_)
-    if cached is not None:
-        resolved, stale = await _resolve(conn, cached, user_id)
+    row = await conn.fetchrow(
+        "select items, model, computed_at < now() - make_interval(hours => $3) as old "
+        "from related_cache where question_id = $1 and filter = $2", question_id, filter_, RELATED_EMPTY_TTL_H)
+    # 빈 결과는 오래 믿지 않는다 (12/27 하영님 지적: 카드가 생겨도 그 질문은 계속 "없어요"로 나옴).
+    # 후보가 없어서 빈 것(model 없음)은 저장하지 않고, 예전에 저장된 것도 안 쓴다. 다시 계산해도 LLM 을 안 부른다.
+    # 재정렬이 후보를 다 뺀 것은 LLM 을 부른 결과라 RELATED_EMPTY_TTL_H 동안만 쓴다
+    usable = row is not None and (bool(row["items"]) or (row["model"] is not None and not row["old"]))
+    if usable:
+        resolved, stale = await _resolve(conn, row["items"], user_id)
         if not stale:
             return _page(resolved, start, limit)
         # 담아둔 카드가 비공개·삭제로 사라졌다 → 읽을 때 거르기만 하지 않고 다시 계산 (지은 11/14)
 
     items, model, cacheable = await compute(conn, q, filter_)
-    if cacheable:
+    if cacheable and (items or model is not None):
         await _store(conn, question_id, filter_, items, model)
+    elif row is not None:               # 저장하지 않는 결과인데 예전 행이 남아 있으면 치운다
+        await conn.execute("delete from related_cache where question_id = $1 and filter = $2", question_id, filter_)
     resolved, _ = await _resolve(conn, items, user_id)
     return _page(resolved, start, limit)
 

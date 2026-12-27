@@ -40,6 +40,7 @@ QUESTION_ENDING = r"요\?$"
 SWEEP_INTERVAL_S = 300           # 5분마다
 SWEEP_MIN_AGE_S = 60             # 저장 직후 웹훅이 오는 중일 수 있으니 1분은 기다림
 SWEEP_BATCH_LIMIT = 20           # 한 번에 최대 몇 개
+SWEEP_MAX_AGE_H = 72             # 이보다 오래된 경험은 질문을 안 만든다. 서버를 처음 켜거나 오래 껐다 켤 때 쌓인 기록 전부에 LLM 을 부르지 않게 (12/27 하영님 지적)
 
 # 임베딩 (공개된 경험만. 모델 BGE-M3 1024차원 코사인 — 바꾸면 전부 다시 돌려야 해서 안 바꿈)
 EMBED_DIM = 1024
@@ -61,6 +62,8 @@ RELATED_FILTER_CANDIDATES = 100  # filter 가 all 이 아니면 걸러낸 뒤에
 RELATED_REASON_MAX = 60          # "왜 관련 있는지" 한 줄 상한. 넘으면 reason 만 null (카드는 남김). 결정: 명세에 길이 없음
 RELATED_LLM_ATTEMPTS = 2         # /related 는 앱이 기다리는 호출이라 질문 생성(3회)보다 덜 재시도. 실패하면 유사도 순으로 내려주고 캐시 안 함
 RELATED_NOTIFY_RECHECK_LIMIT = 200  # 새 공개 카드 하나당 맞춰볼 notify_on_related 질문 수 상한
+RELATED_EMPTY_TTL_H = 1          # 재정렬(LLM)이 후보를 다 빼서 0개가 된 결과를 믿는 시간. 지나면 다음에 열 때 다시 계산
+                                 # 결정: 명세에 없음 (12/27 하영님 제안 값). 후보가 아예 없어서 0개인 결과는 저장하지 않는다 (LLM 을 안 불러 다시 계산이 싸다)
 
 # 탐색·카드·반응 (API 명세 2부 탐색·카드)
 CARDS_PAGE_SIZE = 20             # GET /cards 한 번에. 명세
