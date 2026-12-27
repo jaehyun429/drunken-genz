@@ -1,0 +1,39 @@
+// 저장 완료 로직 (ROUTING 4.3, 12/27 하영) — 모양과 분리 (ROADMAP 2.9). view 는 screens/RecordSavedScreen
+// 저장한 기록 요약 + 나가는 길 4개. 모두 기록 모달 전체를 닫고 이동 (RecordFlow finish). 뒤로가기 = 홈으로
+import { useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
+import { useCallback } from 'react';
+import { BackHandler } from 'react-native';
+
+import { useMyExperience } from '@/features/archive/hooks';
+
+import { useRecordFlow } from './RecordFlow';
+
+export function useRecordSaved() {
+  const { finish } = useRecordFlow();
+  const { id, summarize } = useLocalSearchParams<{ id?: string; summarize?: string }>();
+  const experience = useMyExperience(id);
+
+  const goHome = useCallback(() => finish('/' as Href), [finish]);
+
+  // 안드로이드 뒤로 = 홈으로 (기록 단계로 돌아가면 이미 비워진 draft 라 저장이 막힘)
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        goHome();
+        return true;
+      });
+      return () => sub.remove();
+    }, [goHome]),
+  );
+
+  return {
+    id: id ?? null,
+    experience,
+    // 한 줄·보강을 썼으면 정리 확인 (CLAUDE.md 6장)
+    canSummarize: !!summarize,
+    goHome,
+    goExperience: () => id && finish({ pathname: '/experience/[id]', params: { id } } as unknown as Href),
+    goEdit: () => id && finish({ pathname: '/record/activity', params: { editId: id } } as unknown as Href),
+    goSummarize: () => id && finish({ pathname: '/experience/[id]/summarize', params: { id } } as unknown as Href),
+  };
+}

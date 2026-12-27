@@ -25,7 +25,15 @@ export function PublishScreen() {
       <ScreenHeader title="공개 설정" onBack={back} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
         {flow.status.isPending ? <Text>불러오는 중…</Text> : null}
-        {flow.status.isError ? <Hint>공개 상태를 못 불러왔어요 — {errText(flow.status.error)}</Hint> : null}
+        {flow.status.isError ? (
+          // 서버(재현 맥 + ngrok)가 잠깐 안 닿을 때가 있음 → 다시 불러오기. 코드가 화면에 보이게 (12/27 하영 제보 — 재현 안 됨)
+          <View style={{ gap: 8 }}>
+            <Hint>공개 상태를 못 불러왔어요 — {errText(flow.status.error)}</Hint>
+            <View style={{ flexDirection: 'row' }}>
+              <WireButton title={flow.status.isFetching ? '불러오는 중…' : '다시 불러오기'} kind="secondary" disabled={flow.status.isFetching} onPress={() => void flow.status.refetch()} />
+            </View>
+          </View>
+        ) : null}
         {flow.step === 'status' && flow.status.data ? <StatusPart flow={flow} /> : null}
         {flow.step === 'preview' ? <PreviewPart flow={flow} /> : null}
         {flow.step === 'done' ? (

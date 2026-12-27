@@ -9,7 +9,8 @@ export default function RecordLayout() {
   return (
     <RecordFlowProvider>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="saved" options={optionsFor('recordSaved')} />
+        {/* 저장 완료에선 제스처로 기록 단계로 돌아가지 않게 (뒤로가기 = 홈으로, RecordSavedScreen) */}
+        <Stack.Screen name="saved" options={{ ...optionsFor('recordSaved'), gestureEnabled: false }} />
       </Stack>
     </RecordFlowProvider>
   );

@@ -1,6 +1,6 @@
 // 기록 플로우의 뼈대 화면들 (ROUTING 4.3). ScreenStub 에 draft 상태와 동작을 붙인 것.
 // 디자인이 오면 이 파일의 화면들이 진짜 기록 화면으로 바뀐다 (P4 M4-3)
-import { Redirect, router, useFocusEffect, useLocalSearchParams, useNavigation, type Href } from 'expo-router';
+import { Redirect, router, useFocusEffect, useNavigation, type Href } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Button, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -235,7 +235,17 @@ export function RecordStepStub({ id, step }: { id: ScreenKey; step: RecordStep }
         {error ? <SaveError error={error} onRetry={save} onReload={() => void reload()} /> : null}
         {!saveStep && stepProblems.length && hasTyped(step, fields) ? <Text style={{ color: WIRE.sub, fontSize: 13 }}>{stepProblems[0].reason}</Text> : null}
         {saveStep && problems.length ? (
-          <Text style={{ color: WIRE.sub, fontSize: 13 }}>저장하려면: {problems.map((p) => p.reason).join(' · ')}</Text>
+          // 빠진 칸을 누르면 그 단계로 (12/27 — 중간 저장이 왜 안 되는지 모르고 막히던 문제)
+          <View style={{ gap: 4 }}>
+            <Text style={{ color: WIRE.sub, fontSize: 13 }}>저장하려면 이걸 채워 주세요</Text>
+            {uniqueSteps(problems).map((p) => (
+              <Pressable key={p.step} accessibilityRole="button" accessibilityLabel={`${STEP_NAME[p.step]} 채우러 가기`} onPress={() => router.navigate(stepHref(p.step, editId))}>
+                <Text style={{ color: WIRE.ink, fontSize: 13, textDecorationLine: 'underline' }}>
+                  {RECORD_STEPS.indexOf(p.step) + 1}단계 {STEP_NAME[p.step]} — {p.reason} ›
+                </Text>
+              </Pressable>
+            ))}
+          </View>
         ) : null}
         <BottomButtons step={step} ready={stepReady(step, fields)} canSave={canSave} onBack={goBack} onNext={goNext} onSave={save} />
       </View>
@@ -285,6 +295,21 @@ function BottomButtons({ step, ready, canSave, onBack, onNext, onSave }: { step:
   }
 }
 
+const STEP_NAME: Record<RecordStep, string> = {
+  activity: '활동',
+  genre: '분야',
+  role: '역할·기간',
+  did: '주로 한 일',
+  conditions: '조건',
+  feelings: '상황·감정',
+  'one-liner': '한 줄',
+};
+
+// 단계마다 첫 문제 하나만
+function uniqueSteps<T extends { step: RecordStep }>(problems: T[]): T[] {
+  return problems.filter((p, i) => problems.findIndex((q) => q.step === p.step) === i);
+}
+
 // 1~3단계: 손대기 전엔 빨간 안내를 안 띄움 (빈 화면부터 "2~40자" 가 보이지 않게)
 function hasTyped(step: RecordStep, f: RecordFields): boolean {
   if (step === 'activity') return !!f.activityName;
@@ -321,29 +346,5 @@ function SaveError({ error, onRetry, onReload }: { error: unknown; onRetry: () =
         <Text style={{ fontSize: 12, color: WIRE.sub }}>details {JSON.stringify(error.details)}</Text>
       ) : null}
     </View>
-  );
-}
-
-// /record/saved — 나가는 길은 모두 finish: draft 를 지우고 기록 모달 전체를 닫고 이동
-// 저장된 경험 id(?id=)로 나간다 (screens.ts 의 exits 는 MOCK_ID 라 여기서 바꿔 끼움)
-export function RecordSavedStub() {
-  const { finish } = useRecordFlow();
-  const { id, summarize } = useLocalSearchParams<{ id?: string; summarize?: string }>();
-  return (
-    <ScreenStub
-      id="recordSaved"
-      extra={
-        <View style={{ gap: 4 }}>
-          <Text>저장된 경험: {id ?? '(id 없음)'}</Text>
-          <Text>{summarize ? '한 줄·보강을 썼음 → 정리 확인 쪽이 맞음' : '한 줄·보강 안 씀 → 경험 상세 쪽이 맞음'}</Text>
-        </View>
-      }
-      onExit={(exit, href) => {
-        if (id && 'to' in exit && exit.to === 'experienceSummarize') finish({ pathname: '/experience/[id]/summarize', params: { id } });
-        else if (id && 'to' in exit && exit.to === 'experience') finish({ pathname: '/experience/[id]', params: { id } });
-        else finish(href);
-        return true;
-      }}
-    />
   );
 }

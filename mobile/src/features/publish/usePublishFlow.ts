@@ -25,6 +25,7 @@ export function previewFromStale(details: Record<string, unknown>): PublishPrevi
 
 export function usePublishFlow(experienceId: string | undefined) {
   const status = usePublishStatus(experienceId);
+  if (__DEV__ && status.isError) console.warn('[공개] 상태 실패', isAppError(status.error) ? `${status.error.code} ${status.error.message}` : status.error);
   const [step, setStep] = useState<PublishStep>('status');
   // 베타는 익명만 (프로필 공개는 학교 인증 뒤 — 서버가 403). TODO(기획): 인증 나오면 범위 고르기
   const visibility = 'anonymous' as const;

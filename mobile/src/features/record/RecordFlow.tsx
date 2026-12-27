@@ -43,8 +43,9 @@ export function RecordFlowProvider({ children }: { children: ReactNode }) {
       disablePrevention();
       if (editId) clearEdit(editId);
       else clearNew();
-      // 기록 모달 바깥(app) Stack 의 화면으로 replace → 기록 모달 route 가 통째로 바뀐다.
-      // 폰에서 기록 화면이 남으면 여기만 바꾼다 (dismissAll + 상위 Stack 에서 닫기) — P1-T6 폰 확인 항목
+      // 기록 단계 화면들을 먼저 다 걷고(dismissAll) → 그 자리를 href 로 replace. 바깥 화면이면 기록 모달 route 가 통째로 바뀌고,
+      // 기록 주소(더 수정하기)면 기록 Stack 안에 그 화면 하나만 남는다 (12/27 에뮬레이터: 저장 뒤 뒤로가기로 빈 기록 단계에 돌아가던 문제)
+      if (router.canDismiss()) router.dismissAll();
       router.replace(href);
     },
     [disablePrevention, editId, clearEdit, clearNew],
