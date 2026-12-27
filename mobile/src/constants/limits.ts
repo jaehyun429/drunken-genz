@@ -22,6 +22,14 @@ export const ACTIVITY_SEARCH_MAX = 5;
 // 질문 다시 만들기: 기록당 24시간에 1번 + 더 적어보기에 답할 때마다 1번 (API 명세 0번 QUESTION_REGEN_LIMIT)
 export const QUESTION_REGEN_PER_WINDOW = 1;
 export const QUESTION_REGEN_WINDOW_HOURS = 24;
+// 질문 상태 (P2-T6). 저장 뒤 batch 가 없을 때·진행 중일 때 화면이 기다리는 기준
+// 서버 sweep 이 batch 없는 경험을 집는 범위: 저장 뒤 72시간 안 (server/app/config.py SWEEP_MAX_AGE_H, #42). 넘으면 "질문 만들기"(regenerate)
+export const QUESTION_SWEEP_MAX_AGE_HOURS = 72;
+// 저장 뒤 이 시간까지 batch 가 없으면 "준비 중", 넘으면 "아직 준비 중이에요". sweep 이 5분마다라 10분. TODO(기획): 기준 시간
+export const QUESTION_SLOW_NOTICE_MIN = 10;
+// 준비 중일 때 다시 읽는 간격과 상한 (12/27 하영). 서버가 꺼지면 pending 에 멈출 수 있어 2분 넘으면 그만 읽고 "아직 준비 중이에요"
+export const QUESTION_POLL_INTERVAL_MS = 3000;
+export const QUESTION_POLL_MAX_MS = 2 * 60 * 1000;
 
 // 닉네임: 앞뒤 공백 빼고 2~10자 + 다른 사람과 같으면 안 됨, 전화번호·이메일 모양 금지 — 전부 DB 가 막음
 // (API 명세 1.7, 12/22 POL-35 로 12 → 10·중복 금지. 소윤 db/007, 명세_차이 B-02)

@@ -3,6 +3,7 @@
 // 에러는 전부 AppError { code } 로 던진다 (ROUTING 6장). 입력·출력은 앱 모델 (camelCase)
 // Supabase 직접 경로(내 경험·질문 목록·알림함·내 프로필·회차 기록)는 초대가 오면 P2-T1 Supabase 절반과 같이 추가
 import type {
+  ExperienceQuestions,
   ActivitySearchItem,
   ExperienceInput,
   MyExperience,
@@ -46,6 +47,13 @@ export interface CardRepo {
   search(params: SearchParams): Promise<SearchResult>;
 }
 
+// 내 질문 목록 (Supabase 직접, P2-T6). 읽기만 — Claude 안 부름
+export interface MyQuestionsRepo {
+  // 남의 경험·없는 경험 → NOT_FOUND
+  forExperience(params: { userId: string; experienceId: string }): Promise<ExperienceQuestions>;
+}
+
+// 서버 (재현). regenerate·retry 는 Claude 를 부름 (💰)
 export interface QuestionRepo {
   // 429 QUESTION_REGEN_LIMIT (details.limit·window_hours)
   regenerate(experienceId: string): Promise<BatchStarted>;
@@ -131,6 +139,7 @@ export type Repos = {
   archive: ArchiveRepo;
   cards: CardRepo;
   questions: QuestionRepo;
+  myQuestions: MyQuestionsRepo;
   analysis: AnalysisRepo;
   publish: PublishRepo;
   activities: ActivityRepo;

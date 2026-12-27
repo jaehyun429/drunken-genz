@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.31 · 최종 갱신: 2026-12-27
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.32 · 최종 갱신: 2026-12-27
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -189,8 +189,24 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - [ ] **T5b** 기록 삭제 (`experience` delete, 회차 기록 같이 지워짐) — 확인 창, 보관소·상세 무효화
 - [ ] **T5c** 회차 기록 (`experience_log` insert·수정·삭제). id 는 화면이 열릴 때 앱이 UUID, `23505` = 성공. 끝난 경험은 추가·수정만 막힘 (ROUTING 4.4)
 - [ ] **T5 서버 쪽** 공식 활동 검색 `/activities/search` + 운영기관 없음(12/7) + 기수 — 서버 주소가 오면
-- [ ] **#44 머지 후 (Q&A, 소윤)**: 타입 재생성(`npm run gen:types:supabase` + app-types) + 카드 상세 `qa[]` 새 모양 (type 빠짐, 익명 닉네임·궁금해요 수·수정됨·작성일 추가, 궁금해요 많은 순). 머지 전엔 손대지 않음
-- [ ] **T6** 질문: `question`·`question_batch` 읽기, 담기·메모, `/questions/regenerate`·`/retry`·`/{id}/answer`, `/related`
+- [ ] **#44·#45·#46 머지 후 (소윤 Q&A·도움이 된 이유·신고, 12/27 리뷰 중)**: 머지 전엔 손대지 않음
+  - 타입 재생성(`npm run gen:types:supabase` + app-types)
+  - #44 카드 상세 `qa[]` 새 모양 (type 빠짐, 익명 닉네임·궁금해요 수·수정됨·작성일 추가, 궁금해요 많은 순) + **`answer_hidden`** = true 면 "신고한 답변이에요"
+  - #45 도움이 된 이유: 답변 👍 + 이유. 👍 는 답변마다 1번, 수는 모두에게, 이유는 카드 주인에게만
+  - #46 신고·차단 `POST /v1/reports`, 글 삭제 안내 `GET /v1/reports/{id}`, 에러 **`WRITE_RESTRICTED`**(`details.until` 풀리는 날짜) → `errors.ts` 에 추가
+  - **안드로이드 알림 채널 `moderation`**(신고·이용 제한) 추가 — 없으면 그 푸시가 안드로이드에서 안 뜸 (`androidChannels.ts`, ROUTING 5장)
+  - 모양은 `docs/API_명세서.md` 2부 Q&A·1.12
+- [x] **T6a** (12/27) 이 경험의 질문 — 목록 읽기 + 상태 + 다시 시도·질문 (다시) 만들기. **실제 경로**:
+  - 읽기: Supabase 직접 `repos.myQuestions.forExperience` (`src/api/real/myQuestions.ts`: experience `created_at` + `question_batch` 최근 generation 1개 + `question` 전부, 셋 다 `eq user_id`) — Claude 안 부름
+  - 서버: `src/api/real/questions.ts` regenerate·retry·answer (real 세션이면 서버로, 💰). 다시 시도 0번, 누르는 동안 막음
+  - 상태: `src/features/question/state.ts` `questionState` — batch 없음 10분 안 = 준비 중 / 10분~72시간 = "아직 준비 중이에요" / 72시간 넘음(sweep 안 집음) = "질문 만들기" · pending = 준비 중 · failed connection = "다시 시도" · failed model = "이 기록으로는 질문을 만들지 못했어요"(버튼 없음, TODO(기획)) · done(+no_new "새로 만들 질문이 없어요") = "질문 다시 만들기" + 확인 창 "지금 질문 중 담지 않은 건 사라져요 · 24시간에 1번". 숫자는 `limits.ts`(72시간은 서버 `SWEEP_MAX_AGE_H` 출처, 10분 TODO(기획))
+  - 다시 읽기: 준비 중이면 3초마다, **2분 상한**(넘으면 "아직 준비 중이에요"), 화면이 안 보이면 멈춤, 다시 보이거나 다시 만들기가 받아지면 2분 새로 (`hooks.ts` `useExperienceQuestions`, `polling.test.tsx`)
+  - retry 404(batch 없음) → "질문 만들기" 버튼으로. regenerate 429 → `details` 로 "24시간에 1번"
+  - 화면: `/experience/[id]/questions` stub (`ExperienceQuestionsStub.tsx`). 가짜 세션에선 mock 시나리오 버튼 10개 (`src/api/mock/questions.ts`, 서버 규칙 흉내: 새 생성 done 때 안 담은·답 안 한 질문 지움, retry 404·400)
+  - 확인: mock 10개 시나리오 웹에서 전부 + real 읽기만(하영 기록 1개: done, 더 적어보기 2·해볼 것 1·상상해보기 1, 서버 POST 0번). regenerate·retry 는 real 에서 안 누름
+- [ ] **T6b** 질문 담기·메모·해봤어요·`notify_on_related` (DB update, 컬럼 권한 db/002) + 더 적어보기 답 화면 `/question/[id]/answer` (`POST /questions/{id}/answer`, 답하면 다시 만들기 +1)
+- [ ] **T6c** 관련 경험 `POST /related` (서버, 웹은 CORS 허용 뒤)
+- [ ] ~~**T6** 질문~~ → T6a·T6b·T6c 로 나눔 (12/27). 원래 줄: `question`·`question_batch` 읽기, 담기·메모, `/questions/regenerate`·`/retry`·`/{id}/answer`, `/related`
   - **T6 계획 때 정할 것 (12/26)**: 기록 저장 뒤 `question_batch` 행이 **아예 없는** 상태. batch 는 서버가 저장 웹훅을 받아야 생기고(DB 트리거 → pg_net, 실패해도 다시 안 보냄), 서버가 없으면 안 생긴다 → 나중에 켜진 서버의 sweep(5분마다, 저장 1분 뒤부터, 20개씩)이 만든다. 명세엔 `pending`/`done`/`failed` 만 있음. 하영 기본 생각: "batch 없음 = 준비 중, 일정 시간 지나면 '아직 준비 중이에요' 안내". 재현 확인: Vault `server_base_url` 이 가리키는 곳, 지금 팀 DB 를 sweep 하는 서버가 있는지 (있으면 저장 때 실제 LLM 호출)
 - [ ] **T7** 탐색·카드: `GET /cards`, `GET /cards/{id}`, `/reactions`, `/search`
 - [ ] **T8** 공개: `/publish/preview`·`/confirm`(409 STALE)·`/settings`·`/unpublish`·`/status`
@@ -273,7 +289,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 | 항목 | 값 |
 |---|---|
 | 지금 Phase | **P1 완료** (12/22). 다음은 P2 (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
-| 다음 Task | P2-T6 질문 (계획 대기) / T5b 삭제 / T5c 회차 기록 / T5 서버 쪽. 💰 **real 기록 저장·수정·regenerate 는 하영 OK 없이 안 함** (저장마다 Claude 호출, 재현 키). 읽기는 자유 |
+| 다음 Task | 임시 기록 다시 저장 버그 (하영이 줌) → T6b / T5b 삭제 / T5c 회차 기록 / T5 서버 쪽 (12/27 T6a 완료). 💰 **real 기록 저장·수정·regenerate 는 하영 OK 없이 안 함** (저장마다 Claude 호출, 재현 키). 읽기는 자유 |
 | 막고 있는 것 | T4: 없음 (profile 있음, 경험 0개 → 빈 목록이 정상). 내 경험은 T5 에서 앱으로 직접 만듦. 공개 카드(다른 테스트 계정)는 재현 요청. 서버 경로: 재현 맥 + ngrok(꺼지면 NETWORK), **웹은 CORS 허용 대기**(재현), 배포 위치 #43 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9·R-10(패키지 이름) (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
@@ -286,6 +302,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-27 | v2.0.32: P2-T6a 질문 목록·상태·다시 시도·다시 만들기 (T6 을 a·b·c 로), 소윤 #44~#46 머지 후 할 일 메모 |
 | 2026-12-27 | v2.0.31: main 머지(#41·#42), 서버 연결(ngrok 헤더 늘, `/team` 경로, 서버 확인 버튼 — 웹 CORS 막힘), Supabase 타입 재생성, #44 메모, 명세_차이 B-01·B-02 완료·B-05 |
 | 2026-12-27 | v2.0.30: T5a-2 칩 목록(지은님 기획), real 저장 확인(경험 1개, 질문 4개가 서버에서 생김) |
 | 2026-12-27 | v2.0.29: T5 를 T5a(저장·수정)·T5b(삭제)·T5c(회차 기록)·서버 쪽으로 나눔, T5a 완료, 명세_차이 B-03 |

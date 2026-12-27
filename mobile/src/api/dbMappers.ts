@@ -1,12 +1,55 @@
 // Supabase 행(snake_case) → 앱 모델 (ROADMAP P2-T1 Supabase 절반). 순수 함수만
 // 행 타입은 자동 생성 src/types/supabase.ts — 컬럼이 바뀌면 여기서 컴파일 에러가 난다
-import { EXPERIENCE_STATUSES, VISIBILITIES, pickEnum, type ExperienceInput, type MyExperience, type MyProfile } from '@/models';
+import {
+  BATCH_FAILURE_REASONS,
+  BATCH_STATUSES,
+  EXPERIENCE_STATUSES,
+  QUESTION_TYPES,
+  VISIBILITIES,
+  pickEnum,
+  type ExperienceInput,
+  type MyExperience,
+  type MyProfile,
+  type MyQuestion,
+  type QuestionBatch,
+} from '@/models';
 import type { Json, Tables, TablesInsert } from '@/types/supabase';
 
 import { AppError } from './AppError';
 
 export type ExperienceRow = Tables<'experience'>;
 export type ProfileRow = Tables<'profile'>;
+export type QuestionRow = Tables<'question'>;
+export type QuestionBatchRow = Tables<'question_batch'>;
+
+// 질문 (P2-T6). 모르는 type 은 'unknown' → 화면이 숨김 (API 명세 1.3)
+export function toMyQuestion(row: QuestionRow): MyQuestion {
+  return {
+    id: row.id,
+    experienceId: row.experience_id,
+    type: pickEnum(row.type, QUESTION_TYPES, 'MyQuestion.type'),
+    axis: row.axis,
+    text: row.text,
+    source: row.source,
+    generation: row.generation,
+    saved: row.saved,
+    memo: row.memo,
+    answer: row.answer,
+    createdAt: row.created_at,
+  };
+}
+
+export function toQuestionBatch(row: QuestionBatchRow): QuestionBatch {
+  return {
+    id: row.id,
+    generation: row.generation,
+    status: pickEnum(row.status, BATCH_STATUSES, 'QuestionBatch.status'),
+    failureReason: row.failure_reason === null ? null : pickEnum(row.failure_reason, BATCH_FAILURE_REASONS, 'QuestionBatch.failureReason'),
+    noNew: row.no_new,
+    createdAt: row.created_at,
+    finishedAt: row.finished_at,
+  };
+}
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

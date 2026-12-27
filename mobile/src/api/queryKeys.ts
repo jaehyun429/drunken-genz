@@ -10,6 +10,11 @@ export const queryKeys = {
     list: (userId: string) => ['archive', 'list', userId] as const,
     detail: (userId: string, experienceId: string) => ['archive', 'detail', userId, experienceId] as const,
   },
+  // 한 경험의 질문 + 최근 batch (Supabase 직접, P2-T6)
+  myQuestions: {
+    all: ['myQuestions'] as const,
+    forExperience: (userId: string, experienceId: string) => ['myQuestions', userId, experienceId] as const,
+  },
   cards: {
     all: ['cards'] as const,
     list: (params: CardListParams = {}) => ['cards', 'list', params] as const,
@@ -58,8 +63,14 @@ export const invalidate = {
       qc.invalidateQueries({ queryKey: queryKeys.cards.all }),
       qc.invalidateQueries({ queryKey: queryKeys.archive.all }),
     ]),
-  // 기록 저장·수정 → 보관소 목록·그 경험 (P2-T5a). TODO(P2-T6): 저장 뒤 질문 batch 목록도
-  afterExperienceWrite: (qc: QueryClient) => qc.invalidateQueries({ queryKey: queryKeys.archive.all }),
+  // 기록 저장·수정 → 보관소 목록·그 경험 (P2-T5a) + 질문 (저장하면 서버가 새 batch 를 만듦, P2-T6)
+  afterExperienceWrite: (qc: QueryClient) =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: queryKeys.archive.all }),
+      qc.invalidateQueries({ queryKey: queryKeys.myQuestions.all }),
+    ]),
+  // 다시 만들기·다시 시도·더 적어보기 답 → 질문 목록 (P2-T6)
+  afterQuestionBatch: (qc: QueryClient) => qc.invalidateQueries({ queryKey: queryKeys.myQuestions.all }),
   // 신고+차단 → 그 사람이 나오는 곳 전부
   afterBlock: (qc: QueryClient) =>
     Promise.all([
@@ -67,5 +78,4 @@ export const invalidate = {
       qc.invalidateQueries({ queryKey: queryKeys.related.all }),
       qc.invalidateQueries({ queryKey: queryKeys.profiles.all }),
     ]),
-  // 더 적어보기 답·다시 만들기 → TODO(P2-T6): Supabase question·question_batch 목록 (지금은 다시 받을 서버 쿼리 없음)
 };

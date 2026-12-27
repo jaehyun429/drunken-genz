@@ -7,6 +7,8 @@ import { SESSION_MODE } from '@/auth/sessionMode';
 
 import { createMockRepos } from './mock';
 import { createRealArchiveRepo } from './real/archive';
+import { createRealMyQuestionsRepo } from './real/myQuestions';
+import { createRealQuestionRepo } from './real/questions';
 import type { Repos } from './repositories';
 
 const mock = createMockRepos();
@@ -14,7 +16,9 @@ const mock = createMockRepos();
 export const repos: Repos = {
   archive: SESSION_MODE.kind === 'real' ? createRealArchiveRepo() : mock.archive, // P2-T4: 내 경험 읽기만
   cards: mock.cards, // TODO(P2-T7): real — GET /cards·/cards/{id}·/search, POST /reactions·/related
-  questions: mock.questions, // TODO(P2-T6): real — /questions/regenerate·/retry·/{id}/answer
+  myQuestions: SESSION_MODE.kind === 'real' ? createRealMyQuestionsRepo() : mock.myQuestions, // P2-T6: 질문 목록 읽기 (Claude 안 부름)
+  // P2-T6: 💰 regenerate·retry 는 Claude 호출. real 세션이면 서버로 (서버 주소 EXPO_PUBLIC_API_URL)
+  questions: SESSION_MODE.kind === 'real' ? createRealQuestionRepo() : mock.questions,
   analysis: mock.analysis, // TODO(P2-T9): real — /analysis·/analysis/feedback
   publish: mock.publish, // TODO(P2-T8): real — /publish/*
   activities: mock.activities, // TODO(P2-T5): real — GET /activities/search

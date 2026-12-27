@@ -117,3 +117,47 @@ export const otherUsersRow: Tables<'experience'> = {
   created_at: '2026-12-26T10:00:00.000000+00:00',
   updated_at: '2026-12-26T10:00:00.000000+00:00',
 };
+
+// ── 질문 (P2-T6). real 하영 기록과 같은 짜임: 더 적어보기 2 · 해볼 것 1 · 상상해보기 1 ──
+export const questionRowBase = {
+  id: 'q-1',
+  user_id: 'user-me',
+  experience_id: 'exp-1',
+  source_activity_name: '동아리 홍보',
+  type: 'try_next',
+  axis: null,
+  text: '포스터 대신 짧은 영상으로 홍보했다면?',
+  source: '포스터 제작 · 마감이 밀려 범위를 줄였다',
+  generation: 1,
+  saved: false,
+  memo: null,
+  answer: null,
+  answered_at: null,
+  is_done: false,
+  done_dismissed: false,
+  done_experience_id: null,
+  linked_experience_id: null,
+  notify_on_related: false,
+  related_new: false,
+  related_notified_at: null,
+  created_at: '2026-12-20T10:00:05.000000+00:00',
+} satisfies Tables<'question'>;
+
+export const questionBatchRowBase = {
+  id: 'batch-1',
+  user_id: 'user-me',
+  experience_id: 'exp-1',
+  generation: 1,
+  trigger: 'save',
+  status: 'done',
+  failure_reason: null,
+  error_detail: null,
+  attempts: 1,
+  input_hash: 'hash',
+  model: 'claude-sonnet-5-5',
+  prompt_version: 'v7',
+  no_new: false,
+  shown_texts: [],
+  created_at: '2026-12-20T10:00:01.000000+00:00',
+  finished_at: '2026-12-20T10:00:08.000000+00:00',
+} satisfies Tables<'question_batch'>;

@@ -58,3 +58,46 @@ export type AnswerResult = { id: string; answeredAt: string };
 
 // 질문 다시 만들기·다시 시도 → 준비 중 (question_batch 가 done 이 될 때까지)
 export type BatchStarted = { batchId: string; status: OrUnknown<'pending'>; generation: number | null; note: string | null };
+
+// ── 내 질문 목록 (Supabase 직접, P2-T6). question·question_batch 는 RLS 로 내 것만 ──
+// 앱은 담기·메모 등만 바꿀 수 있고 본문(text·source·type)은 못 바꿈 (db/002 컬럼 권한)
+export const BATCH_STATUSES = ['pending', 'done', 'failed'] as const;
+export type BatchStatus = (typeof BATCH_STATUSES)[number];
+// connection = "다시 시도" 가능 (retry) / model = 안내만 (db/001)
+export const BATCH_FAILURE_REASONS = ['connection', 'model'] as const;
+export type BatchFailureReason = (typeof BATCH_FAILURE_REASONS)[number];
+
+export type QuestionBatch = {
+  id: string;
+  generation: number;
+  status: OrUnknown<BatchStatus>;
+  failureReason: OrUnknown<BatchFailureReason> | null;
+  // 새로 만들 질문이 없었음 → 지운 것도 없음 ("새로 만들 질문이 없어요")
+  noNew: boolean;
+  createdAt: string;
+  finishedAt: string | null;
+};
+
+export type MyQuestion = {
+  id: string;
+  experienceId: string | null;
+  type: OrUnknown<QuestionType>;
+  axis: string | null;
+  text: string;
+  source: string;
+  generation: number;
+  saved: boolean;
+  memo: string | null;
+  // 더 적어보기 답
+  answer: string | null;
+  createdAt: string;
+};
+
+// 한 경험의 질문 화면에 필요한 것 전부. 상태는 features/question/state.ts 가 이걸로 정한다
+export type ExperienceQuestions = {
+  experienceCreatedAt: string;
+  // 가장 최근 생성 (없으면 null = 서버가 아직 batch 를 안 만듦)
+  batch: QuestionBatch | null;
+  // 지금 남아 있는 질문 전부 (서버가 새 생성이 done 될 때 담지 않고 답 안 한 것을 지움)
+  questions: MyQuestion[];
+};

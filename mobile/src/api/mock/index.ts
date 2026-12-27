@@ -18,7 +18,6 @@ import {
   toActivitySearch,
   toAnalysis,
   toAnswerResult,
-  toBatchStarted,
   toCardDetail,
   toCardPage,
   toFeedbackPattern,
@@ -39,6 +38,7 @@ import type { PiiCheckRaw } from '../manual-types';
 import type { Repos } from '../repositories';
 
 import { createMockArchiveRepo } from './archive';
+import { createMockQuestionStore, defaultMockQuestionStore } from './questions';
 
 import { MOCK_SPECIAL_ID as SPECIAL, mockDelay } from './config';
 
@@ -64,7 +64,7 @@ function findPii(text: string): PiiCheckRaw['found'] {
 
 const compact = (s: string) => s.replace(/\s+/g, '').toLowerCase();
 
-export function createMockRepos(): Repos {
+export function createMockRepos(questionStore: ReturnType<typeof createMockQuestionStore> = defaultMockQuestionStore): Repos {
   // ── 메모리 상태 ──
   const details: Record<string, S['CardDetail']> = {
     'card-1': clone(fx.cardDetail),
@@ -101,6 +101,7 @@ export function createMockRepos(): Repos {
 
   return {
     archive: createMockArchiveRepo(),
+    myQuestions: questionStore.repo,
     cards: {
       async list(params = {}) {
         await mockDelay();
@@ -158,11 +159,11 @@ export function createMockRepos(): Repos {
           });
         }
         regenLeft[experienceId] -= 1;
-        return toBatchStarted(clone(fx.batchStarted));
+        return questionStore.regenerate(experienceId);
       },
-      async retry() {
+      async retry(experienceId) {
         await mockDelay();
-        return toBatchStarted(clone(fx.batchStarted));
+        return questionStore.retry(experienceId);
       },
       async answer(questionId, text) {
         await mockDelay();
@@ -346,3 +347,4 @@ export function createMockRepos(): Repos {
 }
 
 export { MOCK_SPECIAL_ID, setMockArchiveScenario, setMockDelay } from './config';
+export { setMockQuestionScenario, type QuestionScenario } from './questions';
