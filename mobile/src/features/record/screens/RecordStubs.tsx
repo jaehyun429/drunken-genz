@@ -1,22 +1,24 @@
 // 기록 플로우의 뼈대 화면들 (ROUTING 4.3). ScreenStub 에 draft 상태와 동작을 붙인 것.
 // 디자인이 오면 이 파일의 화면들이 진짜 기록 화면으로 바뀐다 (P4 M4-3)
 import { Redirect, router, useFocusEffect, useLocalSearchParams, useNavigation, type Href } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Button, Text, View } from 'react-native';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Button, Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isAppError } from '@/api/AppError';
 import { ERROR_MESSAGES } from '@/constants/errors';
 import { useMyExperience } from '@/features/archive/hooks';
 import { ScreenStub } from '@/navigation/ScreenStub';
-import type { ScreenKey } from '@/navigation/screens';
+import { SCREENS, type ScreenKey } from '@/navigation/screens';
 
-import { hasContent, isDraftExpired, type Draft, type RecordStep } from '../draft';
+import { RECORD_STEPS, hasContent, isDraftExpired, type Draft, type RecordStep } from '../draft';
 import { useDraftHydrated, useDraftStore } from '../draftStore';
-import { fieldsFromExperience, readFields, validateForSave, type RecordFields } from '../fields';
+import { fieldsFromExperience, periodLabel, readFields, stepReady, validateForSave, type RecordFields } from '../fields';
 import { useCreateExperience, useUpdateExperience } from '../hooks';
 import { useRecordFlow } from '../RecordFlow';
 
-import { StepFields } from './StepFields';
+import { OFFICIAL_PICK_KEY, StepFields, type OfficialPick } from './StepFields';
+import { Chip, TagBar, WIRE, WireButton } from './wire';
 
 // 수정 모드에서 버전 확인용으로 draft 에 같이 두는 값 (저장된 경험의 updated_at 글자 그대로)
 const BASE_UPDATED_AT = '__baseUpdatedAt';
@@ -83,7 +85,7 @@ export function RecordEntry() {
   );
 }
 
-// /record/{step} — 단계를 열면 lastStep 을 남기고, 칸 입력·저장(P2-T5a)·기록 닫기를 붙인다
+// /record/{step} — 지은님 프로토타입 REC-01~07 모양 (와이어프레임, 12/27). 단계를 열면 lastStep 을 남기고, 칸 입력·다음·저장
 export function RecordStepStub({ id, step }: { id: ScreenKey; step: RecordStep }) {
   const { editId } = useRecordFlow();
   const navigation = useNavigation();
@@ -96,7 +98,7 @@ export function RecordStepStub({ id, step }: { id: ScreenKey; step: RecordStep }
   const create = useCreateExperience();
   const update = useUpdateExperience();
   const saving = create.isPending || update.isPending;
-  const [showProblems, setShowProblems] = useState(false);
+  const [devOpen, setDevOpen] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -106,7 +108,7 @@ export function RecordStepStub({ id, step }: { id: ScreenKey; step: RecordStep }
 
   // 수정 모드: 저장된 경험으로 칸을 한 번 채운다 (버전 확인용 updated_at 도 같이)
   const existing = useMyExperience(editId);
-  const loaded = !editId || (draft?.fields[BASE_UPDATED_AT] !== undefined);
+  const loaded = !editId || draft?.fields[BASE_UPDATED_AT] !== undefined;
   useEffect(() => {
     if (editId && !loaded && existing.data) {
       setFields({ ...fieldsFromExperience(existing.data), [BASE_UPDATED_AT]: existing.data.updatedAt }, editId);
@@ -114,17 +116,27 @@ export function RecordStepStub({ id, step }: { id: ScreenKey; step: RecordStep }
   }, [editId, loaded, existing.data, setFields]);
 
   const fields = readFields(draft?.fields ?? {});
+  const official = readOfficialPick(draft?.fields[OFFICIAL_PICK_KEY]);
   const problems = validateForSave(fields);
   const set = <K extends keyof RecordFields>(key: K, value: RecordFields[K]) => setField(key, value, editId);
   const error = create.error ?? update.error;
 
-  // 저장 버튼 (screens.ts exits 의 recordSaved). 검사 → insert/update → draft 지우고 저장 완료로
+  const index = RECORD_STEPS.indexOf(step);
+  const next = RECORD_STEPS[index + 1];
+  const canSave = problems.length === 0 && !saving;
+  const closeFlow = () => navigation.getParent()?.goBack(); // 쓴 내용이 있으면 record/_layout 이 "임시저장하고 나갈까요?"
+  const goBack = () => {
+    if (index === 0) closeFlow();
+    else if (router.canGoBack()) router.back();
+    else router.replace(stepHref(RECORD_STEPS[index - 1], editId));
+  };
+  const goNext = () => {
+    if (next) router.push(stepHref(next, editId));
+  };
+
+  // 저장: 검사 → insert/update → draft 지우고 저장 완료로. 실패하면 draft 는 폰에 그대로 (REC-07-④ "기기에 보관하고 다시 시도")
   const save = () => {
-    if (saving) return; // 저장 중에 또 눌러도 무시 (두 번 저장 방지)
-    if (problems.length) {
-      setShowProblems(true);
-      return;
-    }
+    if (saving || problems.length) return; // 저장 중 다시 누름 무시 (두 번 저장 방지)
     const summarize = !!fields.oneLiner.trim() || Object.values(fields.didNotes).some((n) => n.trim());
     const done = (experienceId: string) => {
       if (editId) clearEdit(editId);
@@ -147,48 +159,150 @@ export function RecordStepStub({ id, step }: { id: ScreenKey; step: RecordStep }
     update.reset();
   };
 
+  const stepProblems = problems.filter((p) => p.step === step);
+  const saveStep = index >= RECORD_STEPS.indexOf('did');
+
   return (
-    <ScreenStub
-      id={id}
-      onExit={(exit) => {
-        if ('to' in exit && exit.to === 'recordSaved') {
-          save();
-          return true;
-        }
-        return false;
-      }}
-      extra={
-        <View style={{ gap: 8 }}>
-          {editId && !loaded ? (
-            <Text>
-              {existing.isError ? `수정할 경험을 못 불러옴: ${isAppError(existing.error) ? existing.error.code : String(existing.error)}` : '수정할 경험 불러오는 중…'}
-            </Text>
-          ) : (
-            <StepFields step={step} f={fields} set={set} setAll={(all) => setFields(all, editId)} />
-          )}
-          <Text style={{ fontWeight: 'bold' }}>저장</Text>
-          <Text>{problems.length ? `아직 저장 못 함 — ${problems.length}개 남음` : '저장할 수 있음'}</Text>
-          {showProblems || problems.length === 0
-            ? problems.map((p) => <Text key={`${p.field}-${p.reason}`}>· [{p.step}] {p.reason}</Text>)
-            : null}
-          {saving ? <Text>저장 중… (다시 누르지 않아도 됨)</Text> : null}
-          {error ? (
-            <>
-              <Text>
-                에러: {isAppError(error) ? `${error.code} → 문구 "${ERROR_MESSAGES[error.code]}"${Object.keys(error.details).length ? ` · details ${JSON.stringify(error.details)}` : ''}` : String(error)}
+    <SafeAreaView style={{ flex: 1, backgroundColor: WIRE.white }} edges={['top', 'bottom']}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={index === 0 ? '기록 닫기' : '이전 단계'} onPress={goBack} hitSlop={12}>
+          <Text style={{ fontSize: 22, color: WIRE.ink }}>{index === 0 ? '✕' : '←'}</Text>
+        </Pressable>
+        <Text style={{ flex: 1, fontSize: 20, fontWeight: '700', color: WIRE.ink }}>{editId ? '기록 고치기' : '기록하기'}</Text>
+        <Text style={{ color: WIRE.sub }}>
+          {index + 1} / {RECORD_STEPS.length}
+        </Text>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        {editId && !loaded ? (
+          <Text>
+            {existing.isError ? `고칠 기록을 못 불러왔어요 (${isAppError(existing.error) ? existing.error.code : String(existing.error)})` : '고칠 기록 불러오는 중…'}
+          </Text>
+        ) : (
+          <>
+            <StepTags step={step} f={fields} />
+            <StepFields
+              step={step}
+              f={fields}
+              set={set}
+              setAll={(all) => setFields(all, editId)}
+              official={official}
+              setOfficial={(pick) => setField(OFFICIAL_PICK_KEY, pick, editId)}
+            />
+          </>
+        )}
+        {__DEV__ ? (
+          <View style={{ gap: 6, marginTop: 24 }}>
+            <Pressable onPress={() => setDevOpen((o) => !o)}>
+              <Text style={{ color: WIRE.sub, fontSize: 12 }}>
+                {devOpen ? '▾' : '▸'} 개발용 ({SCREENS[id].specId} · 저장 검사 {problems.length ? `${problems.length}개 남음` : '통과'})
               </Text>
-              {isAppError(error) && error.code === 'VERSION_CONFLICT' ? <Button title="최신 내용 다시 불러오기" onPress={() => void reload()} /> : null}
-              {isAppError(error) && error.code === 'NETWORK' ? (
-                <Text>저장됐는지 확실하지 않음 — 보관소에서 먼저 확인하고 다시 누르기 (자동으로 다시 보내지 않음, 명세_차이 B-03)</Text>
-              ) : null}
-            </>
-          ) : null}
-          <DraftPanel draft={draft} editId={editId} />
-          {/* 기록 모달 전체 닫기 (X). 쓴 내용이 있으면 record/_layout 이 "임시저장하고 나갈까요?" 를 묻는다 */}
-          <Button title="기록 닫기 (X)" onPress={() => navigation.getParent()?.goBack()} />
+            </Pressable>
+            {devOpen ? (
+              <>
+                {problems.map((p) => (
+                  <Text key={`${p.field}-${p.reason}`} style={{ fontSize: 12 }}>
+                    · [{p.step}] {p.reason}
+                  </Text>
+                ))}
+                <DraftPanel draft={draft} editId={editId} />
+              </>
+            ) : null}
+          </View>
+        ) : null}
+      </ScrollView>
+
+      <View style={{ borderTopWidth: 1, borderColor: WIRE.line, padding: 16, gap: 8 }}>
+        {saving ? <Text style={{ color: WIRE.sub }}>저장 중… (다시 누르지 않아도 돼요)</Text> : null}
+        {error ? <SaveError error={error} onRetry={save} onReload={() => void reload()} /> : null}
+        {!saveStep && stepProblems.length && hasTyped(step, fields) ? <Text style={{ color: WIRE.sub, fontSize: 13 }}>{stepProblems[0].reason}</Text> : null}
+        {saveStep && problems.length ? (
+          <Text style={{ color: WIRE.sub, fontSize: 13 }}>저장하려면: {problems.map((p) => p.reason).join(' · ')}</Text>
+        ) : null}
+        <BottomButtons step={step} ready={stepReady(step, fields)} canSave={canSave} onBack={goBack} onNext={goNext} onSave={save} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+// 단계별 아래 버튼 (프로토타입): 1 다음 / 2·3 이전·다음 / 4 저장하기·다음 / 5·6 건너뛰기·다음 / 7 저장하기
+// ROUTING 4.3 "4단계 이후 어느 단계에서든 저장" — 5·6단계는 프로토타입에 저장 버튼이 없어서 작은 글자 버튼으로 남김 (하영 확인 대기)
+function BottomButtons({ step, ready, canSave, onBack, onNext, onSave }: { step: RecordStep; ready: boolean; canSave: boolean; onBack: () => void; onNext: () => void; onSave: () => void }) {
+  const row = (children: ReactNode) => <View style={{ flexDirection: 'row', gap: 10 }}>{children}</View>;
+  switch (step) {
+    case 'activity':
+      return row(<WireButton title="다음" disabled={!ready} onPress={onNext} />);
+    case 'genre':
+    case 'role':
+      return row(
+        <>
+          <WireButton title="이전" kind="secondary" onPress={onBack} />
+          <WireButton title="다음" disabled={!ready} onPress={onNext} />
+        </>,
+      );
+    case 'did':
+      return row(
+        <>
+          <WireButton title="저장하기" kind="secondary" disabled={!canSave} onPress={onSave} />
+          <WireButton title="다음" onPress={onNext} />
+        </>,
+      );
+    case 'conditions':
+    case 'feelings':
+      return (
+        <View style={{ gap: 8 }}>
+          {row(
+            <>
+              <WireButton title="건너뛰기" kind="secondary" onPress={onNext} />
+              <WireButton title="다음" onPress={onNext} />
+            </>,
+          )}
+          <Pressable accessibilityRole="button" disabled={!canSave} onPress={onSave} style={{ alignSelf: 'center', opacity: canSave ? 1 : 0.35 }}>
+            <Text style={{ color: WIRE.sub, textDecorationLine: 'underline' }}>지금 저장하기</Text>
+          </Pressable>
         </View>
-      }
-    />
+      );
+    case 'one-liner':
+      return row(<WireButton title="저장하기" disabled={!canSave} onPress={onSave} />);
+  }
+}
+
+// 1~3단계: 손대기 전엔 빨간 안내를 안 띄움 (빈 화면부터 "2~40자" 가 보이지 않게)
+function hasTyped(step: RecordStep, f: RecordFields): boolean {
+  if (step === 'activity') return !!f.activityName;
+  if (step === 'role') return !!(f.role || f.periodStart || f.periodEnd);
+  return false;
+}
+
+// 위 회색 태그 (지금까지 고른 것). 2단계 "기록 태그" (REC-02), 3단계, 4단계부터 (REC-04)
+function StepTags({ step, f }: { step: RecordStep; f: RecordFields }) {
+  const status = f.status === 'in_progress' ? '진행 중' : '끝';
+  if (step === 'activity') return null;
+  if (step === 'genre') return <TagBar title="기록 태그" tags={[status, f.activityName.trim(), f.officialActivityId ? '공식 활동 연결됨' : '']} />;
+  if (step === 'role') return <TagBar tags={[status, f.activityName.trim(), f.genre ?? '']} />;
+  return <TagBar tags={[f.genre ?? '', f.type ?? '', f.role.trim(), periodLabel(f)]} />;
+}
+
+function readOfficialPick(raw: unknown): OfficialPick | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  return typeof r.name === 'string' ? { name: r.name, genre: typeof r.genre === 'string' ? r.genre : null, type: typeof r.type === 'string' ? r.type : null } : null;
+}
+
+function SaveError({ error, onRetry, onReload }: { error: unknown; onRetry: () => void; onReload: () => void }) {
+  const code = isAppError(error) ? error.code : null;
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={{ color: WIRE.ink }}>저장하지 못했어요. 쓴 내용은 폰에 남아 있어요. ({code ? ERROR_MESSAGES[code] : String(error)})</Text>
+      {code === 'NETWORK' ? (
+        // 응답만 끊기고 실제로는 저장됐을 수 있음 — 자동으로 다시 보내지 않음 (명세_차이 B-03)
+        <Text style={{ color: WIRE.sub, fontSize: 13 }}>저장됐는지 확실하지 않아요 — 보관소에서 먼저 확인한 뒤 다시 시도해 주세요</Text>
+      ) : null}
+      {code === 'VERSION_CONFLICT' ? <Chip label="최신 내용 다시 불러오기" onPress={onReload} /> : <Chip label="다시 시도" onPress={onRetry} />}
+      {__DEV__ && isAppError(error) && Object.keys(error.details).length ? (
+        <Text style={{ fontSize: 12, color: WIRE.sub }}>details {JSON.stringify(error.details)}</Text>
+      ) : null}
+    </View>
   );
 }
 

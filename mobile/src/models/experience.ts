@@ -54,7 +54,8 @@ export type ExperienceInput = {
   periodEnd: string; // 비면 null 로 저장
   place: string; // 비면 null
   didChips: string[];
-  didNotes: Record<string, string>;
+  didNotes: Record<string, string>; // 목록 칩·직접 입력 칩 모두 { 칩: 한 줄 }
+  customChips: string[]; // 한 일 직접 입력 (REC-04 "+ 직접 입력"). 한 일 칩과 합쳐 3개까지
   conditions: Partial<Record<ConditionKey, string[]>>;
   situationChips: string[];
   situationNotes: Record<string, string>;

@@ -25,6 +25,8 @@ export const MOCK_SPECIAL_ID = {
   staleExperience: 'exp-stale',
   // 남의 프로필 차단 관계 → 404 NOT_FOUND
   blockedUser: 'user-blocked',
+  // 공식 활동 검색에 이 글자가 있으면 NETWORK (REC-01a-③ 실패 화면 확인용)
+  activitySearchFail: '실패',
   // 내 카드의 질문 (카드 주인이 답할 수 있는 것)
   myCardQa: 'qa-3',
 } as const;

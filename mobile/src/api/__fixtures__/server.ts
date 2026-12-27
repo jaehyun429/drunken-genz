@@ -224,6 +224,10 @@ export const activitySearch = {
   items: [
     { id: 'act-1', name: '대학 축제 운영', organizer: '총학생회', record_count: 12, genre: '행사 운영', type: '학생회·행사', has_orgs: false },
     { id: 'act-2', name: '예비창업패키지', organizer: '창업진흥원', record_count: null, genre: '경영·마케팅', type: '대외활동', has_orgs: false },
+    // 프로토타입 REC-01a 예시 (과준 → 과제전)
+    { id: 'act-3', name: '2026-1 정보문화학과 과제전', organizer: '정보문화학과', record_count: 7, genre: '행사 운영', type: '학생회·행사', has_orgs: false },
+    { id: 'act-4', name: '2025-2 정보문화학과 과제전', organizer: '정보문화학과', record_count: 5, genre: '행사 운영', type: '학생회·행사', has_orgs: false },
+    { id: 'act-5', name: '과제전 준비위원회', organizer: '타 학과', record_count: null, genre: '행사 운영', type: null, has_orgs: false },
   ],
 } satisfies ActivitySearchResponseRaw;
 

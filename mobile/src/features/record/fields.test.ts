@@ -1,7 +1,20 @@
 // 기록 칸 검사 (P2-T5a): DB 제약과 같은 경계에서 막는지
 import { describe, expect, it } from '@jest/globals';
 
-import { EMPTY_FIELDS, chipsFromText, readFields, toggleChip, validateForSave, withGenre, type RecordFields } from './fields';
+import {
+  EMPTY_FIELDS,
+  chipsFromText,
+  chipsLostByGenre,
+  normalizeMonth,
+  oneLinerFromTemplate,
+  periodLabel,
+  readFields,
+  stepReady,
+  toggleChip,
+  validateForSave,
+  withGenre,
+  type RecordFields,
+} from './fields';
 
 const ok: RecordFields = {
   ...EMPTY_FIELDS,
@@ -9,14 +22,15 @@ const ok: RecordFields = {
   genre: '행사 운영',
   role: '부스 운영',
   periodStart: '2026-03',
+  periodEnd: '2026-06',
   didChips: ['현장 운영'],
 };
 const fieldsWithProblem = (f: Partial<RecordFields>) => validateForSave({ ...ok, ...f }).map((p) => p.field);
 
 describe('저장 전 검사', () => {
-  it('4단계까지 채우면 저장 가능, 빈 기록은 필수 5개가 남음', () => {
+  it('4단계까지 채우면 저장 가능, 빈 기록(끝난 활동)은 필수 6개가 남음', () => {
     expect(validateForSave(ok)).toEqual([]);
-    expect(validateForSave(EMPTY_FIELDS).map((p) => p.field)).toEqual(['activityName', 'genre', 'role', 'periodStart', 'didChips']);
+    expect(validateForSave(EMPTY_FIELDS).map((p) => p.field)).toEqual(['activityName', 'genre', 'role', 'periodStart', 'periodEnd', 'didChips']);
   });
 
   it('글자 수 경계 (DB char_length 와 같게, 앞뒤 공백 뺀 글자)', () => {
@@ -32,12 +46,13 @@ describe('저장 전 검사', () => {
     expect(fieldsWithProblem({ didNotes: { '현장 운영': '가'.repeat(81) } })).toContain('didNotes');
   });
 
-  it('기간: YYYY-MM, 끝이 시작보다 앞이면 안 됨, 끝은 비워도 됨', () => {
+  it('기간: YYYY-MM, 끝이 시작보다 앞이면 안 됨, 끝난 활동은 끝 달 필수·진행 중은 비워도 됨 (REC-03-②)', () => {
     expect(fieldsWithProblem({ periodStart: '2026-3' })).toContain('periodStart');
     expect(fieldsWithProblem({ periodStart: '2026-13' })).toContain('periodStart');
-    expect(fieldsWithProblem({ periodEnd: '2026-02' })).toContain('periodEnd');
+    expect(validateForSave({ ...ok, periodEnd: '2026-02' }).map((p) => p.reason)).toContain('끝나는 달이 시작보다 빨라요');
     expect(fieldsWithProblem({ periodEnd: '2026-03' })).toEqual([]);
-    expect(fieldsWithProblem({ periodEnd: '' })).toEqual([]);
+    expect(fieldsWithProblem({ periodEnd: '' })).toContain('periodEnd');
+    expect(fieldsWithProblem({ status: 'in_progress', periodEnd: '' })).toEqual([]);
   });
 
   it('칩 개수: 주로 한 일 1~3 (빈 칩·같은 칩은 안 셈), 상황·감정 2개까지, 기수 1~99', () => {
@@ -62,10 +77,11 @@ describe('draft → 칸', () => {
 });
 
 describe('칩 목록 (T5a-2)', () => {
-  it('목록 밖 칩은 막음 — 예전 자유 입력·다른 분야 칩. 기타 분야의 상황·감정은 직접 입력 됨', () => {
+  it('목록 밖 한 일 칩은 막음(직접 입력은 customChips 로), 상황은 직접 입력 됨, 다른 분야 상황 칩은 막음', () => {
     expect(fieldsWithProblem({ didChips: ['부스 운영'] })).toContain('didChips');
     expect(fieldsWithProblem({ didChips: ['기능 구현'] })).toContain('didChips'); // 개발·IT 칩을 행사 운영에
-    expect(fieldsWithProblem({ situationChips: ['기한 압박'] })).toContain('situationChips');
+    expect(fieldsWithProblem({ situationChips: ['기한 압박'] })).toContain('situationChips'); // 개발·IT 의 목록 칩
+    expect(fieldsWithProblem({ situationChips: ['직접 쓴 상황'] })).toEqual([]);
     expect(fieldsWithProblem({ genre: '기타', didChips: ['기획하기'], situationChips: ['직접 쓴 상황'] })).toEqual([]);
     expect(fieldsWithProblem({ emotionChips: ['좋았다', '직접 쓴 감정'] })).toEqual([]);
   });
@@ -86,9 +102,59 @@ describe('칩 목록 (T5a-2)', () => {
     expect(withGenre(before, '행사 운영')).toBe(before); // 같은 분야면 그대로
   });
 
+  it('직접 입력 한 일 (REC-04 + 직접 입력): 목록 칩과 합쳐 3개, 목록 칩 1개는 있어야 (DB), 길이', () => {
+    expect(fieldsWithProblem({ didChips: ['현장 운영'], customChips: ['부스 꾸미기'] })).toEqual([]);
+    expect(fieldsWithProblem({ didChips: ['현장 운영', '인원 배치'], customChips: ['a1', 'b2'] })).toContain('didChips');
+    expect(validateForSave({ ...ok, didChips: [], customChips: ['부스 꾸미기'] }).map((p) => p.reason)).toContain('목록에서 1개 이상 골라야 저장돼요');
+    expect(fieldsWithProblem({ customChips: ['가'.repeat(16)] })).toContain('customChips');
+    // 분야를 바꿔도 직접 입력 칩과 그 보강은 남음
+    const f = withGenre({ ...ok, customChips: ['부스 꾸미기'], didNotes: { '부스 꾸미기': '풍선' } }, '개발·IT');
+    expect(f.customChips).toEqual(['부스 꾸미기']);
+    expect(f.didNotes).toEqual({ '부스 꾸미기': '풍선' });
+  });
+
+  it('분야를 바꾸면 빠질 칩 (확인 창용) — 직접 입력 상황은 안 빠짐', () => {
+    const f: RecordFields = { ...ok, didChips: ['기획하기', '현장 운영'], situationChips: ['연락 차질', '직접 쓴 상황'] };
+    expect(chipsLostByGenre(f, '개발·IT')).toEqual(['현장 운영', '연락 차질']);
+    expect(withGenre(f, '개발·IT').situationChips).toEqual(['직접 쓴 상황']);
+    expect(chipsLostByGenre(f, '행사 운영')).toEqual([]);
+  });
+
   it('칩 누르기: 넣고 빼기, max 넘으면 안 들어감', () => {
     expect(toggleChip(['a'], 'b', 2)).toEqual(['a', 'b']);
     expect(toggleChip(['a', 'b'], 'c', 2)).toEqual(['a', 'b']);
     expect(toggleChip(['a', 'b'], 'a', 2)).toEqual(['b']);
+  });
+});
+
+describe('단계·기간·한 줄 (프로토타입 REC-01~07)', () => {
+  it('다음 버튼: 1단계 활동명, 2단계 분야, 3단계 역할·기간. 5~7단계는 늘 켜짐', () => {
+    expect(stepReady('activity', EMPTY_FIELDS)).toBe(false);
+    expect(stepReady('activity', { ...EMPTY_FIELDS, activityName: '과준위' })).toBe(true);
+    expect(stepReady('genre', EMPTY_FIELDS)).toBe(false);
+    expect(stepReady('genre', { ...EMPTY_FIELDS, genre: '행사 운영' })).toBe(true);
+    expect(stepReady('role', { ...ok, periodEnd: '' })).toBe(false);
+    expect(stepReady('role', { ...ok, status: 'in_progress', periodEnd: '' })).toBe(true);
+    expect(stepReady('conditions', EMPTY_FIELDS)).toBe(true);
+  });
+
+  it('달 입력: 2026.05·2026-5·2026/05 → 2026-05, 이상한 값은 그대로', () => {
+    expect(normalizeMonth('2026.05')).toBe('2026-05');
+    expect(normalizeMonth('2026-5')).toBe('2026-05');
+    expect(normalizeMonth('2026/05')).toBe('2026-05');
+    expect(normalizeMonth('2026.13')).toBe('2026.13');
+    expect(normalizeMonth('2026.')).toBe('2026.');
+  });
+
+  it('기간 태그: 같은 해면 2026.05~06, 진행 중이면 2026.05~', () => {
+    expect(periodLabel({ periodStart: '2026-05', periodEnd: '2026-06', status: 'done' })).toBe('2026.05~06');
+    expect(periodLabel({ periodStart: '2025-11', periodEnd: '2026-02', status: 'done' })).toBe('2025.11~2026.02');
+    expect(periodLabel({ periodStart: '2026-05', periodEnd: '', status: 'in_progress' })).toBe('2026.05~');
+  });
+
+  it('문장 틀: ~했지만 ~했어 + 감정 2개 → "힘들었지만 뿌듯했어", 감정이 모자라면 틀 그대로', () => {
+    expect(oneLinerFromTemplate('~했지만 ~했어', { ...ok, emotionChips: ['힘들었다', '뿌듯했다'] })).toBe('힘들었지만 뿌듯했어');
+    expect(oneLinerFromTemplate('~했지만 ~했어', { ...ok, emotionChips: ['좋았다'] })).toBe('~했지만 ~했어');
+    expect(oneLinerFromTemplate('다음엔 ~해보고 싶어', ok)).toBe('다음엔 ~해보고 싶어');
   });
 });

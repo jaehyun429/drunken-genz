@@ -135,6 +135,7 @@ export type ExperienceWrite = Pick<
   | 'place'
   | 'did_chips'
   | 'did_notes'
+  | 'custom_chips'
   | 'conditions'
   | 'situation_chips'
   | 'situation_notes'
@@ -153,6 +154,7 @@ function notesFor(selected: string[], notes: Record<string, string>): Record<str
 export function toExperienceWrite(input: ExperienceInput): ExperienceWrite {
   if (!input.genre) throw new AppError('VALIDATION_FAILED', '분야 없음', { details: { field: 'genre' } });
   const did = chips(input.didChips);
+  const custom = chips(input.customChips).filter((c) => !did.includes(c));
   const situation = chips(input.situationChips);
   const conditions = Object.fromEntries(Object.entries(input.conditions).map(([k, v]) => [k, chips(v ?? [])]).filter(([, v]) => v.length));
   return {
@@ -167,7 +169,8 @@ export function toExperienceWrite(input: ExperienceInput): ExperienceWrite {
     period_end: blankToNull(input.periodEnd),
     place: blankToNull(input.place),
     did_chips: did,
-    did_notes: notesFor(did, input.didNotes),
+    did_notes: notesFor([...did, ...custom], input.didNotes),
+    custom_chips: custom,
     conditions,
     situation_chips: situation,
     situation_notes: notesFor(situation, input.situationNotes),

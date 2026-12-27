@@ -31,7 +31,8 @@ const input: ExperienceInput = {
   periodEnd: '',
   place: ' ',
   didChips: ['부스 운영', ' 부스 운영 ', '일정 관리'],
-  didNotes: { '부스 운영': ' 줄을 줄였다 ', '고르지 않은 칩': '버려짐', '일정 관리': '  ' },
+  didNotes: { '부스 운영': ' 줄을 줄였다 ', '고르지 않은 칩': '버려짐', '일정 관리': '  ', '직접 쓴 일': '내가 쓴 보강' },
+  customChips: [' 직접 쓴 일 ', '부스 운영'],
   conditions: { scale: ['2~5명'], method: [] },
   situationChips: [],
   situationNotes: {},
@@ -69,7 +70,9 @@ describe('DB 로 보내는 칸', () => {
       place: null,
       one_liner: null,
       did_chips: ['부스 운영', '일정 관리'],
-      did_notes: { '부스 운영': '줄을 줄였다' },
+      did_notes: { '부스 운영': '줄을 줄였다', '직접 쓴 일': '내가 쓴 보강' },
+      // 직접 입력 칩: 공백 정리, 목록 칩과 같은 글자는 빼고 (두 번 세지 않게)
+      custom_chips: ['직접 쓴 일'],
       conditions: { scale: ['2~5명'] },
     });
   });

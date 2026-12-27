@@ -48,7 +48,9 @@ export const SITUATION_FREE_INPUT_GENRES: readonly Genre[] = ['기타'];
 // 감정 — 분야 상관없이. 직접 입력도 됨 (EMOTION_FREE_INPUT)
 export const EMOTION_CHIPS = ['좋았다', '뿌듯했다', '재밌었다', '힘들었다', '부담됐다', '아쉬웠다', '당황했다', '지루했다', '아직 모르겠다'] as const;
 export const EMOTION_FREE_INPUT = true;
-// TODO(기획): 양가감정 문장 틀, 감정 외 칸(한 일·기타 아닌 분야의 상황)의 직접 입력 허용 여부 — 지은님께 묻는 중 (12/27)
+// 직접 입력 (12/27 지은님 프로토타입 REC-04·06 "+ 직접 입력"):
+//   한 일 → experience.custom_chips (서버가 did_chips 와 합쳐 읽음). 상황·감정 → situation_chips·emotion_chips 에 글자 그대로
+// TODO(기획): 직접 입력 칩 길이 (DB 검사 없음, 임시 CUSTOM_CHIP_MAX), 한 일을 직접 입력만 골랐을 때 (DB did_chips 1개 이상 → 명세_차이 B-06)
 
 // 분야에 맞는 한 일 칩 (공통 + 분야별). 분야를 안 골랐으면 빈 목록 — 분야부터 고르게
 export function didChipsFor(genre: Genre | null): readonly string[] {
@@ -63,6 +65,20 @@ export function situationIsFreeInput(genre: Genre | null): boolean {
   return !!genre && SITUATION_FREE_INPUT_GENRES.includes(genre);
 }
 
-// 조건(5단계) 칸 이름 — docs/앱_기록_저장_안내.md "{ scale, method, my_role, autonomy }". 값 목록은 TODO(기획)
+// 조건(5단계) 칸 이름 — docs/앱_기록_저장_안내.md "{ scale, method, my_role, autonomy }"
 export const CONDITION_KEYS = ['scale', 'method', 'my_role', 'autonomy'] as const;
 export type ConditionKey = (typeof CONDITION_KEYS)[number];
+
+// 조건 값 (지은님 프로토타입 REC-05, 12/27). 축마다 여러 개 고를 수 있음. 저장은 { scale: ['6~15명'], ... } 글자 그대로
+// 규모는 '6명 이상'처럼 넓은 구간을 쓰지 않음 (REC-05-②)
+export const CONDITION_LABELS: Record<ConditionKey, string> = { scale: '규모', method: '방식', my_role: '내 역할', autonomy: '자율성' };
+export const CONDITION_VALUES: Record<ConditionKey, readonly string[]> = {
+  scale: ['혼자', '2~5명', '6~15명', '16명 이상'],
+  method: ['대면', '비대면', '혼합'],
+  my_role: ['총괄', '파트 담당', '팀원'],
+  autonomy: ['정해진 틀', '일부 자율', '스스로 설계'],
+};
+
+// 한 줄 문장 틀 (REC-07-①). 고르면 입력창에 앞부분이 채워짐. '~했지만 ~했어' 가 양가감정
+export const ONE_LINER_TEMPLATES = ['~할 때 ~해서 좋았어', '~했지만 ~했어', '다음엔 ~해보고 싶어'] as const;
+export type OneLinerTemplate = (typeof ONE_LINER_TEMPLATES)[number];

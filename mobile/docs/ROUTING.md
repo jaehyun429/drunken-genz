@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.10 (2026-12-27, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.11 (2026-12-27, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -156,7 +156,7 @@ app/
 
 | 화면 ID | 화면 | URL | 필수 | 데이터 |
 |---|---|---|---|---|
-| REC-01 | 활동 찾기 (상태·활동명·공식 활동·기수) | `/record/activity` | ✅ | API `GET /activities/search` · 공식 활동 고르면 분야·유형 미리 채움 · ~~`GET /activities/{id}/orgs`~~ 운영기관 빠짐 (12/7 회의, PR #29 → `has_orgs` 늘 false). 운영기관 칸 안 만듦 |
+| REC-01 | 활동 찾기 (상태·활동명·공식 활동·기수) | `/record/activity` | ✅ | API `GET /activities/search` · 공식 활동 고르면 2단계에 분야 **추천만** (자동 선택 안 함 — 지은님 프로토타입 REC-02-①, 12/27) · ~~`GET /activities/{id}/orgs`~~ 운영기관 빠짐 (12/7 회의, PR #29 → `has_orgs` 늘 false). 운영기관 칸 안 만듦 |
 | REC-02 | 분류 (분야·유형) | `/record/genre` | ✅ | 로컬 칩 상수 |
 | REC-03 | 역할·기간·장소 | `/record/role` | ✅ | — |
 | REC-04 | 주로 한 일 (칩 1~3 + 보강 80자) | `/record/did` | ✅ **저장 버튼 등장** | — |
@@ -168,7 +168,7 @@ app/
 - 모든 단계 params: `?editId=` (있으면 수정 모드. 저장은 `update ... eq(updated_at)` → 0행이면 `VERSION_CONFLICT`)
 - 상태: **draft 스토어**(Zustand + AsyncStorage persist, 7일). 단계 화면은 스토어만 읽고 쓴다. 서버 저장은 `saved`로 갈 때 한 번
 - **수정 모드는 draft와 칸을 따로 쓴다** (`newDraft` / `editDraft`). 같은 칸을 쓰면 쓰다 만 새 기록(폰 임시저장)을 덮어씀. 수정 모드는 persist 하지 않고, `record/index`의 "이어서 쓸까요?"도 건너뛴다
-- 4단계 이후 어느 단계에서든 "저장" → 남은 단계는 건너뜀
+- 4단계 이후 어느 단계에서든 "저장" → 남은 단계는 건너뜀. (12/27 지은님 프로토타입은 5·6단계 아래 버튼이 건너뛰기·다음뿐 — 앱은 작은 "지금 저장하기"로 남겨 둠, 하영 확인 대기)
 - 저장 후 이동: 한 줄·보강이 있으면 `/experience/[id]/summarize`, 없으면 `/experience/[id]` (`router.replace`, 기록 모달은 닫힘 → 뒤로가기로 기록 화면에 안 돌아감)
 - 단계별 라우트를 고른 이유 → R-2
 
@@ -318,6 +318,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-27 | v0.3.11 4.3: 공식 활동은 분야 추천만(자동 선택 안 함), 5·6단계 저장 버튼 메모 (지은님 프로토타입 REC-01~07) |
 | 2026-12-27 | v0.3.10 0.6: 지금 쓰는 서버 = 재현 맥 + ngrok(`/team` 경로), 꺼지면 NETWORK 정상, 저장·regenerate 는 Claude 비용, 웹은 CORS 허용 필요 |
 | 2026-12-27 | v0.3.9 6장: 세션 확인 중(loading)엔 가드를 정하지 않고 로딩 글자만, 로그아웃 때 들어온 링크는 기억했다가 로그인 뒤 이동 (5장 장치를 일반 링크까지) |
 | 2026-12-27 | v0.3.8 #40 머지 반영: 머리말·5장 기준을 main 으로, 4.4 회차 기록 — 끝난 경험은 추가·수정만 막힘(보기·지우기 됨, 소윤 확인), 8장 배포 위치 이슈 #43·Vault 비어 있음 |

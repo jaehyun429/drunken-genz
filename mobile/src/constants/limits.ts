@@ -19,6 +19,9 @@ export const QA_TEXT_MAX = 100;
 export const ACTIVITY_SEARCH_MIN_CHARS = 2;
 export const ACTIVITY_SEARCH_MAX = 5;
 
+// 직접 입력 칩 한 개 길이. DB 검사 없음 — TODO(기획): 기준 (목록 칩은 2~6자 범용어, REC-04-①)
+export const CUSTOM_CHIP_MAX = 15;
+
 // 질문 다시 만들기: 기록당 24시간에 1번 + 더 적어보기에 답할 때마다 1번 (API 명세 0번 QUESTION_REGEN_LIMIT)
 export const QUESTION_REGEN_PER_WINDOW = 1;
 export const QUESTION_REGEN_WINDOW_HOURS = 24;

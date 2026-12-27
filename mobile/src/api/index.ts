@@ -6,6 +6,7 @@
 import { SESSION_MODE } from '@/auth/sessionMode';
 
 import { createMockRepos } from './mock';
+import { createRealActivityRepo } from './real/activities';
 import { createRealArchiveRepo } from './real/archive';
 import { createRealMyQuestionsRepo } from './real/myQuestions';
 import { createRealQuestionRepo } from './real/questions';
@@ -21,7 +22,7 @@ export const repos: Repos = {
   questions: SESSION_MODE.kind === 'real' ? createRealQuestionRepo() : mock.questions,
   analysis: mock.analysis, // TODO(P2-T9): real — /analysis·/analysis/feedback
   publish: mock.publish, // TODO(P2-T8): real — /publish/*
-  activities: mock.activities, // TODO(P2-T5): real — GET /activities/search
+  activities: SESSION_MODE.kind === 'real' ? createRealActivityRepo() : mock.activities, // GET /activities/search (Claude 안 부름)
   pii: mock.pii, // TODO(P2-T5): real — POST /pii-check
   profiles: mock.profiles, // TODO(소윤): 서버 미구현 GET /profiles/{id}
   recordAi: mock.recordAi, // TODO(소윤): 서버 미구현 /summarize·/flow-summary

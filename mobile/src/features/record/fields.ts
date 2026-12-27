@@ -6,16 +6,19 @@ import {
   EMOTION_CHIPS,
   EMOTION_FREE_INPUT,
   GENRES,
+  SITUATION_CHIPS_BY_GENRE,
   didChipsFor,
   situationChipsFor,
   situationIsFreeInput,
   type ActivityType,
   type Genre,
+  type OneLinerTemplate,
 } from '@/constants/choices';
 import {
   ACTIVITY_NAME_MAX,
   ACTIVITY_NAME_MIN,
   CHIP_NOTE_MAX,
+  CUSTOM_CHIP_MAX,
   DID_CHIPS_MAX,
   DID_CHIPS_MIN,
   EMOTION_CHIPS_MAX,
@@ -48,6 +51,7 @@ export const EMPTY_FIELDS: RecordFields = {
   place: '',
   didChips: [],
   didNotes: {},
+  customChips: [],
   conditions: {},
   situationChips: [],
   situationNotes: {},
@@ -77,6 +81,7 @@ export function readFields(raw: Record<string, unknown>): RecordFields {
     place: str(raw.place),
     didChips: list(raw.didChips),
     didNotes: notes(raw.didNotes),
+    customChips: list(raw.customChips),
     conditions: Object.fromEntries(CONDITION_KEYS.map((k) => [k, list(cond[k])]).filter(([, v]) => v.length)),
     situationChips: list(raw.situationChips),
     situationNotes: notes(raw.situationNotes),
@@ -101,6 +106,7 @@ export function fieldsFromExperience(e: MyExperience): RecordFields {
     place: e.place ?? '',
     didChips: e.didChips,
     didNotes: e.didNotes,
+    customChips: e.customChips,
     conditions: Object.fromEntries(
       CONDITION_KEYS.map((k) => [k, Array.isArray(cond[k]) ? (cond[k] as unknown[]).filter((x): x is string => typeof x === 'string') : []]).filter(
         ([, v]) => v.length,
@@ -129,19 +135,26 @@ export function validateForSave(f: RecordFields): FieldProblem[] {
   if (!f.genre) add('genre', 'genre', '분야 고르기 (필수)');
   if (len(f.role) < ROLE_MIN || len(f.role) > ROLE_MAX) add('role', 'role', `역할 ${ROLE_MIN}~${ROLE_MAX}자`);
   if (!PERIOD_PATTERN.test(f.periodStart)) add('periodStart', 'role', '시작 달 YYYY-MM');
-  if (f.periodEnd && !PERIOD_PATTERN.test(f.periodEnd)) add('periodEnd', 'role', '끝 달 YYYY-MM');
-  else if (f.periodEnd && PERIOD_PATTERN.test(f.periodStart) && f.periodEnd < f.periodStart) add('periodEnd', 'role', '끝 달이 시작보다 앞');
+  // 끝난 활동은 끝 달 필수, 진행 중은 끝 달 없음 (프로토타입 REC-03-②, 12/27)
+  if (f.status === 'done' && !f.periodEnd) add('periodEnd', 'role', '끝난 달을 적어 주세요');
+  else if (f.periodEnd && !PERIOD_PATTERN.test(f.periodEnd)) add('periodEnd', 'role', '끝 달 YYYY-MM');
+  else if (f.periodEnd && PERIOD_PATTERN.test(f.periodStart) && f.periodEnd < f.periodStart) add('periodEnd', 'role', PERIOD_END_BEFORE_START);
   if (len(f.place) > PLACE_MAX) add('place', 'role', `장소 ${PLACE_MAX}자 이하`);
   const did = cleanChips(f.didChips);
-  if (did.length < DID_CHIPS_MIN || did.length > DID_CHIPS_MAX) add('didChips', 'did', `주로 한 일 ${DID_CHIPS_MIN}~${DID_CHIPS_MAX}개`);
+  const custom = customOnly(f);
+  // 목록 칩 + 직접 입력 합쳐 3개까지. DB 는 목록 칩(did_chips)이 1개 이상이어야 받음 (명세_차이 B-06)
+  if (did.length + custom.length > DID_CHIPS_MAX) add('didChips', 'did', `주로 한 일은 ${DID_CHIPS_MAX}개까지`);
+  else if (did.length < DID_CHIPS_MIN)
+    add('didChips', 'did', custom.length ? '목록에서 1개 이상 골라야 저장돼요' : `주로 한 일 ${DID_CHIPS_MIN}개 이상`);
+  if (custom.some((c) => [...c].length > CUSTOM_CHIP_MAX)) add('customChips', 'did', `직접 입력은 ${CUSTOM_CHIP_MAX}자까지`);
   // 목록 밖 칩 (분야를 바꿨거나 예전 자유 입력 기록을 고칠 때) — 칩 글자가 갈라지면 분석·질문이 다른 칩으로 셈
   if (f.genre && did.some((c) => !didChipsFor(f.genre).includes(c))) add('didChips', 'did', '목록에 없는 한 일 칩 — 다시 고르기');
   if (Object.values(f.didNotes).some((n) => len(n) > CHIP_NOTE_MAX)) add('didNotes', 'did', `보강 ${CHIP_NOTE_MAX}자 이하`);
   if (cleanChips(f.situationChips).length > SITUATION_CHIPS_MAX) add('situationChips', 'feelings', `상황 ${SITUATION_CHIPS_MAX}개까지`);
   if (Object.values(f.situationNotes).some((n) => len(n) > CHIP_NOTE_MAX)) add('situationNotes', 'feelings', `상황 보강 ${CHIP_NOTE_MAX}자 이하`);
+  // 상황은 직접 입력이 되므로(REC-06) 목록 밖 글자도 받는다. 다른 분야의 목록 칩만 막음 (분야를 바꾼 뒤 남은 것)
   const situation = cleanChips(f.situationChips);
-  if (f.genre && !situationIsFreeInput(f.genre) && situation.some((c) => !situationChipsFor(f.genre).includes(c)))
-    add('situationChips', 'feelings', '목록에 없는 상황 칩 — 다시 고르기');
+  if (f.genre && situation.some((c) => isOtherGenreSituation(c, f.genre))) add('situationChips', 'feelings', '다른 분야의 상황 칩 — 다시 고르기');
   if (cleanChips(f.emotionChips).length > EMOTION_CHIPS_MAX) add('emotionChips', 'feelings', `감정 ${EMOTION_CHIPS_MAX}개까지`);
   if (!EMOTION_FREE_INPUT && cleanChips(f.emotionChips).some((c) => !(EMOTION_CHIPS as readonly string[]).includes(c)))
     add('emotionChips', 'feelings', '목록에 없는 감정');
@@ -159,17 +172,36 @@ export function chipsFromText(text: string): string[] {
   return text.split(',').map((c) => c.trim()).filter(Boolean);
 }
 
-// 분야를 바꾸면 그 분야에 없는 칩(과 그 보강)은 선택에서 빠진다 (12/27 하영). 기타의 상황은 직접 입력이라 다른 분야 칩은 빠짐
+// 어느 분야의 목록 칩인지 (직접 입력이면 false)
+const ALL_SITUATION_CHIPS = new Set(Object.values(SITUATION_CHIPS_BY_GENRE).flat());
+function isOtherGenreSituation(chip: string, genre: Genre | null): boolean {
+  return ALL_SITUATION_CHIPS.has(chip) && !situationChipsFor(genre).includes(chip);
+}
+
+// 직접 입력 한 일 (목록 칩과 같은 글자는 빼고)
+export function customOnly(f: RecordFields): string[] {
+  const did = cleanChips(f.didChips);
+  return cleanChips(f.customChips).filter((c) => !did.includes(c));
+}
+
+// 분야를 바꾸면 빠질 칩 (확인 창용, REC-02-①). 직접 입력 칩은 안 빠짐
+export function chipsLostByGenre(f: RecordFields, genre: Genre): string[] {
+  if (f.genre === genre) return [];
+  const next = withGenre(f, genre);
+  return [...f.didChips.filter((c) => !next.didChips.includes(c)), ...f.situationChips.filter((c) => !next.situationChips.includes(c))];
+}
+
+// 분야를 바꾸면 그 분야에 없는 목록 칩(과 그 보강)은 선택에서 빠진다 (12/27 하영). 직접 입력한 상황은 남음
 export function withGenre(f: RecordFields, genre: Genre): RecordFields {
   if (f.genre === genre) return f;
   const did = f.didChips.filter((c) => didChipsFor(genre).includes(c));
-  const situation = situationIsFreeInput(genre) ? [] : f.situationChips.filter((c) => situationChipsFor(genre).includes(c));
+  const situation = f.situationChips.filter((c) => (situationIsFreeInput(genre) ? !ALL_SITUATION_CHIPS.has(c) : !isOtherGenreSituation(c, genre)));
   const keep = (notes: Record<string, string>, chips: string[]) => Object.fromEntries(Object.entries(notes).filter(([k]) => chips.includes(k)));
   return {
     ...f,
     genre,
     didChips: did,
-    didNotes: keep(f.didNotes, did),
+    didNotes: keep(f.didNotes, [...did, ...f.customChips]),
     situationChips: situation,
     situationNotes: keep(f.situationNotes, situation),
   };
@@ -179,4 +211,55 @@ export function withGenre(f: RecordFields, genre: Genre): RecordFields {
 export function toggleChip(selected: string[], chip: string, max: number): string[] {
   if (selected.includes(chip)) return selected.filter((c) => c !== chip);
   return selected.length >= max ? selected : [...selected, chip];
+}
+
+export const PERIOD_END_BEFORE_START = '끝나는 달이 시작보다 빨라요';
+
+// 단계마다 "다음"을 켤 수 있는지 (프로토타입 REC-01-④·02-③·03-④). 4단계부터는 저장 검사(validateForSave)가 그대로
+export function stepReady(step: RecordStep, f: RecordFields): boolean {
+  const problems = validateForSave(f).filter((p) => p.step === step);
+  switch (step) {
+    case 'activity':
+    case 'genre':
+    case 'role':
+      return problems.length === 0;
+    default:
+      return true; // 5~7단계는 선택
+  }
+}
+
+// "2026.05"·"2026-5"·"2026/05" → "2026-05" (DB 는 YYYY-MM). 모양이 다르면 그대로 (검사가 막음)
+export function normalizeMonth(text: string): string {
+  const m = /^\s*(\d{4})\s*[.\-/]\s*(\d{1,2})\s*\.?\s*$/.exec(text);
+  if (!m) return text;
+  const month = Number(m[2]);
+  return month >= 1 && month <= 12 ? `${m[1]}-${String(month).padStart(2, '0')}` : text;
+}
+
+// "2026-05" → "2026.05" (화면 표시, 프로토타입 모양)
+export function displayMonth(value: string): string {
+  return PERIOD_PATTERN.test(value) ? value.replace('-', '.') : value;
+}
+
+// "2026-05" ~ "2026-06" → "2026.05~06" (같은 해), 진행 중이면 "2026.05~"
+export function periodLabel(f: Pick<RecordFields, 'periodStart' | 'periodEnd' | 'status'>): string {
+  if (!PERIOD_PATTERN.test(f.periodStart)) return '';
+  const start = displayMonth(f.periodStart);
+  if (f.status === 'in_progress' || !PERIOD_PATTERN.test(f.periodEnd)) return `${start}~`;
+  return f.periodEnd.slice(0, 4) === f.periodStart.slice(0, 4) ? `${start}~${f.periodEnd.slice(5)}` : `${start}~${displayMonth(f.periodEnd)}`;
+}
+
+// 감정 칩 "힘들었다" → 문장 조각. 목록 감정은 모두 "~었다/았다/했다/됐다/겠다" 꼴
+const stem = (emotion: string) => (emotion.endsWith('다') ? emotion.slice(0, -1) : emotion);
+
+// 문장 틀 고르기 (REC-07-①②): 고른 칩으로 만든 제안 문장. 칩이 모자라면 틀 글자 그대로 (빈칸 ~ 을 채우게)
+export function oneLinerFromTemplate(template: OneLinerTemplate, f: RecordFields): string {
+  const emotions = cleanChips(f.emotionChips).filter((e) => e.endsWith('다'));
+  switch (template) {
+    case '~했지만 ~했어':
+      return emotions.length >= 2 ? `${stem(emotions[0])}지만 ${stem(emotions[1])}어` : template;
+    case '~할 때 ~해서 좋았어':
+    case '다음엔 ~해보고 싶어':
+      return template;
+  }
 }

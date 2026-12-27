@@ -244,8 +244,10 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
     activities: {
       async search(q) {
         await mockDelay();
-        // 서버는 초성·별칭도 찾지만 mock 은 글자 포함만
+        // 서버는 초성·별칭도 찾지만 mock 은 글자 포함만 (+ 줄임말 '과준' 하나만 흉내)
         if (compact(q).length < ACTIVITY_SEARCH_MIN_CHARS) return [];
+        if (compact(q).includes(SPECIAL.activitySearchFail)) throw new AppError('NETWORK', 'mock: 검색 실패');
+        if (compact(q).includes('과준')) return toActivitySearch({ items: clone(fx.activitySearch.items).filter((a) => a.name.includes('과제전')) });
         const items = fx.activitySearch.items.filter((a) => compact(a.name).includes(compact(q)));
         return toActivitySearch({ items: clone(items).slice(0, ACTIVITY_SEARCH_MAX) });
       },
