@@ -1,0 +1,59 @@
+// 3D 실험실 상수. 굳으면 P5 에서 theme.ts 등으로 옮긴다
+export const SHAPES = ['roof', 'block', 'pillar', 'beam', 'arch'] as const;
+export type Shape = (typeof SHAPES)[number];
+
+// 디자이너 확정 HEX
+export const PAINT_COLORS = [
+  { name: 'RED', hex: '#D6684E' },
+  { name: 'YELLOW', hex: '#E7B94B' },
+  { name: 'GREEN', hex: '#6F956C' },
+  { name: 'BLUE', hex: '#6698CA' },
+] as const;
+
+// 원본 GLB 재질 값
+export const ROUGHNESS = { paint: 0.76, wood: 0.51 } as const;
+
+// scripts/optimize-models.mjs 의 PAINT_MEAN 과 같은 값 (지금 구워진 paint.jpg 의 평균 밝기)
+export const BAKED_PAINT_MEAN = 0.93;
+
+export type Tuning = { paintMean: number; hemi: number; key: number; fill: number };
+
+// SPEC 4.2 조명 세기
+export const DEFAULT_TUNING: Tuning = { paintMean: BAKED_PAINT_MEAN, hemi: 1.7, key: 2.2, fill: 0.5 };
+// L1 에서 블록 정면이 HEX 에 가장 가까웠던 값 (주광만 올림). 디자이너 확인 전
+export const TUNED_TUNING: Tuning = { ...DEFAULT_TUNING, key: 3.1 };
+
+export const TUNING_CONTROLS: { key: keyof Tuning; label: string; step: number; min: number; max: number }[] = [
+  { key: 'paintMean', label: '페인트 밝기 (PAINT_MEAN)', step: 0.01, min: 0.6, max: 1 },
+  { key: 'hemi', label: '환경광 (Hemisphere)', step: 0.1, min: 0, max: 5 },
+  { key: 'key', label: '주광 (Directional)', step: 0.1, min: 0, max: 6 },
+  { key: 'fill', label: '보조광 (Directional)', step: 0.1, min: 0, max: 3 },
+];
+
+// SPEC 4.2 조명 색·방향, 배경
+export const LIGHTS = {
+  hemiSky: '#ffffff',
+  hemiGround: '#a7b2d4',
+  keyPosition: [-2.5, 6, 8],
+  fillPosition: [4, 2, -3],
+  fillColor: '#dfe6ff',
+} as const;
+export const BACKGROUND = { top: '#F3F5F9', bottom: '#A9BBDF' } as const;
+
+export type ViewAngle = 'front' | 'angled';
+// 카메라 방향. 정면도 SPEC 4.3 처럼 조금 위에서 본다 (거리 × 0.14)
+export const VIEW_DIRECTION: Record<ViewAngle, [number, number, number]> = {
+  front: [0, 0.14, 1],
+  angled: [-0.45, 0.4, 1],
+};
+
+export const GRID = { columnGap: 5.7, rowGap: 3, width: 30.5, height: 16.5 } as const;
+
+// 색을 재는 자리: 모양별 정면의 평평한 곳 (블록 기준 좌표, 바닥 중앙이 0). 절반 폭·절반 높이
+export const FRONT_PATCH: Record<Shape, { y: number; z: number; halfW: number; halfH: number }> = {
+  roof: { y: 0.55, z: 1, halfW: 0.4, halfH: 0.25 },
+  block: { y: 1, z: 1, halfW: 0.5, halfH: 0.5 },
+  pillar: { y: 1, z: 0.8, halfW: 0.15, halfH: 0.5 },
+  beam: { y: 0.6, z: 1, halfW: 1.2, halfH: 0.3 },
+  arch: { y: 1.5, z: 1, halfW: 1.2, halfH: 0.25 },
+};
