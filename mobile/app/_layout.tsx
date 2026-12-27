@@ -3,12 +3,14 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { createQueryClient } from '@/api/queryClient';
 import { SessionProvider, useSession } from '@/auth/session';
 import { useDraftReminderSync } from '@/features/record/draftReminder';
 import { createChannelsIfAllowed } from '@/navigation/androidChannels';
+import { useRememberLinkWhileSignedOut } from '@/navigation/linkDestination';
 import { useNotificationRouting } from '@/navigation/notificationRouting';
 
 export default function RootLayout() {
@@ -26,7 +28,7 @@ export default function RootLayout() {
 }
 
 function RootStack() {
-  const { session, profile } = useSession();
+  const { session, profile, status } = useSession();
   // 알림을 누르면 ROUTING 5장대로 이동. 로그인 전이면 목적지를 기억했다가 (app) 가드를 통과한 뒤
   useNotificationRouting(session && profile);
   // "쓰다 만 기록" 2일째 로컬 알림 예약 맞추기
@@ -35,6 +37,10 @@ function RootStack() {
   useEffect(() => {
     void createChannelsIfAllowed();
   }, []);
+  // 로그아웃 상태에서 들어온 링크는 기억했다가 로그인 뒤 그 주소로 (ROUTING 6장, 꺼내는 곳은 useNotificationRouting)
+  useRememberLinkWhileSignedOut(status);
+  // 저장된 세션 확인 중(real 만)엔 가드를 정하지 않는다 — 정해지기 전에 Stack 을 그리면 들어온 주소를 잃는다 (ROUTING 6장)
+  if (status === 'loading') return <SessionLoading />;
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!session}>
@@ -53,5 +59,14 @@ function RootStack() {
         <Stack.Screen name="dev" />
       </Stack.Protected>
     </Stack>
+  );
+}
+
+// 디자인 없음 (P3). 보통 1초 안쪽
+function SessionLoading() {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <Text>로그인 확인 중…</Text>
+    </View>
   );
 }

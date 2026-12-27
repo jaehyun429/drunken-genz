@@ -12,8 +12,17 @@ import { getDb, unwrapDbMaybe } from '@/api/supabase';
 import { devLoginCredentials } from './devLogin';
 import { SESSION_MODE, type FakeSession } from './sessionMode';
 
+// loading: 저장된 세션을 확인하는 중 (real 만) — 이때 루트 레이아웃은 가드를 정하지 않는다 (ROUTING 6장)
+export type SessionStatus = 'loading' | 'signedOut' | 'signedIn';
+
+export function sessionStatus(s: { loading: boolean; session: boolean }): SessionStatus {
+  if (s.loading) return 'loading';
+  return s.session ? 'signedIn' : 'signedOut';
+}
+
 export type SessionState = {
   mode: 'real' | 'fake';
+  status: SessionStatus;
   // 로그인했는지
   session: boolean;
   // 내 profile 행이 있는지 (없으면 온보딩)
@@ -65,6 +74,7 @@ function FakeSessionProvider({ fake, children }: { fake: FakeSession; children: 
     () => ({
       mode: 'fake',
       ...snapshot,
+      status: sessionStatus({ loading: false, session: snapshot.session }),
       loading: false,
       error: null,
       signOut: async () => setSnapshot(fakeSnapshot('0')),
@@ -160,6 +170,7 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
     () => ({
       mode: 'real',
       ...state,
+      status: sessionStatus(state),
       signOut: async () => {
         // TODO(P2-T10b): 로그아웃 전에 이 기기의 push_device 행 삭제 (CLAUDE.md 11장)
         const { error } = await getDb().auth.signOut();

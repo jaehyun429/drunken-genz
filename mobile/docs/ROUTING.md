@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.8 (2026-12-27, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.9 (2026-12-27, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -233,7 +233,7 @@ app/
 - **5장 전체가 main 의 알림 코드(PR #40, 12/27 머지) 기준.** 단 Q&A 트리거(`notify_on_qa`)는 `qa` 테이블이 생겨야 붙음 (소윤 미구현) → `new_question`·`answer` 는 아직 안 생김
 - 구현 메모: 리스너는 앱이 켜진 뒤 온 알림만 잡는다. **앱이 꺼진 상태에서 알림을 눌러 열린 경우**는 앱 시작 때 마지막 알림 응답(`getLastNotificationResponseAsync` / `useLastNotificationResponse`)을 확인해서 이동 (9장 체크리스트 항목)
 - 앱이 꺼져 있다가 열리면 `(app)/_layout`의 `initialRouteName='(tabs)'` 덕에 **뒤로가기 = 홈**
-- 로그인 전에 알림을 탭하면 목적지를 기억해 뒀다가 로그인 후 이동
+- 로그인 전에 알림을 탭하면 목적지를 기억해 뒀다가 로그인 후 이동. 12/27 부터 일반 링크·딥링크도 같은 장치 (6장)
 - 목적지 글이 없어졌으면(404) 화면 안에서 `<Unavailable />` "지금은 볼 수 없는 글이에요" — redirect 하지 않음
 
 | type | payload | 이동 | 비고 |
@@ -255,7 +255,8 @@ app/
 
 | 상황 | 처리 위치 | 동작 |
 |---|---|---|
-| 세션 없음 | `Stack.Protected` | `(auth)`만 보임. 막힌 주소로 오면 `/welcome` (`(auth)` `initialRouteName`) |
+| 세션 확인 중 (`loading`, real 만) | 루트 레이아웃 | 저장된 세션을 읽는 동안은 **가드를 정하지 않고 로딩 글자만** — 어디로도 보내지 않는다. 끝나면 들어온 주소 그대로 가드가 판단 (12/27, 새로 켤 때 주소를 잃던 문제). 가짜 세션은 loading 없음. 스플래시 모듈 안 씀 |
+| 세션 없음 | `Stack.Protected` | `(auth)`만 보임. 막힌 주소로 오면 `/welcome` (`(auth)` `initialRouteName`). **이때 들어온 링크·딥링크 주소는 기억했다가 로그인 뒤 그 주소로** — 5장 "로그인 전 알림 목적지 기억"과 같은 장치(`pendingDestination`)를 일반 링크까지 넓힘 (12/27). `/`·`(auth)`·`onboarding`·개발 런처 주소는 기억 안 함 |
 | 세션 있고 `profile` 없음 | `Stack.Protected` | `/onboarding/profile`. 이때는 `/dev/*`도 숨김 — 막힌 주소는 열 수 있는 화면 중 폴더 알파벳 순 첫 화면으로 가서, 안 숨기면 `dev`가 `onboarding`보다 앞 |
 | API 401 `UNAUTHENTICATED` | API 클라이언트 한 곳 | signOut → 가드가 자동으로 `(auth)` |
 | 404 `NOT_FOUND` (비공개·차단·삭제) | 화면 | `<Unavailable />` |
@@ -317,6 +318,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-27 | v0.3.9 6장: 세션 확인 중(loading)엔 가드를 정하지 않고 로딩 글자만, 로그아웃 때 들어온 링크는 기억했다가 로그인 뒤 이동 (5장 장치를 일반 링크까지) |
 | 2026-12-27 | v0.3.8 #40 머지 반영: 머리말·5장 기준을 main 으로, 4.4 회차 기록 — 끝난 경험은 추가·수정만 막힘(보기·지우기 됨, 소윤 확인), 8장 배포 위치 이슈 #43·Vault 비어 있음 |
 | 2026-12-26 | v0.3.7 0.5·0.6: `EXPO_PUBLIC_DEV_SESSION=real` 일 때만 진짜 Supabase 로그인, 테스트 계정 변수 이름 `EXPO_PUBLIC_DEV_LOGIN_EMAIL`·`_PASSWORD` |
 | 2026-12-26 | v0.3.6 5장: 안드로이드 `default`(기타) 채널 — 서버가 모르는 type 에 싣는 channelId (PR #40) |
