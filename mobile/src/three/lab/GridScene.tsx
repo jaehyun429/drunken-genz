@@ -55,19 +55,23 @@ function Background() {
 type Props = {
   assets: LabAssets;
   tuning: Tuning;
+  glossy: boolean;
   view: ViewAngle;
   onReading: (reading: Reading) => void;
   onStats: (stats: Stats) => void;
 };
 
-export function GridScene({ assets, tuning, view, onReading, onStats }: Props) {
+export function GridScene({ assets, tuning, glossy, view, onReading, onStats }: Props) {
   const { gl, scene, camera, size } = useThree();
   const needsReading = useRef(true);
   const fps = useRef({ frames: 0, since: 0 });
 
   const paints = useMemo(
-    () => PAINT_COLORS.map(() => new THREE.MeshStandardMaterial({ map: assets.paintMap, roughness: ROUGHNESS.paint, metalness: 0 })),
-    [assets],
+    // Lambert = 표면 반사가 없는 무광. 반사가 있으면 색 위에 흰빛이 섞여 HEX 보다 뿌옇다
+    () => PAINT_COLORS.map(() => glossy
+      ? new THREE.MeshStandardMaterial({ map: assets.paintMap, roughness: ROUGHNESS.paint, metalness: 0 })
+      : new THREE.MeshLambertMaterial({ map: assets.paintMap })),
+    [assets, glossy],
   );
   const wood = useMemo(
     () => new THREE.MeshStandardMaterial({ map: assets.woodMap, roughness: ROUGHNESS.wood, metalness: 0 }),

@@ -10,7 +10,7 @@ export const PAINT_COLORS = [
   { name: 'BLUE', hex: '#6698CA' },
 ] as const;
 
-// 원본 GLB 재질 값
+// 원본 GLB 재질 값 (paint 는 광택을 켰을 때만 쓴다)
 export const ROUGHNESS = { paint: 0.76, wood: 0.51 } as const;
 
 // scripts/optimize-models.mjs 의 PAINT_MEAN 과 같은 값 (지금 구워진 paint.jpg 의 평균 밝기)
@@ -18,10 +18,10 @@ export const BAKED_PAINT_MEAN = 0.93;
 
 export type Tuning = { paintMean: number; hemi: number; key: number; fill: number };
 
-// SPEC 4.2 조명 세기
-export const DEFAULT_TUNING: Tuning = { paintMean: BAKED_PAINT_MEAN, hemi: 1.7, key: 2.2, fill: 0.5 };
-// L1 에서 블록 정면이 HEX 에 가장 가까웠던 값 (주광만 올림). 디자이너 확인 전
-export const TUNED_TUNING: Tuning = { ...DEFAULT_TUNING, key: 3.1 };
+// 무광 페인트에서 블록 정면이 HEX 에 가장 가까운 값. SPEC 4.2 는 주광 2.2 (v1.2 때 이 값으로 갱신)
+export const DEFAULT_TUNING: Tuning = { paintMean: BAKED_PAINT_MEAN, hemi: 1.7, key: 3.2, fill: 0.5 };
+// TODO(디자인): D-16 무광 확정. 광택은 비교용으로만 남긴다
+export const DEFAULT_GLOSSY = false;
 
 export const TUNING_CONTROLS: { key: keyof Tuning; label: string; step: number; min: number; max: number }[] = [
   { key: 'paintMean', label: '페인트 밝기 (PAINT_MEAN)', step: 0.01, min: 0.6, max: 1 },

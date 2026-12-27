@@ -30,6 +30,11 @@ const TEXTURE_JOBS = {
 const TURN_SHAPES = new Set(['beam', 'arch', 'roof']);
 const TURN_Y_90 = [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1];
 
+// 나뭇결이 긴 쪽(x)을 따라가게 UV 를 90° 돌리는 나무 블록. 텍스처 한 장은 그대로 같이 쓴다
+// TODO(디자인): D-17 결 방향 확인
+const TURN_GRAIN_SHAPES = new Set(['beam', 'arch']);
+
+// TODO(디자인): D-18 roof 경사면의 질감이 길게 늘어남 — 원본 UV 문제라 재수령 전까지 그대로 둔다
 const MODEL_JOBS = [
   { shape: 'roof', finish: 'paint', name: 'roof' },
   { shape: 'block', finish: 'paint', name: 'painted-block' },
@@ -51,6 +56,16 @@ function triangleCount(mesh) {
     const count = (prim.getIndices() ?? prim.getAttribute('POSITION')).getCount();
     return sum + count / 3;
   }, 0);
+}
+
+function turnUv(mesh) {
+  for (const prim of mesh.listPrimitives()) {
+    const uv = prim.getAttribute('TEXCOORD_0');
+    for (let i = 0; i < uv.getCount(); i++) {
+      const [u, v] = uv.getElement(i, []);
+      uv.setElement(i, [v, 1 - u]);
+    }
+  }
 }
 
 async function buildModel({ shape, finish, name, source = `${name}.glb` }) {
@@ -90,6 +105,8 @@ async function buildModel({ shape, finish, name, source = `${name}.glb` }) {
   if (mesh.listPrimitives().some((prim) => !prim.getAttribute('TEXCOORD_0'))) {
     throw new Error(`${source}: UV 가 없음`);
   }
+
+  if (finish === 'wood' && TURN_GRAIN_SHAPES.has(shape)) turnUv(mesh);
 
   const { min, max } = getBounds(node);
   if (max[0] - min[0] < max[2] - min[2] - 1e-4) {

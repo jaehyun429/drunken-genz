@@ -6,7 +6,7 @@ import { Button, Text, View } from 'react-native';
 import { Canvas } from '../r3f';
 import { loadLabAssets, type LabAssets } from './assets';
 import { deltaE, hexToRgb, rgbToHex } from './color';
-import { DEFAULT_TUNING, GRID, PAINT_COLORS, TUNED_TUNING, TUNING_CONTROLS, type Tuning, type ViewAngle } from './constants';
+import { DEFAULT_GLOSSY, DEFAULT_TUNING, GRID, PAINT_COLORS, TUNING_CONTROLS, type Tuning, type ViewAngle } from './constants';
 import { CELLS, GridScene, WOOD_ROW, type Reading, type Stats } from './GridScene';
 
 // 색칩: 블록 바로 오른쪽 아래. 모양별 절반 폭
@@ -16,6 +16,7 @@ export function Lab3d() {
   const [assets, setAssets] = useState<LabAssets | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tuning, setTuning] = useState<Tuning>(DEFAULT_TUNING);
+  const [glossy, setGlossy] = useState(DEFAULT_GLOSSY);
   const [view, setView] = useState<ViewAngle>('front');
   const [reading, setReading] = useState<Reading | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
@@ -50,8 +51,8 @@ export function Lab3d() {
             <Button title="+" accessibilityLabel={`${key} 올리기`} onPress={() => nudge(key, step, min, max)} />
           </View>
         ))}
-        <Button title="기본값" onPress={() => setTuning(DEFAULT_TUNING)} />
-        <Button title="맞춘 값" onPress={() => setTuning(TUNED_TUNING)} />
+        <Button title="기본값" onPress={() => { setTuning(DEFAULT_TUNING); setGlossy(DEFAULT_GLOSSY); }} />
+        <Button title={glossy ? '페인트 광택 있음' : '페인트 광택 없음'} onPress={() => setGlossy(!glossy)} />
         <Button title={view === 'front' ? '비스듬히 보기' : '정면 보기'} onPress={() => setView(view === 'front' ? 'angled' : 'front')} />
       </View>
       <Text testID="hud">
@@ -61,7 +62,7 @@ export function Lab3d() {
       <View style={{ width: '100%', aspectRatio: GRID.width / GRID.height, overflow: 'hidden' }}>
         {assets ? (
           <Canvas flat orthographic dpr={[1, 2]} camera={{ near: 0.1, far: 200 }}>
-            <GridScene assets={assets} tuning={tuning} view={view} onReading={setReading} onStats={setStats} />
+            <GridScene assets={assets} tuning={tuning} glossy={glossy} view={view} onReading={setReading} onStats={setStats} />
           </Canvas>
         ) : <Text>불러오는 중</Text>}
         {reading ? CELLS.map((cell) => {
