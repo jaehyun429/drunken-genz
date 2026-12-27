@@ -17,6 +17,7 @@ ERROR_HTTP = {
     "QA_PER_CARD_LIMIT": 429,
     "HELPFUL_ALREADY_SENT": 409,
     "PROFILE_VERIFICATION_REQUIRED": 403,
+    "WRITE_RESTRICTED": 403,        # 인정된 신고 3회 → 7일 새 질문·답변 못 씀 (POL-16). details.until
     "AI_UNAVAILABLE": 503,
     "INTERNAL": 500,
 }

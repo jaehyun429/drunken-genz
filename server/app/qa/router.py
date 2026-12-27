@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
@@ -25,6 +26,14 @@ class EditIn(BaseModel):
 
 class AnswerIn(BaseModel):
     answer: str
+
+
+class ReportIn(BaseModel):
+    qa_id: uuid.UUID
+    target: Literal["question", "answer"]
+    reason: str
+    note: str | None = None
+    block: bool = False
 
 
 class HelpfulIn(BaseModel):
@@ -78,3 +87,15 @@ async def curious_off(qa_id: uuid.UUID, me: uuid.UUID = Depends(current_user_id)
 async def helpful(qa_id: uuid.UUID, body: HelpfulIn, me: uuid.UUID = Depends(current_user_id)):
     async with db.pool().acquire() as conn:
         return await service.helpful(conn, me, qa_id, body.chip, body.text)
+
+
+@router.post("/reports", responses={200: {"model": R.ReportOut}})
+async def report(body: ReportIn, me: uuid.UUID = Depends(current_user_id)):
+    async with db.pool().acquire() as conn:
+        return await service.report(conn, me, body.qa_id, body.target, body.reason, body.note, body.block)
+
+
+@router.get("/reports/{report_id}", responses={200: {"model": R.DeletedReport}})
+async def deleted_report(report_id: uuid.UUID, me: uuid.UUID = Depends(current_user_id)):
+    async with db.pool().acquire() as conn:
+        return await service.deleted_report(conn, me, report_id)

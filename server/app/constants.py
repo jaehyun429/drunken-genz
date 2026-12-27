@@ -146,6 +146,10 @@ NOTIFICATION_CATEGORIES = {
     "reminder": ("reminder",),                    # 진행 중 활동 리마인드
     "draft": ("draft",),                          # 미뤄둔 경험 (앱 로컬 알림일 수 있다. 저장 위치 미정)
     "verification": ("verification",),            # 증빙 (알림은 아직 안 만든다)
+    # ⑦ 신고·이용 제한 (12/22, 소윤 12/27). 푸시만 끌 수 있고 알림함에는 늘 남는다 — type_on 은 푸시에만 쓰여서 그대로 된다.
+    # 안드로이드 채널 이름도 이것 (PUSH_ANDROID_CHANNELS) → 앱이 'moderation' 채널을 만들어야 함
+    "moderation": ("report_received", "report_deleted", "content_deleted", "report_restored", "write_restricted",
+                   "restriction_lifted"),
 }
 PUSH_FIXED_HOUR = {"helpful": 18, "saved": 18}   # 생긴 즉시가 아니라 그 뒤 처음 오는 이 시각(한국 시간)에 푸시. 내 경험이 닿은 곳 = 저녁 6시 (11/24)
 PUSH_ANDROID_CHANNELS = True       # 12/22 켬: 하영님 앱(#38)이 분류 이름 그대로 채널 6개를 만듦. True 면 푸시에 channelId(분류 이름)를 싣는다. 앱이 그 채널을 만들기 전에 켜면 안드로이드에서 알림이 안 뜬다 (Expo 문서)
@@ -170,3 +174,8 @@ HELPFUL_CHIPS = ("비슷한 상황에서 어떻게 판단할지 알게 됐어요
                  "몰랐던 사정(인원·기간·비용 등)을 알게 됐어요", "내 경험과 비교해볼 수 있었어요", "기타")
 HELPFUL_OTHER = "기타"            # 이것만 글 필수 (QA-03-②)
 HELPFUL_TEXT_MAX = 80
+# 신고 (POL-16·QA-05-①). 글자 그대로 저장 — db/010 의 check 와 같아야 함
+REPORT_REASONS = ("부적절하거나 불쾌한 내용", "연락처·개인정보 요구", "홍보·광고", "기타")
+REPORT_OTHER = "기타"             # 이것만 글 필수
+REPORT_NOTE_MAX = 80
+# 인정된 신고 3회면 7일 글쓰기 제한 — 숫자는 db/010 admin_delete_report 에 있음 (운영자 함수가 정함)
