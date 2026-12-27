@@ -1,6 +1,7 @@
 """프로필 테이블 권한 + 공개 카드 뷰 + 스냅샷 → 재현 PublicCard (db/000_soyun_record.sql). 로컬 DB 가 있을 때만."""
 import asyncio
 import json
+import uuid
 
 import asyncpg
 import pytest
@@ -22,12 +23,19 @@ async def _conn():
     return conn
 
 
+def _nick(prefix="두디"):
+    """닉네임은 중복 금지라 돌 때마다 다르게 (POL-35)."""
+    return prefix + uuid.uuid4().hex[:4]
+
+
 def test_profile_own_row_and_locked_columns():
     async def go():
         conn = await _conn()
         me, other = await _user(conn), await _user(conn)
-        await as_app(conn, me, "insert into profile (nickname, school, show_school) values ('두디', '한국대', true)", fetch="execute")
-        assert await conn.fetchval("select user_id from profile where nickname = '두디' and user_id = $1", me) == me
+        nick = _nick()
+        await as_app(conn, me, "insert into profile (nickname, school, show_school) values ($1, '한국대', true)", nick,
+                     fetch="execute")
+        assert await conn.fetchval("select user_id from profile where nickname = $1 and user_id = $2", nick, me) == me
         assert await as_app(conn, other, "select * from profile where user_id = $1", me) is None   # 남은 못 봄
         assert await as_app(conn, me, "update profile set grade = '3학년' where user_id = $1 returning grade", me,
                             fetch="fetchval") == "3학년"
@@ -48,14 +56,15 @@ def test_profile_starts_all_private():
     async def go():
         conn = await _conn()
         me = await _user(conn)
-        row = await as_app(conn, me, "insert into profile (nickname, bio) values ('기록하는 고양이', '배울 점이 분명한 역할을') "
-                                     "returning show_school, show_major, show_grade, show_bio, show_qa, school_verified")
+        row = await as_app(conn, me, "insert into profile (nickname, bio) values ($1, '배울 점이 분명한 역할을') "
+                                     "returning show_school, show_major, show_grade, show_bio, show_qa, school_verified",
+                           _nick("고양이"))
         assert not any(row.values())                       # 처음엔 전부 비공개, 인증 안 됨
         await conn.close()
     run(go())
 
 
-@pytest.mark.parametrize("nick", ["가", " 가 ", "가" * 13,
+@pytest.mark.parametrize("nick", ["가", " 가 ", "가" * 11,
                                   "010-1234-5678", "두디01012345678", "a@b.co", "dudi@gmail.com"])   # 연락처 모양
 def test_profile_nickname_rejected(nick):
     async def go():
@@ -63,6 +72,25 @@ def test_profile_nickname_rejected(nick):
         me = await _user(conn)
         with pytest.raises(asyncpg.CheckViolationError):
             await as_app(conn, me, "insert into profile (nickname) values ($1)", nick, fetch="execute")
+        await conn.close()
+    run(go())
+
+
+def test_profile_nickname_rules_and_constraint_names():
+    """앱이 제약 이름으로 문구를 고른다 (하영 12/26). 이름이 바뀌면 앱도 바꿔야 한다."""
+    async def go():
+        conn = await _conn()
+        a, b = await _user(conn), await _user(conn)
+        nick = "가" * 6 + uuid.uuid4().hex[:4]                         # 10자는 됨
+        await as_app(conn, a, "insert into profile (nickname) values ($1)", nick, fetch="execute")
+        for dup in (nick, f" {nick.upper()} "):                         # 같은 것, 띄어쓰기·대소문자만 다른 것
+            with pytest.raises(asyncpg.UniqueViolationError) as e:
+                await as_app(conn, b, "insert into profile (nickname) values ($1)", dup, fetch="execute")
+            assert e.value.constraint_name == "profile_nickname_unique"
+        for bad, name in (("가" * 11, "profile_nickname_length"), ("a@b.co", "profile_nickname_no_contact")):
+            with pytest.raises(asyncpg.CheckViolationError) as e:
+                await as_app(conn, b, "insert into profile (nickname) values ($1)", bad, fetch="execute")
+            assert e.value.constraint_name == name
         await conn.close()
     run(go())
 
