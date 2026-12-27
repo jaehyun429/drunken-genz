@@ -47,6 +47,9 @@ export const QUESTION_POLL_MAX_MS = 2 * 60 * 1000;
 export const NICKNAME_MIN = 2;
 export const NICKNAME_MAX = 10;
 
+// 이메일 가입 비밀번호 최소 길이 — Supabase Auth 기본값 6 (프로젝트 설정이 더 길면 서버가 weak_password). TODO(기획): 기준
+export const PASSWORD_MIN = 6;
+
 // 보관소 목록 한 쪽 (ROUTING 4.2 ARC-01 "cursor 20")
 export const ARCHIVE_PAGE_SIZE = 20;
 

@@ -1,7 +1,6 @@
-// ROUTING 4장 — 화면 정의는 src/navigation/screens.ts 의 'login'. 세션 상태·로그인/로그아웃 버튼은 SessionPanel (P2-T3)
-import { SessionPanel } from '@/auth/SessionPanel';
-import { ScreenStub } from '@/navigation/ScreenStub';
+// ROUTING 4장 — 화면 정의는 src/navigation/screens.ts 의 'login'. 이메일 로그인·가입 (P2-A): 로직 useEmailAuth · view LoginScreen
+import { LoginScreen } from '@/features/auth/screens/LoginScreen';
 
 export default function Screen() {
-  return <ScreenStub id="login" extra={<SessionPanel />} />;
+  return <LoginScreen />;
 }

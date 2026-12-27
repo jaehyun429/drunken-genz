@@ -26,7 +26,19 @@ export const SERVER_ERROR_CODES = [
 //   UNKNOWN   처음 보는 코드·형식 (응답 호환 규칙: 모르는 값은 기본 처리)
 //   DUPLICATE DB 23505 같은 id 이미 있음. 회차 기록은 이걸 성공으로 처리 (docs/앱_기록_저장_안내.md)
 //   NICKNAME_TAKEN DB 23505 중 profile_nickname_unique — 남이 쓰는 닉네임. DUPLICATE 와 달리 실패 (POL-35, 12/22)
-export const APP_ERROR_CODES = ['NETWORK', 'UNKNOWN', 'DUPLICATE', 'NICKNAME_TAKEN'] as const;
+// AUTH_*: Supabase Auth 이메일 로그인·가입 (P2-A, 12/27). src/auth/emailAuth.ts fromAuthError 가 바꿈
+export const APP_ERROR_CODES = [
+  'NETWORK',
+  'UNKNOWN',
+  'DUPLICATE',
+  'NICKNAME_TAKEN',
+  'AUTH_INVALID_CREDENTIALS',
+  'AUTH_EMAIL_TAKEN',
+  'AUTH_EMAIL_NOT_CONFIRMED',
+  'AUTH_WEAK_PASSWORD',
+  'AUTH_RATE_LIMIT',
+  'AUTH_SIGNUP_DISABLED',
+] as const;
 
 export type ServerErrorCode = (typeof SERVER_ERROR_CODES)[number];
 export type AppErrorCode = (typeof APP_ERROR_CODES)[number];
@@ -56,6 +68,12 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   UNKNOWN: '문제가 생겼어요. 잠시 후 다시 시도해 주세요',
   DUPLICATE: '이미 저장됐어요',
   NICKNAME_TAKEN: '이미 있는 닉네임이에요',
+  AUTH_INVALID_CREDENTIALS: '이메일이나 비밀번호가 맞지 않아요',
+  AUTH_EMAIL_TAKEN: '이미 가입된 이메일이에요. 로그인해 주세요',
+  AUTH_EMAIL_NOT_CONFIRMED: '메일함에서 확인 링크를 먼저 눌러 주세요',
+  AUTH_WEAK_PASSWORD: '비밀번호가 너무 쉬워요. 더 길게 써 주세요',
+  AUTH_RATE_LIMIT: '요청이 너무 많아요. 잠시 뒤에 다시 해 주세요',
+  AUTH_SIGNUP_DISABLED: '지금은 가입을 받지 않아요',
 };
 
 // DB 제약 이름 → 어느 칸·무슨 이유 (fromDbError 가 details.field·reason 으로 붙임). 같은 VALIDATION_FAILED 라도 문구를 고르게

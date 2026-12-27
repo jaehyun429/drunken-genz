@@ -10,6 +10,7 @@ import { createMyProfile } from '@/api/real/profile';
 import { getDb, unwrapDbMaybe } from '@/api/supabase';
 
 import { devLoginCredentials } from './devLogin';
+import { fromAuthError, signUpOutcome, type SignUpResult } from './emailAuth';
 import { SESSION_MODE, type FakeSession } from './sessionMode';
 
 // loading: 저장된 세션을 확인하는 중 (real 만) — 이때 루트 레이아웃은 가드를 정하지 않는다 (ROUTING 6장)
@@ -39,6 +40,10 @@ export type SessionState = {
   // 온보딩 프로필 만들기 (PRF-⑨, P2-T3b). 닉네임은 검사·앞뒤 공백 정리가 끝난 값. 실패하면 AppError 를 던진다
   // real: profile 행 insert (명세 1.7, 앱 직접) → 성공하면 profile=true 라 가드가 (app) 으로 보낸다 / 가짜: 메모리에서만
   createProfile: (nickname: string) => Promise<void>;
+  // 이메일 로그인·가입 (P2-A, 팀 베타). 실패하면 AppError (AUTH_* · NETWORK) 를 던진다. 성공하면 세션이 바뀌어 가드가 이동
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  // 'checkEmail' = Supabase "Confirm email" 이 켜져 있어 메일의 링크를 눌러야 로그인됨
+  signUpWithEmail: (email: string, password: string) => Promise<SignUpResult>;
 };
 
 // 가짜 세션의 내 id. 뼈대에서 /user/{내 id} → /profile 확인용 (screens.ts 의 MOCK_ID.me)
@@ -80,6 +85,17 @@ function FakeSessionProvider({ fake, children }: { fake: FakeSession; children: 
       signOut: async () => setSnapshot(fakeSnapshot('0')),
       devSignIn: async () => setSnapshot(fakeSnapshot(fake === '0' ? '1' : fake)),
       createProfile: async () => setSnapshot((s) => (s.session ? { ...s, profile: true } : s)),
+      // 가짜: 비밀번호가 wrong 으로 시작하면 틀림, 이메일에 taken 이면 이미 가입, confirm 이면 확인 메일 (화면 상태 확인용)
+      signInWithEmail: async (_email, password) => {
+        if (password.startsWith('wrong')) throw new AppError('AUTH_INVALID_CREDENTIALS', 'mock');
+        setSnapshot(fakeSnapshot('1'));
+      },
+      signUpWithEmail: async (email) => {
+        if (email.includes('taken')) throw new AppError('AUTH_EMAIL_TAKEN', 'mock');
+        if (email.includes('confirm')) return 'checkEmail';
+        setSnapshot(fakeSnapshot('no-profile'));
+        return 'signedIn';
+      },
     }),
     [snapshot, fake],
   );
@@ -189,6 +205,17 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
           nickname,
         );
         setState((s) => ({ ...s, profile: true, error: null }));
+      },
+      // 성공하면 onAuthStateChange(SIGNED_IN) 가 profile 을 보고 가드를 정한다
+      signInWithEmail: async (email, password) => {
+        const { error } = await getDb().auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw fromAuthError(error);
+      },
+      // TODO(기획·소윤): 확인 메일 링크가 돌아올 곳(Site URL·딥링크) 없음 — 링크를 누르면 확인은 되고, 앱으로 돌아와 로그인
+      signUpWithEmail: async (email, password) => {
+        const { data, error } = await getDb().auth.signUp({ email: email.trim(), password });
+        if (error) throw fromAuthError(error);
+        return signUpOutcome(data);
       },
     }),
     [state, signInWithDevAccount],
