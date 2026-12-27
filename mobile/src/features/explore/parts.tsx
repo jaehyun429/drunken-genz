@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { isAppError } from '@/api';
 import { QUESTION_SAVE_MAX } from '@/constants/limits';
 import { cardMetaLine } from '@/features/cards/format';
+import { joinMemo, splitMemo } from './memo';
 import { useUpdateQuestion } from '@/features/question/hooks';
 import type { Card, MyExperience, MyQuestion, QuestionType } from '@/models';
 import { Box, Chip, ChipWrap, Field, Hint, LinkText, RadioRow, Sheet, WIRE, WireButton } from '@/ui/wire';
@@ -122,7 +123,7 @@ export function periodOf(e: Pick<MyExperience, 'periodStart' | 'periodEnd'>): st
 }
 
 // EXP-01b·01b-2 "이미 해봤어요" 두 단계 시트. 연결하면 질문에 해봤어요 ✓ (linked_experience_id)
-// 답(선택)은 DB 에 해볼 것용 답 칸이 없어 memo 에 넣음 — TODO(기획): 명세_차이 B-08
+// 답(선택)은 DB 에 해볼 것용 답 칸이 없어 memo 에 "[해봤어요] " 줄로 넣음 — 임시, 명세_차이 B-08 (memo.ts)
 export function AlreadyDoneSheet({
   question,
   experiences,
@@ -196,7 +197,7 @@ export function AlreadyDoneSheet({
           onPress={() =>
             chosen &&
             update.mutate(
-              { id: question.id, patch: { linkedExperienceId: chosen, ...(answer.trim() ? { memo: answer } : {}) } },
+              { id: question.id, patch: { linkedExperienceId: chosen, ...(answer.trim() ? { memo: joinMemo({ ...splitMemo(question.memo), tried: answer }) } : {}) } },
               { onSuccess: close },
             )
           }

@@ -5,6 +5,7 @@ import createClient, { type Client, type Middleware } from 'openapi-fetch';
 import type { paths } from '@server-api';
 
 import { AppError, fromNetworkError, fromServerResponse } from './AppError';
+import { costLabelFor, countCost } from './costMeter';
 
 export type ApiClient = Client<paths>;
 
@@ -41,6 +42,8 @@ function errorMiddleware(baseUrl: string, getHooks: () => AuthHooks): Middleware
       const token = await getHooks().getAccessToken();
       if (token) request.headers.set('Authorization', `Bearer ${token}`);
       request.headers.set(NGROK_SKIP_HEADER, 'true');
+      const cost = costLabelFor(request.method, request.url);
+      if (cost) countCost(cost); // 💰 개발 패널 카운터 (__DEV__ 만)
       return request;
     },
     async onResponse({ response }) {

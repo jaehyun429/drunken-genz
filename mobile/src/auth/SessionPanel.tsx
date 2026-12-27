@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button, Text, View } from 'react-native';
 
+import { resetCostCounts, useCostCounts } from '@/api/costMeter';
 import { checkServer, type ServerCheckLine } from '@/api/serverCheck';
 
 import { useSession } from './session';
@@ -25,6 +26,7 @@ export function SessionPanel() {
         <Button title="개발 계정으로 로그인" onPress={() => void s.devSignIn()} />
       ) : null}
       {__DEV__ ? <ServerCheck /> : null}
+      {__DEV__ ? <CostCounter /> : null}
     </View>
   );
 }
@@ -50,6 +52,24 @@ function ServerCheck() {
             </Text>
           ))
         : null}
+    </View>
+  );
+}
+
+// 개발용: 이번 세션 💰 (Claude 를 부를 수 있는) 호출 수 — src/api/costMeter.ts
+function CostCounter() {
+  const counts = useCostCounts();
+  const entries = Object.entries(counts);
+  const total = entries.reduce((n, [, c]) => n + c, 0);
+  return (
+    <View style={{ gap: 2 }}>
+      <Text style={{ fontWeight: 'bold' }}>이번 세션 💰 호출 {total}번</Text>
+      {entries.map(([label, c]) => (
+        <Text key={label}>
+          · {label}: {c}번
+        </Text>
+      ))}
+      {total ? <Button title="💰 카운터 0으로" onPress={resetCostCounts} /> : null}
     </View>
   );
 }

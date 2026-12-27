@@ -16,6 +16,7 @@ import { startRecordForQuestion } from '@/features/record/startForQuestion';
 import type { MyExperience, MyQuestion } from '@/models';
 import { Box, Chip, ChipWrap, Field, Hint, LinkText, ScreenHeader, Sheet, TypeTag, WIRE, WireButton } from '@/ui/wire';
 
+import { joinMemo, splitMemo } from './memo';
 import { AlreadyDoneSheet, ExperiencePickerSheet, NoRelated, QUESTION_TYPE_LABEL, RelatedCardBox } from './parts';
 
 type Filter = 'all' | 'try_next' | 'imagine';
@@ -169,7 +170,8 @@ function QuestionCard({ question, onSaved, onAlreadyDone }: { question: MyQuesti
   const related = useRelated({ questionId: question.id });
   const update = useUpdateQuestion();
   const [memoOpen, setMemoOpen] = useState(false);
-  const [memo, setMemo] = useState(question.memo ?? '');
+  const memoParts = splitMemo(question.memo);
+  const [memo, setMemo] = useState(memoParts.note);
   const top = related.data?.pages[0]?.items[0];
   const empty = related.isSuccess && !top;
   const label = question.type === 'try_next' || question.type === 'imagine' ? QUESTION_TYPE_LABEL[question.type] : '';
@@ -195,9 +197,10 @@ function QuestionCard({ question, onSaved, onAlreadyDone }: { question: MyQuesti
             {question.type === 'try_next' ? (
               <Chip label={question.linkedExperienceId ? '해봤어요 ✓' : '이미 해봤어요'} selected={!!question.linkedExperienceId} onPress={() => onAlreadyDone(question)} />
             ) : (
-              <Chip label={question.memo ? '메모 ✎' : '메모하기'} selected={!!question.memo} onPress={() => setMemoOpen((o) => !o)} />
+              <Chip label={memoParts.note ? '메모 ✎' : '메모하기'} selected={!!memoParts.note} onPress={() => setMemoOpen((o) => !o)} />
             )}
           </ChipWrap>
+          {memoParts.tried ? <Text style={{ fontSize: 13, color: WIRE.sub }}>해봤어요 답 · {memoParts.tried}</Text> : null}
           {memoOpen ? (
             <View style={{ gap: 6 }}>
               <Field value={memo} onChangeText={setMemo} placeholder="떠오른 생각을 적어 두세요" multiline />
@@ -205,7 +208,7 @@ function QuestionCard({ question, onSaved, onAlreadyDone }: { question: MyQuesti
                 <WireButton
                   title="메모 저장"
                   disabled={update.isPending}
-                  onPress={() => update.mutate({ id: question.id, patch: { memo } }, { onSuccess: () => setMemoOpen(false) })}
+                  onPress={() => update.mutate({ id: question.id, patch: { memo: joinMemo({ ...memoParts, note: memo }) } }, { onSuccess: () => setMemoOpen(false) })}
                 />
               </View>
             </View>

@@ -8,6 +8,7 @@ import { createMockQuestionStore } from '@/api/mock/questions';
 import { cardPeriodLabel, conditionChips } from '@/features/cards/format';
 import type { MyExperience, MyQuestion } from '@/models';
 
+import { joinMemo, splitMemo } from './memo';
 import { recommendRecords } from './parts';
 
 beforeAll(() => setMockDelay(0));
@@ -56,5 +57,17 @@ describe('질문 바꾸기 (Supabase update)', () => {
     expect((await store.repo.update({ userId: 'user-me', id: tryNext.id, patch: { linkedExperienceId: 'exp-2' } })).linkedExperienceId).toBe('exp-2');
     // 딥링크로 들어온 뼈대 id
     expect((await store.repo.getOne({ userId: 'user-me', id: fx.questionRowBase.id })).id).toBe('q-1');
+  });
+});
+
+describe('메모·해봤어요 답 한 칸 (B-08 임시)', () => {
+  it('나누고 합쳐도 그대로, 답은 한 줄, 메모만 고쳐도 답은 남음', () => {
+    expect(splitMemo(null)).toEqual({ note: '', tried: null });
+    expect(splitMemo('생각 메모')).toEqual({ note: '생각 메모', tried: null });
+    const both = joinMemo({ note: '생각 메모', tried: '일정부터\n모았을 것' });
+    expect(both).toBe('생각 메모\n[해봤어요] 일정부터 모았을 것');
+    expect(splitMemo(both)).toEqual({ note: '생각 메모', tried: '일정부터 모았을 것' });
+    expect(joinMemo({ ...splitMemo(both), note: '고친 메모' })).toBe('고친 메모\n[해봤어요] 일정부터 모았을 것');
+    expect(joinMemo({ note: '', tried: null })).toBe('');
   });
 });

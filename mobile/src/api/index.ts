@@ -8,20 +8,23 @@ import { SESSION_MODE } from '@/auth/sessionMode';
 import { createMockRepos } from './mock';
 import { createRealActivityRepo } from './real/activities';
 import { createRealArchiveRepo } from './real/archive';
+import { createRealCardRepo } from './real/cards';
 import { createRealMyQuestionsRepo } from './real/myQuestions';
+import { createRealPublishRepo } from './real/publish';
 import { createRealQuestionRepo } from './real/questions';
 import type { Repos } from './repositories';
 
 const mock = createMockRepos();
+const real = SESSION_MODE.kind === 'real';
 
 export const repos: Repos = {
   archive: SESSION_MODE.kind === 'real' ? createRealArchiveRepo() : mock.archive, // P2-T4: 내 경험 읽기만
-  cards: mock.cards, // TODO(P2-T7): real — GET /cards·/cards/{id}·/search, POST /reactions·/related
+  cards: real ? createRealCardRepo() : mock.cards, // 서버 /cards·/related(💰 LLM 재정렬)·/reactions·/search (12/27)
   myQuestions: SESSION_MODE.kind === 'real' ? createRealMyQuestionsRepo() : mock.myQuestions, // P2-T6: 질문 목록 읽기 (Claude 안 부름)
   // P2-T6: 💰 regenerate·retry 는 Claude 호출. real 세션이면 서버로 (서버 주소 EXPO_PUBLIC_API_URL)
   questions: SESSION_MODE.kind === 'real' ? createRealQuestionRepo() : mock.questions,
   analysis: mock.analysis, // TODO(P2-T9): real — /analysis·/analysis/feedback
-  publish: mock.publish, // TODO(P2-T8): real — /publish/*
+  publish: real ? createRealPublishRepo() : mock.publish, // 서버 /publish/* (12/27). Claude 안 부름
   activities: SESSION_MODE.kind === 'real' ? createRealActivityRepo() : mock.activities, // GET /activities/search (Claude 안 부름)
   pii: mock.pii, // TODO(P2-T5): real — POST /pii-check
   profiles: mock.profiles, // TODO(소윤): 서버 미구현 GET /profiles/{id}

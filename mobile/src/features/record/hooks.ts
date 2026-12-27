@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { repos } from '@/api';
 import { AppError } from '@/api/AppError';
+import { countCost } from '@/api/costMeter';
+import { SESSION_MODE } from '@/auth/sessionMode';
 import { invalidate, queryKeys } from '@/api/queryKeys';
 import { useSession } from '@/auth/session';
 import type { ExperienceInput } from '@/models';
@@ -47,7 +49,10 @@ export function useCreateExperience() {
       return repos.archive.createMine({ userId, input });
     },
     retry: 0,
-    onSuccess: () => invalidate.afterExperienceWrite(qc),
+    onSuccess: () => {
+      if (SESSION_MODE.kind === 'real') countCost('기록 저장 → 질문 생성 (DB 웹훅)');
+      return invalidate.afterExperienceWrite(qc);
+    },
   });
 }
 

@@ -19,6 +19,9 @@ export const QA_TEXT_MAX = 100;
 export const ACTIVITY_SEARCH_MIN_CHARS = 2;
 export const ACTIVITY_SEARCH_MAX = 5;
 
+// 관련 경험 한 번에 받는 개수 — 서버 기본값과 같게 (server/app/constants.py RELATED_MAX)
+export const RELATED_PAGE_SIZE = 10;
+
 // 직접 입력 칩 한 개 길이. DB 검사 없음 — TODO(기획): 기준 (목록 칩은 2~6자 범용어, REC-04-①)
 export const CUSTOM_CHIP_MAX = 15;
 
