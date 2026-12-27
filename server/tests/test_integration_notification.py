@@ -213,7 +213,7 @@ def test_purge_removes_notifications_older_than_30_days(env):
 
 
 def test_qa_trigger_groups_and_skips_self_and_blocked(env):
-    """notify_on_qa 는 아직 qa 에 붙이지 않았다 (소윤님과 합의 뒤). 여기서만 붙여 보고 되돌린다."""
+    """notify_on_qa 는 12/27 소윤 db/008 에서 qa 에 붙였다 (qa_notify_trg)."""
     owner, asker, blocked = new_user(None), new_user(None), new_user(None)
     eid = add_exp(owner)
     db(lambda c: c.execute("insert into block (user_id, blocked_id) values ($1, $2)", owner, blocked))
@@ -222,9 +222,7 @@ def test_qa_trigger_groups_and_skips_self_and_blocked(env):
         tx = c.transaction()
         await tx.start()
         try:
-            await c.execute("create trigger qa_notify_test_trg after insert or update of answer on qa "
-                            "for each row execute function notify_on_qa()")
-            ask = "insert into qa (experience_id, asker_id, type, question) values ($1, $2, 'how', $3) returning id"
+            ask = "insert into qa (experience_id, asker_id, question) values ($1, $2, $3) returning id"
             q1 = await c.fetchval(ask, eid, asker, "어떻게 시작했나요? 궁금해요")
             await c.fetchval(ask, eid, asker, "두 번째 질문이에요 궁금해요")       # 002 의 함수는 여기서 유니크 충돌로 실패했다
             await c.fetchval(ask, eid, owner, "내 카드에 내가 남긴 질문이에요")
