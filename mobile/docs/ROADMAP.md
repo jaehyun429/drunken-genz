@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.25 · 최종 갱신: 2026-12-26
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.26 · 최종 갱신: 2026-12-27
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -168,6 +168,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - 확인(웹): 자동 로그인 · 새로고침해도 세션 유지 · 로그아웃 → `/welcome` · 다시 로그인 · check:secrets 통과(웹 70개·안드로이드 28개 파일)
   - **하영 계정(12/26 읽기만): `profile` 행 없음, `experience` 0개** → 자동 로그인 뒤 홈이 아니라 `/onboarding/profile` 로 감 (가드대로). `(app)` 화면(T4 보관소 포함)은 profile 행이 생겨야 열림 → 재현에게 profile·경험 데이터 요청
 - [x] **T3b** (12/26 추가) 온보딩 프로필 만들기 (PRF-⑨) — 재현에게 부탁하는 대신 앱이 원래 하는 길로. 명세 1.7·`docs/앱_붙이는_순서.md` 1번: 앱이 `profile` 직접 insert (서버 API 없음, `user_id` 는 DB 기본값). **실제 경로**: 닉네임 검사 `src/features/profile/nickname.ts`(앞뒤 공백 뺀 2~10자 = `NICKNAME_MIN/MAX`, 12/22 POL-35 로 12→10. 연락처 모양·중복은 DB 가 막음) · 훅 `useCreateProfile` (`src/features/profile/hooks.ts`) · 세션 `createProfile`(real: `src/api/real/profile.ts` `createMyProfile` — **23505 를 제약 이름으로 나눔: `profile_nickname_unique` → `NICKNAME_TAKEN` 실패, 그 밖(내 행 이미 있음) → 다시 읽어 성공** → profile=true 면 가드가 홈으로 / 가짜: 메모리) · stub `src/features/profile/screens/OnboardingProfileStub.tsx` · `fromDbError` 가 제약 이름을 `details.constraint` 로, 아는 제약은 `details.field`·`reason` 까지 (`DB_CONSTRAINTS`: 글자 수 `profile_nickname_length`·옛 `profile_nickname_check` / 연락처 `profile_nickname_no_contact`, 문구 `VALIDATION_MESSAGES`). 명세 차이 B-02. 웹(가짜 `no-profile`) 확인: 짧은 닉네임 → `VALIDATION_FAILED`, 저장 → `/`. **real 저장은 하영이 직접** (팀 DB 에 진짜 행)
+  - 12/27 real 저장 확인 (하영 계정 profile 행 생김, 읽기만으로 확인). experience 는 0개
 
 ### M2-2. 관통 한 줄 (walking skeleton) ⭐
 - [ ] **T4** 보관소: `experience` 목록을 실제 Supabase에서 → `/archive` stub에 JSON으로. 경험 하나 눌러 `/experience/[id]`에서 단건 조회
@@ -258,8 +259,8 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 | 항목 | 값 |
 |---|---|
 | 지금 Phase | **P1 완료** (12/22). 다음은 P2 (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
-| 다음 Task | 하영이 real 에서 프로필 저장 → P2-T4 보관소 (12/26, T1~T3b 완료) |
-| 막고 있는 것 | T4 를 real 로 보기: 하영 계정 `profile` 행 (T3b 로 하영이 직접 만듦). `experience` 데이터는 재현 요청 (0개면 빈 목록부터). T5~: ① 서버 주소 |
+| 다음 Task | P2-T4 보관소 (12/27, T1~T3b 완료, 하영 계정 profile 있음·경험 0개) |
+| 막고 있는 것 | T4: 없음 (profile 있음, 경험 0개 → 빈 목록이 정상). 내 경험은 T5 에서 앱으로 직접 만듦. 공개 카드(다른 테스트 계정)는 재현 요청. 서버 경로(T6~): 배포 위치 #43 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9·R-10(패키지 이름) (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
 | 대기 중인 기획/서버 답 | D-08, D-10, ROUTING 8장 |
@@ -271,8 +272,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
-| 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
-| 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-27 | v2.0.26: 머리말 날짜, 변경 이력 순서 정리(최신이 위), T3b real 저장 확인 |
 | 2026-12-27 | v2.0.25: main(#40) merge, T3b 닉네임 2~10자·중복 금지(23505 제약 이름으로 나눔), 명세_차이 B-01·B-02 |
 | 2026-12-26 | v2.0.24: P2-T3b 온보딩 프로필 만들기 (앱이 profile insert), T6 에 batch 없는 상태 메모 |
 | 2026-12-26 | v2.0.23: P2-T3 완료 (진짜 로그인 `DEV_SESSION=real`, 로그아웃 버튼, check:secrets). 하영 계정 profile 없음·경험 0개 |
@@ -299,3 +299,5 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 | 2026-12-20 | v2.0.2: P1-T1 완료 (SDK 58, `mobile/app/`) |
 | 2026-12-20 | v2.0.1: P0 완료 체크 (CLAUDE_DESIGN 은 P3 전에 따로 커밋), 현재 위치 P1 |
 | 2026-12-19 | **v2.0**: 앱 새로 시작 전제로 재구성. 순서 = 문서 → 뼈대(stub) → 데이터+실제 연결 → 토큰·부품 → 화면 → 3D → 품질. 서버 미구현 7개 mock, 커밋 규칙을 루트 CLAUDE.md에 맞춤 |
+| 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
