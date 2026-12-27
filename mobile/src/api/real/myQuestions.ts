@@ -1,7 +1,7 @@
 // 내 질문 목록 real — Supabase question·question_batch 읽기만 (P2-T6). Claude 안 부름
 // RLS 가 내 것만 보여주지만 쿼리에도 user_id 를 건다 (보관소와 같은 원칙)
-import { AppError } from '../AppError';
-import { toMyQuestion, toQuestionBatch } from '../dbMappers';
+import { AppError, fromDbError } from '../AppError';
+import { toMyQuestion, toQuestionBatch, toQuestionUpdate } from '../dbMappers';
 import type { MyQuestionsRepo } from '../repositories';
 import { getDb, unwrapDb, unwrapDbMaybe, type Db } from '../supabase';
 
@@ -34,6 +34,21 @@ export function createRealMyQuestionsRepo(db: () => Db = getDb): MyQuestionsRepo
         batch: batchRow ? toQuestionBatch(batchRow) : null,
         questions: unwrapDb(questions).map(toMyQuestion),
       };
+    },
+    async getOne({ userId, id }) {
+      const row = unwrapDbMaybe(await db().from('question').select('*').eq('id', id).eq('user_id', userId).maybeSingle());
+      if (!row) throw new AppError('NOT_FOUND', '내 질문 아님 또는 없음');
+      return toMyQuestion(row);
+    },
+    async update({ userId, id, patch }) {
+      const row = unwrapDbMaybe(await db().from('question').update(toQuestionUpdate(patch)).eq('id', id).eq('user_id', userId).select('*').maybeSingle());
+      if (!row) throw new AppError('NOT_FOUND', '내 질문 아님 또는 없음');
+      return toMyQuestion(row);
+    },
+    async savedCount({ userId }) {
+      const res = await db().from('question').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('saved', true);
+      if (res.error) throw fromDbError(res.error);
+      return res.count ?? 0;
     },
   };
 }

@@ -128,8 +128,9 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
       },
       async related({ questionId }) {
         await mockDelay();
-        if (questionId === SPECIAL.relatedEmptyQuestion) return toRelatedPage({ items: [], next_cursor: null });
-        if (questionId !== 'q-1') throw notFound();
+        // 관련 경험 0개 흉내: q-empty, mock 질문 목록의 상상해보기(…-4) — EXP-01c 화면 확인용
+        if (questionId === SPECIAL.relatedEmptyQuestion || questionId.endsWith(SPECIAL.relatedEmptySuffix)) return toRelatedPage({ items: [], next_cursor: null });
+        if (questionId === 'q-missing') throw notFound();
         return toRelatedPage(clone(fx.relatedOut));
       },
       async search({ q, group = 'all' }) {

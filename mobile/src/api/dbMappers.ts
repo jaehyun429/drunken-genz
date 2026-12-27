@@ -12,8 +12,9 @@ import {
   type MyProfile,
   type MyQuestion,
   type QuestionBatch,
+  type QuestionPatch,
 } from '@/models';
-import type { Json, Tables, TablesInsert } from '@/types/supabase';
+import type { Json, Tables, TablesInsert, TablesUpdate } from '@/types/supabase';
 
 import { AppError } from './AppError';
 
@@ -35,8 +36,21 @@ export function toMyQuestion(row: QuestionRow): MyQuestion {
     saved: row.saved,
     memo: row.memo,
     answer: row.answer,
+    linkedExperienceId: row.linked_experience_id,
+    notifyOnRelated: row.notify_on_related,
+    sourceActivityName: row.source_activity_name,
     createdAt: row.created_at,
   };
+}
+
+// 질문 칸 바꾸기 → update 행 (앱이 쓸 수 있는 칸만)
+export function toQuestionUpdate(patch: QuestionPatch): TablesUpdate<'question'> {
+  const out: TablesUpdate<'question'> = {};
+  if (patch.saved !== undefined) out.saved = patch.saved;
+  if (patch.memo !== undefined) out.memo = patch.memo?.trim() ? patch.memo.trim() : null;
+  if (patch.linkedExperienceId !== undefined) out.linked_experience_id = patch.linkedExperienceId;
+  if (patch.notifyOnRelated !== undefined) out.notify_on_related = patch.notifyOnRelated;
+  return out;
 }
 
 export function toQuestionBatch(row: QuestionBatchRow): QuestionBatch {

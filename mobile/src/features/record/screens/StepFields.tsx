@@ -51,7 +51,7 @@ import {
 } from '../fields';
 import { useActivitySearch } from '../hooks';
 
-import { Chip, ChipWrap, Field, Hint, Panel, Section, SubLabel, Toast, WIRE } from './wire';
+import { Chip, ChipWrap, Field, Hint, Panel, Section, SubLabel, Toast, WIRE } from '@/ui/wire';
 
 type Set = <K extends keyof RecordFields>(key: K, value: RecordFields[K]) => void;
 type SetAll = (fields: RecordFields) => void;

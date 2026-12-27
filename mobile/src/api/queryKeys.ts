@@ -14,6 +14,8 @@ export const queryKeys = {
   myQuestions: {
     all: ['myQuestions'] as const,
     forExperience: (userId: string, experienceId: string) => ['myQuestions', userId, experienceId] as const,
+    one: (userId: string, id: string) => ['myQuestions', userId, 'one', id] as const,
+    savedCount: (userId: string) => ['myQuestions', userId, 'savedCount'] as const,
   },
   cards: {
     all: ['cards'] as const,

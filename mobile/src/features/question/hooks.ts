@@ -9,6 +9,8 @@ import type { RelatedParams } from '@/api/repositories';
 import { useSession } from '@/auth/session';
 import { QUESTION_POLL_INTERVAL_MS, QUESTION_POLL_MAX_MS } from '@/constants/limits';
 
+import type { QuestionPatch } from '@/models';
+
 import { questionState } from './state';
 
 // 한 경험의 질문 + 상태. 준비 중이면 3초마다 다시 읽고, 2분 넘으면 그만 (서버가 꺼져 pending 에 멈출 수 있음)
@@ -82,4 +84,34 @@ export function useRetryQuestions() {
 export function useAnswerWriteMore(questionId: string) {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (text: string) => repos.questions.answer(questionId, text), onSuccess: () => invalidate.afterQuestionBatch(qc) });
+}
+
+// 질문 하나 (EXP-01d 관련 경험 더보기). Supabase 직접, Claude 안 부름
+export function useMyQuestion(id: string | undefined) {
+  const { userId } = useSession();
+  return useQuery({
+    queryKey: queryKeys.myQuestions.one(userId ?? '', id ?? ''),
+    queryFn: () => repos.myQuestions.getOne({ userId: userId!, id: id! }),
+    enabled: !!userId && !!id,
+  });
+}
+
+// 담은 질문 수 (EXP-01a)
+export function useSavedQuestionCount() {
+  const { userId } = useSession();
+  return useQuery({
+    queryKey: queryKeys.myQuestions.savedCount(userId ?? ''),
+    queryFn: () => repos.myQuestions.savedCount({ userId: userId! }),
+    enabled: !!userId,
+  });
+}
+
+// 담기·메모·해봤어요 연결·알림 (EXP-01a·b·c). DB update — Claude 안 부름. 20개 넘으면 QUESTION_SAVE_LIMIT
+export function useUpdateQuestion() {
+  const { userId } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: string; patch: QuestionPatch }) => repos.myQuestions.update({ userId: userId!, ...input }),
+    onSuccess: () => invalidate.afterQuestionBatch(qc),
+  });
 }

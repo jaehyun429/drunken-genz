@@ -19,6 +19,8 @@ export const MOCK_SPECIAL_ID = {
   questionsOffCard: 'card-2',
   // 관련 경험 0개 → "새 경험 생기면 알려드릴까요?" (notify_on_related)
   relatedEmptyQuestion: 'q-empty',
+  // mock 질문 목록(src/api/mock/questions.ts)에서 이 글자로 끝나는 질문(상상해보기)도 관련 경험 0개
+  relatedEmptySuffix: '-4',
   // 정리 확인 실패 → 503 AI_UNAVAILABLE
   summarizeFailExperience: 'exp-ai-fail',
   // 공개 확정이 처음 한 번 409 PUBLISH_PREVIEW_STALE (새 미리보기로 다시 확정하면 통과)

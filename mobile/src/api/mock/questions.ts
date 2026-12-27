@@ -4,7 +4,8 @@ import type { Tables } from '@/types/supabase';
 
 import { AppError } from '../AppError';
 import * as fx from '../__fixtures__/db';
-import { toMyQuestion, toQuestionBatch } from '../dbMappers';
+import { toMyQuestion, toQuestionBatch, toQuestionUpdate } from '../dbMappers';
+import { QUESTION_SAVE_MAX } from '@/constants/limits';
 import type { BatchStarted } from '@/models';
 import type { MyQuestionsRepo } from '../repositories';
 
@@ -102,6 +103,16 @@ export function createMockQuestionStore(firstScenario: QuestionScenario = 'done'
     }
     return s;
   };
+  const findIn = (id: string) => [...states.values()].flatMap((s) => s.questions).find((q) => q.id === id) ?? null;
+  // 바로 주소로 들어온 경우(딥링크·알림): exp-1 질문을 먼저 만들어 두고 찾음. 뼈대 MOCK_ID 'q-1' 은 fixture 질문
+  const findRow = (id: string) => {
+    if (!findIn(id)) get('exp-1');
+    return findIn(id) ?? (id === fx.questionRowBase.id ? (seededQ1 ??= { ...fx.questionRowBase }) : null);
+  };
+  let seededQ1: QuestionRow | null = null;
+  // 다른 기록에서 담아 둔 질문 (mock 은 숫자만): 담기 20개 한도 확인용
+  let savedElsewhere = 3;
+  const savedRows = () => savedElsewhere + [...states.values()].flatMap((s) => s.questions).filter((q) => q.saved).length;
   const started = (b: BatchRow): BatchStarted => ({ batchId: b.id, status: 'pending', generation: b.generation, note: null });
 
   const repo: MyQuestionsRepo = {
@@ -112,6 +123,27 @@ export function createMockQuestionStore(firstScenario: QuestionScenario = 'done'
       const s = get(experienceId);
       return { experienceCreatedAt: s.createdAt, batch: s.batch ? toQuestionBatch(s.batch) : null, questions: s.questions.map(toMyQuestion) };
     },
+    async getOne({ id }) {
+      await mockDelay();
+      const row = findRow(id);
+      if (!row) throw new AppError('NOT_FOUND', 'mock: 질문 없음');
+      return toMyQuestion(row);
+    },
+    async update({ id, patch }) {
+      await mockDelay();
+      const row = findRow(id);
+      if (!row) throw new AppError('NOT_FOUND', 'mock: 질문 없음');
+      const next = { ...row, ...toQuestionUpdate(patch) } as QuestionRow;
+      // DB 트리거 흉내: 담기 20개 (db/002 question_saved_limit)
+      if (next.saved && !row.saved && savedRows() >= QUESTION_SAVE_MAX) throw new AppError('QUESTION_SAVE_LIMIT', 'mock');
+      if (next.type === 'write_more' && next.saved) throw new AppError('VALIDATION_FAILED', 'mock: 더 적어보기는 담기 없음');
+      Object.assign(row, next);
+      return toMyQuestion(row);
+    },
+    async savedCount() {
+      await mockDelay();
+      return savedRows();
+    },
   };
 
   return {
@@ -121,6 +153,10 @@ export function createMockQuestionStore(firstScenario: QuestionScenario = 'done'
       states.clear();
     },
     scenario: () => scenario,
+    // 담기 한도 확인용 (테스트·시나리오 버튼)
+    setSavedElsewhere(n: number) {
+      savedElsewhere = n;
+    },
     // 서버 regenerate 흉내 (횟수 검사는 mock/index.ts). 이미 생성 중이면 그 batch
     regenerate(experienceId: string): BatchStarted {
       const s = get(experienceId);

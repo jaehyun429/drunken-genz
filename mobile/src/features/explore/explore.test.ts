@@ -1,0 +1,60 @@
+// 탐색 (EXP-01·02, 12/27): 카드 글자, 추천 기록, 질문 바꾸기 칸·담기 20개
+import { beforeAll, describe, expect, it } from '@jest/globals';
+
+import * as fx from '@/api/__fixtures__/db';
+import { toQuestionUpdate } from '@/api/dbMappers';
+import { setMockDelay } from '@/api/mock';
+import { createMockQuestionStore } from '@/api/mock/questions';
+import { cardPeriodLabel, conditionChips } from '@/features/cards/format';
+import type { MyExperience, MyQuestion } from '@/models';
+
+import { recommendRecords } from './parts';
+
+beforeAll(() => setMockDelay(0));
+
+describe('카드 글자', () => {
+  it('기간: 같은 해 2025.10~12, 해 넘김 2025.11~2026.02, 숨김·없음 null', () => {
+    expect(cardPeriodLabel({ start: '2025-10', end: '2025-12', hidden: false })).toBe('2025.10~12');
+    expect(cardPeriodLabel({ start: '2025-11', end: '2026-02', hidden: false })).toBe('2025.11~2026.02');
+    expect(cardPeriodLabel({ start: '2025-10', end: null, hidden: false })).toBe('2025.10~');
+    expect(cardPeriodLabel({ start: '2025-10', end: '2025-12', hidden: true })).toBeNull();
+  });
+  it('조건 jsonb → 칩 (모양 다른 값은 뺌)', () => {
+    expect(conditionChips({ scale: ['6~15명'], my_role: ['총괄'], 규모: 3, method: '대면' })).toEqual(['6~15명', '총괄', '대면']);
+  });
+});
+
+describe('이미 해봤어요 — 추천 기록 (EXP-01b-2-①)', () => {
+  const e = (id: string, genre: string): MyExperience => ({ id, genre } as MyExperience);
+  const q = { experienceId: 'src' } as MyQuestion;
+  it('질문이 나온 기록은 빼고, 같은 분야 먼저, 최대 3개', () => {
+    const list = [e('src', '행사 운영'), e('a', '개발·IT'), e('b', '행사 운영'), e('c', '개발·IT'), e('d', '행사 운영')];
+    expect(recommendRecords(list, q).map((x) => x.id)).toEqual(['b', 'd', 'a']);
+  });
+});
+
+describe('질문 바꾸기 (Supabase update)', () => {
+  it('앱이 쓸 수 있는 칸만, 빈 메모는 null', () => {
+    expect(toQuestionUpdate({ saved: true, memo: '  ', linkedExperienceId: 'exp-2', notifyOnRelated: true })).toEqual({
+      saved: true,
+      memo: null,
+      linked_experience_id: 'exp-2',
+      notify_on_related: true,
+    });
+    expect(Object.keys(toQuestionUpdate({ memo: '생각' }))).toEqual(['memo']);
+  });
+
+  it('mock: 담기 20개 넘으면 QUESTION_SAVE_LIMIT, 해봤어요 연결, 담은 수', async () => {
+    const store = createMockQuestionStore('done');
+    const { questions } = await store.repo.forExperience({ userId: 'user-me', experienceId: 'exp-1' });
+    const tryNext = questions.find((x) => x.type === 'try_next')!;
+    store.setSavedElsewhere(19);
+    expect((await store.repo.update({ userId: 'user-me', id: tryNext.id, patch: { saved: true } })).saved).toBe(true);
+    expect(await store.repo.savedCount({ userId: 'user-me' })).toBe(20);
+    const imagine = questions.find((x) => x.type === 'imagine')!;
+    await expect(store.repo.update({ userId: 'user-me', id: imagine.id, patch: { saved: true } })).rejects.toMatchObject({ code: 'QUESTION_SAVE_LIMIT' });
+    expect((await store.repo.update({ userId: 'user-me', id: tryNext.id, patch: { linkedExperienceId: 'exp-2' } })).linkedExperienceId).toBe('exp-2');
+    // 딥링크로 들어온 뼈대 id
+    expect((await store.repo.getOne({ userId: 'user-me', id: fx.questionRowBase.id })).id).toBe('q-1');
+  });
+});

@@ -82,3 +82,7 @@ export const CONDITION_VALUES: Record<ConditionKey, readonly string[]> = {
 // 한 줄 문장 틀 (REC-07-①). 고르면 입력창에 앞부분이 채워짐. '~했지만 ~했어' 가 양가감정
 export const ONE_LINER_TEMPLATES = ['~할 때 ~해서 좋았어', '~했지만 ~했어', '다음엔 ~해보고 싶어'] as const;
 export type OneLinerTemplate = (typeof ONE_LINER_TEMPLATES)[number];
+
+// 반응 (남의 카드, EXP-02-⑥). DB·서버가 이 글자만 받는다 (server/app/constants.py REACTION_CHIPS, db/006 check)
+// 지은님 프로토타입(12/10)은 "도움이 됐어요 / 관련성이 부족해요" — 서버와 다름 (명세_차이 B-07). 바뀌면 서버·DB 먼저
+export const REACTION_CHIPS = ['나도 그랬어', '나는 반대였어', '다른 상황이었어'] as const;

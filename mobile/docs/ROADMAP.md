@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.33 · 최종 갱신: 2026-12-27
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.34 · 최종 갱신: 2026-12-27
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -211,6 +211,14 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - retry 404(batch 없음) → "질문 만들기" 버튼으로. regenerate 429 → `details` 로 "24시간에 1번"
   - 화면: `/experience/[id]/questions` stub (`ExperienceQuestionsStub.tsx`). 가짜 세션에선 mock 시나리오 버튼 10개 (`src/api/mock/questions.ts`, 서버 규칙 흉내: 새 생성 done 때 안 담은·답 안 한 질문 지움, retry 404·400)
   - 확인: mock 10개 시나리오 웹에서 전부 + real 읽기만(하영 기록 1개: done, 더 적어보기 2·해볼 것 1·상상해보기 1, 서버 POST 0번). regenerate·retry 는 real 에서 안 누름
+- [x] **T7a** (12/27) 탐색을 지은님 프로토타입 EXP-01·01a·01b·01b-2·01c·01d·01e·02 모양으로 (와이어프레임). **실제 경로**:
+  - 공용 부품 `src/ui/wire.tsx` (기록에서 옮김 + 시트·라디오·유형 태그·화면 머리)
+  - `/explore` `src/features/explore/ExploreScreen.tsx`: 「활동명」에서 나온 질문 ⌄ → 내 경험 고르기 시트(검색·유형 필터·최근 순·✓) · 전체/해볼 것/상상해보기 · 질문 카드(해볼 것 = ☆ 담기·이미 해봤어요, 상상해보기 = ☆ 담기·메모하기) · 관련 경험 1개 미리보기 · 관련 경험 더보기 › · 기록 0개면 기록하러 가기. `?mode=cards` 는 예전 공개 카드 목록 뼈대 그대로
+  - 시트 `src/features/explore/parts.tsx`: 담기 완료(담은 수 / 20, 5초 실행 취소, 관련 경험 보기 = 그 질문 위치로) · 이미 해봤어요 2단계(내 기록과 연결 → 추천 기록 3개·다른 기록 찾기·답(선택) → `linked_experience_id` + 답은 memo B-08 / 새 기록 남기기 → 빈 기록 1단계, 위에 질문, 저장하면 자동 연결) · 관련 경험 없음(담아두기 = 담기 + `notify_on_related`, 비슷한 질문 보기는 서버 API 없어 "준비 중")
+  - `/question/[id]` `RelatedScreen.tsx` (EXP-01d) · `/card/[id]` `src/features/cards/screens/CardDetailScreen.tsx` (EXP-02: 내 질문 배너·인증·공식 활동 정보(B-09)·태그 요약 한 일/조건/상황/느낀 점·원문 펼치기 ①②③·반응 + "어떤 점이 달랐나요?"(B-07)·질문 N개·질문 남기기(내 카드·질문 받기 꺼짐이면 비활성)···· 신고·비공개로 바뀐 경험이에요)
+  - 데이터: 질문 읽기·담기·메모·연결은 Supabase 직접 (`repos.myQuestions` getOne·update·savedCount, 담기 20개는 DB 트리거 QUESTION_SAVE_LIMIT). 관련 경험·카드·반응은 **아직 mock** (POST /related 는 서버가 LLM 재정렬 → 💰, real 은 하영 OK 뒤)
+  - 확인: 웹 가짜 모드에서 담기→시트→관련 경험 보기, 이미 해봤어요→연결→해봤어요 ✓, 내 경험 바꾸기, 상세보기→카드(배너·반응), 관련 경험 더보기, 관련 경험 없음→담아두기, 새 기록 남기기→기록 위 질문. 에러 0
+  - QA-01·02·03 (카드 Q&A 목록·질문 남기기·도움이 된 이유)은 **#44·#45 머지 뒤** (모양이 바뀜 — 위 메모)
 - [ ] **T6b** 질문 담기·메모·해봤어요·`notify_on_related` (DB update, 컬럼 권한 db/002) + 더 적어보기 답 화면 `/question/[id]/answer` (`POST /questions/{id}/answer`, 답하면 다시 만들기 +1)
 - [ ] **T6c** 관련 경험 `POST /related` (서버, 웹은 CORS 허용 뒤)
 - [ ] ~~**T6** 질문~~ → T6a·T6b·T6c 로 나눔 (12/27). 원래 줄: `question`·`question_batch` 읽기, 담기·메모, `/questions/regenerate`·`/retry`·`/{id}/answer`, `/related`
@@ -309,6 +317,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-27 | v2.0.34: T7a 탐색 프로토타입 모양 (EXP-01·01a~e·02), 명세_차이 B-07~09 |
 | 2026-12-27 | v2.0.33: T5a-3 기록 화면을 지은님 프로토타입 REC-01~07 모양으로, 명세_차이 B-06 |
 | 2026-12-27 | v2.0.32: P2-T6a 질문 목록·상태·다시 시도·다시 만들기 (T6 을 a·b·c 로), 소윤 #44~#46 머지 후 할 일 메모 |
 | 2026-12-27 | v2.0.31: main 머지(#41·#42), 서버 연결(ngrok 헤더 늘, `/team` 경로, 서버 확인 버튼 — 웹 CORS 막힘), Supabase 타입 재생성, #44 메모, 명세_차이 B-01·B-02 완료·B-05 |

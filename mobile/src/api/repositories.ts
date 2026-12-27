@@ -4,6 +4,8 @@
 // Supabase 직접 경로(내 경험·질문 목록·알림함·내 프로필·회차 기록)는 초대가 오면 P2-T1 Supabase 절반과 같이 추가
 import type {
   ExperienceQuestions,
+  MyQuestion,
+  QuestionPatch,
   ActivitySearchItem,
   ExperienceInput,
   MyExperience,
@@ -51,6 +53,12 @@ export interface CardRepo {
 export interface MyQuestionsRepo {
   // 남의 경험·없는 경험 → NOT_FOUND
   forExperience(params: { userId: string; experienceId: string }): Promise<ExperienceQuestions>;
+  // 질문 하나 (EXP-01d). 남의 것·없음 → NOT_FOUND
+  getOne(params: { userId: string; id: string }): Promise<MyQuestion>;
+  // 담기·메모·해봤어요 연결·알림 (EXP-01a·b·c). 담기 20개 넘으면 DB 트리거가 QUESTION_SAVE_LIMIT
+  update(params: { userId: string; id: string; patch: QuestionPatch }): Promise<MyQuestion>;
+  // 담은 질문 수 (EXP-01a "담은 질문 N개")
+  savedCount(params: { userId: string }): Promise<number>;
 }
 
 // 서버 (재현). regenerate·retry 는 Claude 를 부름 (💰)

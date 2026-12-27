@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.11 (2026-12-27, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.12 (2026-12-27, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -189,6 +189,7 @@ app/
 | ❓ | 질문 상세 + 관련 경험 | `/question/[id]` | push | `?filter=all\|same_role\|different_role\|genre:{분야}` | DB `question` (담기·메모·해봤어요·`notify_on_related`) · API `POST /related` · `related_new` 끄기 |
 | ❓ | 더 적어보기 답하기 | `/question/[id]/answer` | sheet | id | API `POST /questions/{id}/answer` |
 
+- (12/27) `/question/[id]` = 지은님 프로토타입 EXP-01d "관련 경험 더보기". 탐색 시트(EXP-01a 담기 완료·01b·01b-2 이미 해봤어요·01e 내 경험 고르기)는 주소 없이 `/explore` 화면 안 시트. "새 기록 남기기"(01b-③)는 주소 param 없이 draft 칸으로 질문을 넘겨 `/record/activity` 로
 - `type = write_more` 질문으로 `/question/[id]`에 들어오면 → `/question/[id]/answer`로 redirect (`/related`가 400이라서)
 - 모르는 `type`이면 "지금은 볼 수 없는 질문이에요"
 
@@ -318,6 +319,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-27 | v0.3.12 4.5: /question/[id] = EXP-01d, 탐색 시트는 주소 없음. 카드 상세 "내 질문과 이어져요" 배너는 주소 없이 넘김 — `?fromQuestion=` 넣을지 하영 확인 대기 |
 | 2026-12-27 | v0.3.11 4.3: 공식 활동은 분야 추천만(자동 선택 안 함), 5·6단계 저장 버튼 메모 (지은님 프로토타입 REC-01~07) |
 | 2026-12-27 | v0.3.10 0.6: 지금 쓰는 서버 = 재현 맥 + ngrok(`/team` 경로), 꺼지면 NETWORK 정상, 저장·regenerate 는 Claude 비용, 웹은 CORS 허용 필요 |
 | 2026-12-27 | v0.3.9 6장: 세션 확인 중(loading)엔 가드를 정하지 않고 로딩 글자만, 로그아웃 때 들어온 링크는 기억했다가 로그인 뒤 이동 (5장 장치를 일반 링크까지) |

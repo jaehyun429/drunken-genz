@@ -5,7 +5,9 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Button, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { repos } from '@/api';
 import { isAppError } from '@/api/AppError';
+import { useSession } from '@/auth/session';
 import { ERROR_MESSAGES } from '@/constants/errors';
 import { useMyExperience } from '@/features/archive/hooks';
 import { ScreenStub } from '@/navigation/ScreenStub';
@@ -16,9 +18,10 @@ import { useDraftHydrated, useDraftStore } from '../draftStore';
 import { fieldsFromExperience, periodLabel, readFields, stepReady, validateForSave, type RecordFields } from '../fields';
 import { useCreateExperience, useUpdateExperience } from '../hooks';
 import { useRecordFlow } from '../RecordFlow';
+import { LINK_QUESTION_KEY, readLinkQuestion } from '../startForQuestion';
 
 import { OFFICIAL_PICK_KEY, StepFields, type OfficialPick } from './StepFields';
-import { Chip, TagBar, WIRE, WireButton } from './wire';
+import { Chip, TagBar, WIRE, WireButton } from '@/ui/wire';
 
 // 수정 모드에서 버전 확인용으로 draft 에 같이 두는 값 (저장된 경험의 updated_at 글자 그대로)
 const BASE_UPDATED_AT = '__baseUpdatedAt';
@@ -117,6 +120,9 @@ export function RecordStepStub({ id, step }: { id: ScreenKey; step: RecordStep }
 
   const fields = readFields(draft?.fields ?? {});
   const official = readOfficialPick(draft?.fields[OFFICIAL_PICK_KEY]);
+  // 탐색 "새 기록 남기기"에서 왔으면 그 질문 (EXP-01b-③). 새 기록만
+  const linkQuestion = editId ? null : readLinkQuestion(draft?.fields[LINK_QUESTION_KEY]);
+  const { userId } = useSession();
   const problems = validateForSave(fields);
   const set = <K extends keyof RecordFields>(key: K, value: RecordFields[K]) => setField(key, value, editId);
   const error = create.error ?? update.error;
@@ -139,6 +145,12 @@ export function RecordStepStub({ id, step }: { id: ScreenKey; step: RecordStep }
     if (saving || problems.length) return; // 저장 중 다시 누름 무시 (두 번 저장 방지)
     const summarize = !!fields.oneLiner.trim() || Object.values(fields.didNotes).some((n) => n.trim());
     const done = (experienceId: string) => {
+      // 탐색에서 누른 질문에 자동 연결 → 탐색에서 '해봤어요 ✓'. 실패해도 저장은 끝난 것 (연결은 탐색에서 다시 할 수 있음)
+      if (linkQuestion && userId) {
+        repos.myQuestions
+          .update({ userId, id: linkQuestion.id, patch: { linkedExperienceId: experienceId } })
+          .catch((e: unknown) => console.warn('[질문 자동 연결 실패]', isAppError(e) ? e.code : e));
+      }
       if (editId) clearEdit(editId);
       else clearNew();
       router.replace({ pathname: '/record/saved', params: { id: experienceId, ...(summarize ? { summarize: '1' } : {}) } } as unknown as Href);
@@ -180,6 +192,12 @@ export function RecordStepStub({ id, step }: { id: ScreenKey; step: RecordStep }
           </Text>
         ) : (
           <>
+            {linkQuestion ? (
+              <View style={{ backgroundColor: WIRE.soft, borderRadius: 10, padding: 12, gap: 4 }}>
+                <Text style={{ fontSize: 13, color: WIRE.sub }}>이 질문에 답하는 기록이에요 — 저장하면 질문에 이어져요</Text>
+                <Text style={{ color: WIRE.ink }}>{linkQuestion.text}</Text>
+              </View>
+            ) : null}
             <StepTags step={step} f={fields} />
             <StepFields
               step={step}
