@@ -38,6 +38,8 @@ import {
 import type { PiiCheckRaw } from '../manual-types';
 import type { Repos } from '../repositories';
 
+import { createMockArchiveRepo } from './archive';
+
 import { MOCK_SPECIAL_ID as SPECIAL, mockDelay } from './config';
 
 type S = components['schemas'];
@@ -98,6 +100,7 @@ export function createMockRepos(): Repos {
   };
 
   return {
+    archive: createMockArchiveRepo(),
     cards: {
       async list(params = {}) {
         await mockDelay();
@@ -342,4 +345,4 @@ export function createMockRepos(): Repos {
   };
 }
 
-export { MOCK_SPECIAL_ID, setMockDelay } from './config';
+export { MOCK_SPECIAL_ID, setMockArchiveScenario, setMockDelay } from './config';

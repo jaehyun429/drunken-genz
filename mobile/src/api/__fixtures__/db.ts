@@ -74,3 +74,46 @@ export const myProfileRow = {
   created_at: '2026-06-01T09:00:00Z',
   updated_at: '2026-06-01T09:00:00Z',
 } satisfies Tables<'profile'>;
+
+// ── 보관소 (P2-T4) ──
+// 최신순(created_at desc, id desc)으로 23개 + 남의 행 1개. 일부러 넣은 함정 (명세_차이 B-01):
+//   10·11번째 — 밀리초까지 같고(.123) 그 뒤만 다른 마이크로초 시각 → 쪽 크기 10 이면 경계. Date 로 바꾸면 겹치거나 빠짐
+//   20·21번째 — created_at 이 완전히 같은 두 행 → 쪽 크기 20(ARCHIVE_PAGE_SIZE) 의 경계. created_at 만 cursor 면 하나가 빠짐
+// 시각 모양은 PostgREST 가 주는 그대로 (소수 6자리 +00:00)
+export const SAME_MS_EARLIER = '2026-12-10T01:02:03.123455+00:00';
+export const SAME_MS_LATER = '2026-12-10T01:02:03.123456+00:00';
+export const SAME_INSTANT = '2026-12-05T09:00:00.000000+00:00';
+
+function row(n: number, created_at: string, extra: Partial<Tables<'experience'>> = {}): Tables<'experience'> {
+  return { ...myExperienceRow, id: `exp-a${String(n).padStart(2, '0')}`, activity_name: `보관소 예시 ${n}`, created_at, updated_at: created_at, ...extra };
+}
+
+export const archiveRows: Tables<'experience'>[] = [
+  // 1~2: 화면 확인용 (MOCK_ID.experience = exp-1)
+  { ...myInProgressRow, created_at: '2026-12-26T09:00:00.000000+00:00', updated_at: '2026-12-26T09:00:00.000000+00:00' },
+  { ...myExperienceRow, created_at: '2026-12-25T09:00:00.000000+00:00', updated_at: '2026-12-25T09:00:00.000000+00:00' },
+  // 3~9
+  ...[3, 4, 5, 6, 7, 8, 9].map((n) => row(n, `2026-12-${String(27 - n).padStart(2, '0')}T09:00:00.000000+00:00`)),
+  // 10·11: 밀리초까지 같음
+  row(10, SAME_MS_LATER),
+  row(11, SAME_MS_EARLIER),
+  // 12~19
+  ...[12, 13, 14, 15, 16, 17, 18, 19].map((n) => row(n, `2026-12-09T${String(30 - n).padStart(2, '0')}:00:00.000000+00:00`)),
+  // 20·21: 완전히 같은 시각 — id desc 로 exp-a21 이 먼저
+  row(21, SAME_INSTANT),
+  row(20, SAME_INSTANT),
+  // 22·23
+  row(22, '2026-12-01T09:00:00.000000+00:00'),
+  row(23, '2026-11-30T09:00:00+00:00'), // 소수 자리 없는 모양도
+];
+
+// 남의 공개 경험 — 보관소·상세에 절대 안 나와야 함 ("내 것만" 쿼리 조건 확인용)
+export const otherUsersRow: Tables<'experience'> = {
+  ...myExperienceRow,
+  id: 'exp-other',
+  user_id: 'user-2',
+  visibility: 'anonymous',
+  published_at: '2026-12-26T10:00:00.000000+00:00',
+  created_at: '2026-12-26T10:00:00.000000+00:00',
+  updated_at: '2026-12-26T10:00:00.000000+00:00',
+};

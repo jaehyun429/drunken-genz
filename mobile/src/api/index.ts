@@ -2,13 +2,17 @@
 // 영역을 진짜 서버로 바꿀 때는 그 줄만 real 구현으로 (P2-T5~T10). 화면·훅은 안 바뀐다
 //   - 서버 미구현 7개(profiles·recordAi·qa·reports)는 소윤 서버가 생길 때까지 mock
 //   - 나머지도 서버 주소(EXPO_PUBLIC_API_URL)를 받기 전까지 mock (12/22)
-// Supabase 직접 경로 저장소는 초대가 오면 여기에 추가
+// Supabase 직접 경로(내 데이터만)는 EXPO_PUBLIC_DEV_SESSION=real 이면 real, 가짜 세션이면 mock (P2-T4 부터)
+import { SESSION_MODE } from '@/auth/sessionMode';
+
 import { createMockRepos } from './mock';
+import { createRealArchiveRepo } from './real/archive';
 import type { Repos } from './repositories';
 
 const mock = createMockRepos();
 
 export const repos: Repos = {
+  archive: SESSION_MODE.kind === 'real' ? createRealArchiveRepo() : mock.archive, // P2-T4: 내 경험 읽기만
   cards: mock.cards, // TODO(P2-T7): real — GET /cards·/cards/{id}·/search, POST /reactions·/related
   questions: mock.questions, // TODO(P2-T6): real — /questions/regenerate·/retry·/{id}/answer
   analysis: mock.analysis, // TODO(P2-T9): real — /analysis·/analysis/feedback

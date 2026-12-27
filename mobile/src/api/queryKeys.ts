@@ -4,6 +4,12 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { CardListParams, RelatedParams, SearchParams } from './repositories';
 
 export const queryKeys = {
+  // 내 경험 (Supabase 직접). userId 를 키에 넣는다 — 로그아웃·다른 계정 로그인 때 남의 캐시를 안 보게
+  archive: {
+    all: ['archive'] as const,
+    list: (userId: string) => ['archive', 'list', userId] as const,
+    detail: (userId: string, experienceId: string) => ['archive', 'detail', userId, experienceId] as const,
+  },
   cards: {
     all: ['cards'] as const,
     list: (params: CardListParams = {}) => ['cards', 'list', params] as const,
@@ -45,11 +51,12 @@ export const invalidate = {
   // 분석 피드백 → 분석
   afterPatternFeedback: (qc: QueryClient) => qc.invalidateQueries({ queryKey: queryKeys.analysis }),
   // 공개 확정·내리기·설정 → 그 기록의 공개 상태 + 카드 전부(내 카드가 목록·상세에 보이거나 사라짐)
-  // TODO(P2-T4): Supabase 내 경험(visibility)도 여기서
+  // + 보관소(내 경험의 visibility·published_at 이 바뀜, P2-T4)
   afterPublish: (qc: QueryClient, experienceId: string) =>
     Promise.all([
       qc.invalidateQueries({ queryKey: queryKeys.publish.status(experienceId) }),
       qc.invalidateQueries({ queryKey: queryKeys.cards.all }),
+      qc.invalidateQueries({ queryKey: queryKeys.archive.all }),
     ]),
   // 신고+차단 → 그 사람이 나오는 곳 전부
   afterBlock: (qc: QueryClient) =>

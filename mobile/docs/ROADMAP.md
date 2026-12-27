@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.26 · 최종 갱신: 2026-12-27
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.27 · 최종 갱신: 2026-12-27
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -171,8 +171,11 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - 12/27 real 저장 확인 (하영 계정 profile 행 생김, 읽기만으로 확인). experience 는 0개
 
 ### M2-2. 관통 한 줄 (walking skeleton) ⭐
-- [ ] **T4** 보관소: `experience` 목록을 실제 Supabase에서 → `/archive` stub에 JSON으로. 경험 하나 눌러 `/experience/[id]`에서 단건 조회
-  - 완료 기준: 실제 데이터가 보임. 명세와 다른 점을 `mobile/docs/명세_차이.md` 에 B-xx로 기록
+- [x] **T4** 보관소: `experience` 목록을 실제 Supabase에서 → `/archive` stub에 JSON으로. 경험 하나 눌러 `/experience/[id]`에서 단건 조회
+  - 12/27 완료 (읽기만). **실제 경로**: 인터페이스 `ArchiveRepo` (`src/api/repositories.ts`) · real `src/api/real/archive.ts`(select 만, **`.eq('user_id', 나)` 를 목록·상세 둘 다에** — RLS 는 지금 `experience_own` 하나라 남의 행을 안 주지만 그것에만 기대지 않음) · mock `src/api/mock/archive.ts`(상태 흉내 `setMockArchiveScenario`: 정상·빈 목록·NETWORK) · cursor `src/api/archiveCursor.ts`(`created_at|id`, **created_at 은 DB 글자 그대로** — Date 로 바꾸면 마이크로초가 잘림, PostgREST `or` 값은 큰따옴표) · 고르는 곳 `src/api/index.ts`(`DEV_SESSION=real` 이면 real) · 키 `queryKeys.archive`(userId 포함) · 훅 `src/features/archive/hooks.ts` · stub `src/features/archive/screens/ArchiveStubs.tsx` · 예시 `__fixtures__/db.ts` `archiveRows`(23개 + 남의 행, 쪽 경계에 같은 시각·밀리초까지 같은 쌍) · 테스트 `src/api/archive.test.ts` · jest 전역 `jest.setup.js`(AsyncStorage 가짜)
+  - 확인(웹 가짜): 불러오는 중 → 20 → 23개 끝, 남의 행 없음, 경계 두 행 다 있음, 빈 목록, NETWORK+다시 시도, 상세 내 것·없는 id·남의 id(NOT_FOUND, 주소 그대로). 웹 real: **"1쪽 · 0개 — 빈 결과"** (팀 DB 에 쓰지 않음)
+  - **발견한 문제 (real 만)**: 앱을 새로 켜며 주소로 바로 들어가면(`/archive`, `drunkengenz://experience/…`) 홈으로 감. 저장된 세션을 읽는 1초쯤 동안 가드가 "로그아웃"이라 `(auth)` 로 갔다가, 로그인 뒤 `(app)` 의 첫 화면으로 가기 때문. 알림 탭은 목적지를 기억해서 괜찮음. → 고칠 방법은 T5 전에 하영 결정 (아래 보고)
+  - 완료 기준: 실제 데이터가 보임. 명세와 다른 점을 `mobile/docs/명세_차이.md` 에 B-xx로 기록 (T4 에서 새로 나온 것 없음 — B-01 은 미리 적어 둠)
 
 ### M2-3. 영역별 연결 (영역 1개 = Task 1개, 서버 구현된 것부터)
 - [ ] **T5** 기록 저장: draft → `experience` insert, 수정(`updated_at` 체크 → `VERSION_CONFLICT`), `/activities/search`
@@ -259,7 +262,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 | 항목 | 값 |
 |---|---|
 | 지금 Phase | **P1 완료** (12/22). 다음은 P2 (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
-| 다음 Task | P2-T4 보관소 (12/27, T1~T3b 완료, 하영 계정 profile 있음·경험 0개) |
+| 다음 Task | P2-T5 기록 저장 (Supabase insert 부분, 12/27 T4 완료). 그 전에 real 새로 켤 때 주소 잃는 문제 처리 방법 결정 |
 | 막고 있는 것 | T4: 없음 (profile 있음, 경험 0개 → 빈 목록이 정상). 내 경험은 T5 에서 앱으로 직접 만듦. 공개 카드(다른 테스트 계정)는 재현 요청. 서버 경로(T6~): 배포 위치 #43 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9·R-10(패키지 이름) (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
@@ -272,6 +275,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-27 | v2.0.27: P2-T4 보관소 완료 (읽기만, 내 것만 eq, cursor 글자 그대로), real 새로 켤 때 주소 잃는 문제 발견 |
 | 2026-12-27 | v2.0.26: 머리말 날짜, 변경 이력 순서 정리(최신이 위), T3b real 저장 확인 |
 | 2026-12-27 | v2.0.25: main(#40) merge, T3b 닉네임 2~10자·중복 금지(23505 제약 이름으로 나눔), 명세_차이 B-01·B-02 |
 | 2026-12-26 | v2.0.24: P2-T3b 온보딩 프로필 만들기 (앱이 profile insert), T6 에 batch 없는 상태 메모 |

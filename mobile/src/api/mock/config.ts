@@ -28,3 +28,13 @@ export const MOCK_SPECIAL_ID = {
   // 내 카드의 질문 (카드 주인이 답할 수 있는 것)
   myCardQa: 'qa-3',
 } as const;
+
+// 보관소 상태 흉내 (P2-T4): 가짜 세션 stub 의 버튼이 바꾼다. 'empty' = 빈 목록, 'network' = 목록·상세가 NETWORK 에러
+export type ArchiveScenario = 'normal' | 'empty' | 'network';
+let archiveScenario: ArchiveScenario = 'normal';
+export function setMockArchiveScenario(s: ArchiveScenario) {
+  archiveScenario = s;
+}
+export function mockArchiveScenario(): ArchiveScenario {
+  return archiveScenario;
+}

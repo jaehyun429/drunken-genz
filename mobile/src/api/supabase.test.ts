@@ -5,10 +5,6 @@ import { parseSessionMode } from '@/auth/sessionMode';
 
 import { createDbClient, dbConfigProblem, unwrapDb, unwrapDbMaybe } from './supabase';
 
-// 세션 저장소는 패키지가 주는 테스트용 가짜로
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
-);
 
 const config = { url: 'https://example.supabase.co', anonKey: 'sb_publishable_test' };
 

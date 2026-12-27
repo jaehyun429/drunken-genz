@@ -4,6 +4,7 @@
 // Supabase 직접 경로(내 경험·질문 목록·알림함·내 프로필·회차 기록)는 초대가 오면 P2-T1 Supabase 절반과 같이 추가
 import type {
   ActivitySearchItem,
+  MyExperience,
   Analysis,
   AnswerResult,
   BatchStarted,
@@ -111,7 +112,17 @@ export interface ReportRepo {
   report(input: ReportInput): Promise<void>;
 }
 
+// 보관소 — 내 경험 (Supabase 직접, 읽기만. P2-T4). userId 를 받아 쿼리에도 "내 것만"을 건다 (RLS 에만 기대지 않음)
+export type ArchiveListParams = { userId: string; cursor?: string };
+export interface ArchiveRepo {
+  // 최신순(created_at desc, id desc), ARCHIVE_PAGE_SIZE 씩. cursor 는 "created_at|id" (명세_차이 B-01)
+  listMine(params: ArchiveListParams): Promise<Page<MyExperience>>;
+  // 없거나 남의 것 → NOT_FOUND (화면은 이동하지 않고 안에서 표시, ROUTING 6장)
+  getMine(params: { userId: string; id: string }): Promise<MyExperience>;
+}
+
 export type Repos = {
+  archive: ArchiveRepo;
   cards: CardRepo;
   questions: QuestionRepo;
   analysis: AnalysisRepo;
