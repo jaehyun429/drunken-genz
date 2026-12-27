@@ -1,20 +1,19 @@
 // 5종 모양 × (페인트 4색 + 나무) 격자. 캔버스 안쪽만 — 글자·색칩·버튼은 index.tsx
 /* eslint-disable react/no-unknown-property -- <mesh> 같은 3D 태그의 속성을 HTML 속성으로 오해한다 */
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { THREE, useFrame, useThree } from '../r3f';
 import type { LabAssets } from './assets';
-import { srgbToLinear, type Rgb } from './color';
-import {
-  BACKGROUND, BAKED_PAINT_MEAN, FRONT_PATCH, GRID, LIGHTS, PAINT_COLORS, ROUGHNESS, SHAPES, VIEW_DIRECTION,
-  type Shape, type Tuning, type ViewAngle,
-} from './constants';
+import type { Shape } from '../layouts/tower';
+import { PAINT_COLORS } from '../theme';
+import type { Rgb } from './color';
+import { FRONT_PATCH, GRID, SHAPES, VIEW_DIRECTION, type Tuning, type ViewAngle } from './constants';
+import { Background, Lights, useBlockMaterials, useStats, type Stats } from './parts';
 
 export type Cell = { key: string; shape: Shape; row: number; column: number };
 // x·y 는 블록 바닥 중앙의 화면 위치(px), scale 은 길이 1 의 px, measured 는 정면 평균색
 export type CellReading = { x: number; y: number; measured: Rgb };
 export type Reading = { cells: Record<string, CellReading>; scale: number };
-export type Stats = { calls: number; triangles: number; fps: number };
 
 export const WOOD_ROW = PAINT_COLORS.length;
 export const CELLS: Cell[] = Array.from({ length: WOOD_ROW + 1 }, (_, row) =>
@@ -32,26 +31,6 @@ function cellPosition({ row, column }: Cell, view: ViewAngle): [number, number, 
     .toArray();
 }
 
-const VERTEX = 'varying float vY; void main() { vY = uv.y; gl_Position = vec4(position.xy, 1.0, 1.0); }';
-const FRAGMENT = 'uniform vec3 top; uniform vec3 bottom; varying float vY; void main() { gl_FragColor = vec4(mix(bottom, top, vY), 1.0); }';
-
-// 화면 전체 세로 그라데이션 (SPEC 4.2). HEX 값을 그대로 쓰므로 색 공간 변환을 하지 않는다
-function Background() {
-  const uniforms = useMemo(() => {
-    const raw = (hex: string) => {
-      const color = new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace);
-      return { value: new THREE.Vector3(color.r, color.g, color.b) };
-    };
-    return { top: raw(BACKGROUND.top), bottom: raw(BACKGROUND.bottom) };
-  }, []);
-  return (
-    <mesh frustumCulled={false} renderOrder={-1} raycast={() => null}>
-      <planeGeometry args={[2, 2]} />
-      <shaderMaterial vertexShader={VERTEX} fragmentShader={FRAGMENT} uniforms={uniforms} depthTest={false} depthWrite={false} />
-    </mesh>
-  );
-}
-
 type Props = {
   assets: LabAssets;
   tuning: Tuning;
@@ -64,25 +43,10 @@ type Props = {
 export function GridScene({ assets, tuning, glossy, view, onReading, onStats }: Props) {
   const { gl, scene, camera, size } = useThree();
   const needsReading = useRef(true);
-  const fps = useRef({ frames: 0, since: 0 });
+  const countFrame = useStats(onStats);
 
-  const paints = useMemo(
-    // Lambert = 표면 반사가 없는 무광. 반사가 있으면 색 위에 흰빛이 섞여 HEX 보다 뿌옇다
-    () => PAINT_COLORS.map(() => glossy
-      ? new THREE.MeshStandardMaterial({ map: assets.paintMap, roughness: ROUGHNESS.paint, metalness: 0 })
-      : new THREE.MeshLambertMaterial({ map: assets.paintMap })),
-    [assets, glossy],
-  );
-  const wood = useMemo(
-    () => new THREE.MeshStandardMaterial({ map: assets.woodMap, roughness: ROUGHNESS.wood, metalness: 0 }),
-    [assets],
-  );
-  useEffect(() => () => [...paints, wood].forEach((material) => material.dispose()), [paints, wood]);
-
+  const { paints, wood } = useBlockMaterials(assets, tuning, glossy);
   useEffect(() => {
-    // 텍스처를 다시 굽지 않고 PAINT_MEAN 을 바꾼 것처럼 보이게 색에 배율을 곱한다 (근사치)
-    const gain = srgbToLinear(tuning.paintMean) / srgbToLinear(BAKED_PAINT_MEAN);
-    paints.forEach((material, i) => material.color.set(PAINT_COLORS[i].hex).multiplyScalar(gain));
     needsReading.current = true;
   }, [paints, tuning]);
 
@@ -95,13 +59,7 @@ export function GridScene({ assets, tuning, glossy, view, onReading, onStats }: 
   useFrame(({ clock }) => {
     gl.render(scene, camera);
 
-    const counter = fps.current;
-    counter.frames += 1;
-    const elapsed = clock.elapsedTime - counter.since;
-    if (elapsed >= 1) {
-      onStats({ calls: gl.info.render.calls, triangles: gl.info.render.triangles, fps: Math.round(counter.frames / elapsed) });
-      fps.current = { frames: 0, since: clock.elapsedTime };
-    }
+    countFrame(clock.elapsedTime);
 
     if (!needsReading.current) return;
     needsReading.current = false;
@@ -111,14 +69,12 @@ export function GridScene({ assets, tuning, glossy, view, onReading, onStats }: 
   return (
     <>
       <Background />
-      <hemisphereLight args={[LIGHTS.hemiSky, LIGHTS.hemiGround]} intensity={tuning.hemi} />
-      <directionalLight position={[...LIGHTS.keyPosition]} intensity={tuning.key} />
-      <directionalLight position={[...LIGHTS.fillPosition]} color={LIGHTS.fillColor} intensity={tuning.fill} />
+      <Lights tuning={tuning} />
       {CELLS.map((cell) => {
         const isWood = cell.row === WOOD_ROW;
         const geometry = (isWood ? assets.wood : assets.painted)[cell.shape];
         if (!geometry) return null;
-        return <mesh key={cell.key} geometry={geometry} material={isWood ? wood : paints[cell.row]} position={cellPosition(cell, view)} />;
+        return <mesh key={cell.key} geometry={geometry} material={isWood ? wood : paints[PAINT_COLORS[cell.row].name]} position={cellPosition(cell, view)} />;
       })}
     </>
   );

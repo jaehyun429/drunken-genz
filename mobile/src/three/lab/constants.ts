@@ -1,14 +1,7 @@
 // 3D 실험실 상수. 굳으면 P5 에서 theme.ts 등으로 옮긴다
-export const SHAPES = ['roof', 'block', 'pillar', 'beam', 'arch'] as const;
-export type Shape = (typeof SHAPES)[number];
+import type { Shape } from '../layouts/tower';
 
-// 디자이너 확정 HEX
-export const PAINT_COLORS = [
-  { name: 'RED', hex: '#D6684E' },
-  { name: 'YELLOW', hex: '#E7B94B' },
-  { name: 'GREEN', hex: '#6F956C' },
-  { name: 'BLUE', hex: '#6698CA' },
-] as const;
+export const SHAPES: readonly Shape[] = ['roof', 'block', 'pillar', 'beam', 'arch'];
 
 // 원본 GLB 재질 값 (paint 는 광택을 켰을 때만 쓴다)
 export const ROUGHNESS = { paint: 0.76, wood: 0.51 } as const;
@@ -57,3 +50,9 @@ export const FRONT_PATCH: Record<Shape, { y: number; z: number; halfW: number; h
   beam: { y: 0.6, z: 1, halfW: 1.2, halfH: 0.3 },
   arch: { y: 1.5, z: 1, halfW: 1.2, halfH: 0.25 },
 };
+
+// 탑 장면. 카메라 방식은 SPEC 4.3 (FOV 30°, 탑이 화면 높이의 60%, 높이 = 거리 × 0.14)
+export const TOWER_CAMERA = { fov: 30, fill: 0.6, margin: 1.4, minWidth: 4.4, rise: 0.14 } as const;
+export const MAX_COUNT = 15;
+// 바닥 블롭 그림자
+export const SHADOW = { color: '#4A5678', opacity: 0.35, width: 6.4, depth: 4.2 } as const;

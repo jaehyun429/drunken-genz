@@ -3,7 +3,7 @@
 import { Asset } from 'expo-asset';
 
 import { GLTFLoader, THREE } from '../r3f';
-import type { Shape } from './constants';
+import type { Shape } from '../layouts/tower';
 
 const PAINTED: Record<Shape, number> = {
   roof: require('../../../assets/three/models/roof.glb'),
