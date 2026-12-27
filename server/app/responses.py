@@ -66,14 +66,19 @@ class HelpfulReason(_Out):
 
 
 class CardQa(_Out):
+    """카드 Q&A 하나 (소윤, 12/27). 카드 상세 qa[] 와 POST /qa 등이 같은 모양. 질문 유형(type)은 12/22 명세에서 빠짐."""
     id: str
-    type: str
     question: str
     answer: str | None
-    status: Literal["waiting", "answered", "no_answer"]
-    answered_at: str | None
-    is_mine: bool
-    helpful_reasons: list[HelpfulReason]
+    status: Literal["waiting", "answered"]   # 14일 접기 없음 (12/22)
+    created_at: str
+    answered_at: str | None                   # 처음 답한 시각
+    answer_edited: bool                       # true 면 '수정됨'
+    asker_nickname: str                       # 익명 닉네임 "부지런한 펭귄". 사람마다 고정
+    is_mine: bool                             # 내가 남긴 질문
+    curious_count: int                        # 나도 궁금해요 수
+    i_curious: bool                           # 내가 눌렀는지
+    helpful_reasons: list[HelpfulReason]      # 아직 늘 []
 
 
 class CardDetail(_Out):
@@ -236,6 +241,17 @@ class FeedbackPattern(Pattern):
 
 class FeedbackOut(_Out):
     pattern: FeedbackPattern
+
+
+class QaDeleted(_Out):
+    id: str
+    deleted: Literal[True]
+
+
+class QaCurious(_Out):
+    qa_id: str
+    curious_count: int
+    i_curious: bool
 
 
 # ---------- 소윤: 공식 활동 검색 (명세 1.8) ----------

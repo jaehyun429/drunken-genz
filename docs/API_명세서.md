@@ -355,23 +355,30 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 
 예비창업패키지처럼 큰 사업 아래 학교·기관별 프로그램이 있는 활동만 줄이 있음. **같은 경험 묶음은 공식 활동 단위 그대로**이고, 운영기관은 남에게 보이는 라벨에만 씀. 목록은 CSV(`activity,org`)로 소윤이 넣음 (`scripts/import_activities.py`). 앱 직접 접근 없음.
 
-### 1.9 qa (소윤)
+### 1.9 qa, qa_curious (소윤) `[12/27]`
+
+**앱은 직접 못 읽고 못 쓴다** — 쓰기는 `/qa*`, 읽기는 카드 상세 `qa[]`. DB 는 `008_soyun_qa.sql` (12/22 기능명세서 POL-12·QA-01~04)
 
 | 컬럼 | 타입 | 설명 |
 |---|---|---|
 | id | uuid | |
-| experience_id | uuid | 공개 카드만 |
-| asker_id | uuid | **앱에 절대 안 내려줌**. 서버가 `is_mine`으로 변환 |
-| type | text | 조건 / 결정 이유 / 해본 소감 |
-| question | text | 10~100자 |
-| answer | text | nullable |
-| status | text | `waiting`(답변 대기) / `answered`(답변 완료) / `no_answer`(답변 없음). 기본 `waiting` `[수정 #3]` |
-| answered_at | timestamptz | |
-| created_at | timestamptz | |
+| experience_id | uuid | 공개 카드만. 카드를 내려도 지우지 않음 → 다시 공개하면 돌아옴 (POL-17) |
+| asker_id | uuid | **앱에 절대 안 내려줌**. 서버가 `is_mine`·익명 닉네임으로 바꿔서 줌 |
+| question | text | 10~500자 (앞뒤 공백 빼고). ~~10~100자~~ |
+| answer | text | nullable. 1~500자. 질문 하나에 카드 주인 답변 하나 |
+| answered_at | timestamptz | 처음 답한 시각. 답변을 지우면 null |
+| answer_edited_at | timestamptz | 답변을 고친 시각. 있으면 '수정됨' |
+| created_at, updated_at | timestamptz | |
+| ~~type~~ | | 질문 유형 없앰 (12/10) |
+| ~~status~~ | | 14일 접기 없앰 (12/22). 답변이 있으면 `answered`, 없으면 `waiting` 으로 서버가 계산 |
+
+`qa_curious(qa_id, user_id, created_at)` — 나도 궁금해요. pk `(qa_id, user_id)` 라 1인 1회.
+
+알림 트리거: 새 질문 → 카드 주인 `new_question` (같은 카드·같은 날은 한 행, 재현 `notify_on_qa`), 첫 답변 → 질문자와 나도 궁금해요 누른 사람 `answer`. 답변을 고치면 다시 안 감. 차단 관계는 안 감.
 
 *v0.1의 `helpful_count` 삭제 — 숫자 노출 여부 지은 확인 전까지 서버 집계만.*
 
-답변 없이 14일 지나면 **삭제하지 않고** cron이 `status`를 `no_answer`로 바꿈 → 앱은 "답변이 없었어요"로 접어서 표시하고, 질문자에게 비슷한 경험을 추천 (기능명세서 POL-12, QA-01-②). `TODO(기획)`: 추천을 어디에 어떻게 보여줄지. `[수정 #3]`
+~~답변 없이 14일 지나면 cron이 `status`를 `no_answer`로~~ → 12/22 삭제. 기간이 지나도 접지 않음
 
 ### 1.10 helpful_reason (소윤)
 
@@ -539,7 +546,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 {
   "card": PublicCard,
   "detail": { "situation_chips": [...], "emotion_chips": [...], "conditions": {...}, "did_notes": {...}, "flow_summary": "..." | null },
-  "qa": [ { "id": "uuid", "type": "...", "question": "...", "answer": "..." | null, "status": "waiting" | "answered" | "no_answer", "answered_at": "...", "is_mine": false, "helpful_reasons": [ { "chip": "...", "text": "..." } ] } ],
+  "qa": [ CardQa ],
   "my_reaction": "..." | null
 }
 ```
@@ -549,6 +556,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - `detail` 에 추가 `[v0.3.6]`: `situation_notes`, `status`, `type`, `period_start`, `period_end`, `place`. 전부 공개 스냅샷의 값(가려진 것). `flow_summary` 는 스냅샷에 아직 없어 늘 null
 - 응답에 `my_reaction_note` 추가 (내가 남긴 한 줄, 없으면 null) `[v0.3.6]`
 - `qa[]`: 나와 차단 관계인 질문자의 것은 빠진다. `qa` 테이블이 아직 임시라 `status` 는 답이 있으면 `answered`, 없으면 `waiting` 만 나오고 `helpful_reasons` 는 빈 목록 — 소윤 Q&A 가 들어오면 맞춘다 `[v0.3.6]`
+- `qa[]` 모양·정렬은 아래 Q&A 의 `CardQa` (소윤 12/27). 나도 궁금해요 많은 순 → 최신순, 카드 주인이 보면 답변 기다리는 질문 먼저. **`type` 은 뺌** (12/22 명세에서 질문 유형 없어짐), `no_answer` 는 안 나옴 `[12/27]`
 
 #### GET /search?q=&group=&cursor= — 찾아보기 검색 `[v0.3.7 신규]`
 **탐색 › 찾아보기 (EXP-03a, 기능명세서 19장 POL-29).** 사용자가 친 글자 그대로 찾는다. 뜻이 비슷한 것은 찾지 않는다 (지은 12/17, MVP).
@@ -601,22 +609,47 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - 응답 `{ "experience_id": "uuid", "chip": "...", "note": "..." | null }` `[v0.3.6]`
 - `chip` 이 셋 밖이거나 `note` 가 80자 초과 → 400 `VALIDATION_FAILED` (`details.field`). 안 보이는 카드(없음·비공개·차단) → 404. 내 카드 → 400 (`details.field = "experience_id"`, `TODO(기획)`: 내 카드 반응 허용 여부) `[v0.3.6]`
 
-### Q&A (소윤)
+### Q&A (소윤) `[12/27]`
 
-#### POST /qa
-```json
-{ "experience_id": "uuid", "type": "조건", "question": "..." }
-```
-- 카드 `accept_questions = false` → 403. 하루 5·카드당 3 초과 → 429
-- 연락처 패턴 있으면 400 `VALIDATION_FAILED` + `details.pii`
-- 성공 시 작성자에게 `new_question` 알림 (트리거)
+피그마 "⑥ Q&A·작성자 답변 [제안 12/17]", 기능명세서 12/22 POL-12·QA-01~04. 게스트 보기(POL-33)는 로그인 작업 때. 신고·차단(QA-05)은 다음.
 
-#### POST /qa/{id}/answer — 카드 주인만
+**CardQa** — 카드 상세 `qa[]` 하나, 아래 API 응답이 같은 모양
 ```json
-{ "answer": "..." }
+{
+  "id": "uuid", "question": "...", "answer": "..." | null,
+  "status": "waiting" | "answered",
+  "created_at": "2026-12-27T08:00:00+00:00", "answered_at": "..." | null, "answer_edited": false,
+  "asker_nickname": "부지런한 펭귄", "is_mine": false,
+  "curious_count": 3, "i_curious": true,
+  "helpful_reasons": []
+}
 ```
-~~500자. 24시간 내 수정 가능.~~ 질문자에게 `answer` 알림. 성공 시 `status = answered`. `[수정 #8]`
-`TODO(기획)`: 답변 500자·24시간 내 수정 가능 규칙은 기능명세서(POL-12, QA-01, QA-02)에 없음 — 지은 확인 전까지 구현 보류. `[수정 #8]`
+- `asker_nickname`: 사람마다 고정 (카드가 달라도 같음), 저장하지 않고 서버가 계산. 앱은 동물로 기본 이미지를 고름. 프로필 닉네임과 별개 (POL-35)
+- `answer_edited`: true 면 '수정됨'. `created_at`·`answered_at` 을 '3일 전'/'2026.11.24' 로 바꾸는 건 앱
+- '작성자 답변'·'나' 배지, 질문 남기기 버튼은 `card.is_mine`·`card.accept_questions` 로
+- `helpful_reasons` 는 도움이 된 이유가 생길 때까지 늘 `[]`
+
+| API | 누가 | 규칙 | 응답 |
+|---|---|---|---|
+| `POST /qa` `{experience_id, question}` | 남의 공개 카드 | 질문 받기 ON, 하루 5·카드당 3 | `CardQa` |
+| `PATCH /qa/{id}` `{question}` | 질문자 | 답변이 달리기 전까지 (12/22) | `CardQa` |
+| `DELETE /qa/{id}` | 질문자 | 답변이 달리기 전까지. 나도 궁금해요도 같이 지워짐 | `{ "id": "uuid", "deleted": true }` |
+| `POST /qa/{id}/answer` `{answer}` | 카드 주인 | 1~500자. 이미 있으면 고친 것 → `answer_edited: true`, 알림 다시 안 감 | `CardQa` |
+| `DELETE /qa/{id}/answer` | 카드 주인 | 질문·나도 궁금해요는 남고 `waiting` 으로. 다시 답하면 첫 답변처럼 알림 | `CardQa` |
+| `POST`·`DELETE /qa/{id}/curious` | 남 | 내 질문·내 카드는 안 됨. 여러 번 보내도 같음. 누르면 답변 알림도 받음 | `{ "qa_id": "uuid", "curious_count": 1, "i_curious": true }` |
+
+에러
+| 상황 | 응답 |
+|---|---|
+| 글자 수 | 400 `VALIDATION_FAILED`, `details = {field: "question" \| "answer", min, max}` |
+| 연락처 | 400 `VALIDATION_FAILED`, `details = {field, pii: [{type, span}]}` (`/pii-check` 의 `found` 와 같은 모양) |
+| 하루 5개 / 카드당 3개 | 429 `QA_DAILY_LIMIT` / `QA_PER_CARD_LIMIT`, `details.limit`. 하루는 한국 시간 |
+| 질문 받기 OFF | 403 `FORBIDDEN` |
+| 내 카드에 질문, 내 질문·내 카드에 나도 궁금해요 | 400 `VALIDATION_FAILED`, `details.field` (`experience_id` / `qa_id`) |
+| 답변 달린 질문 고치기·지우기 | 403 `FORBIDDEN` |
+| 없음·비공개·차단 관계·권한 없음 | 404 `NOT_FOUND` (있는지 티 안 나게) |
+
+~~`POST /qa` 의 `type`~~ (12/10 삭제). ~~답변 500자·24시간 내 수정 `TODO(기획)`~~ → 12/17 피그마 QA-04a·b 로 확정: 1~500자, 언제든 수정, '수정됨'
 
 #### POST /qa/{id}/helpful
 ```json
@@ -786,6 +819,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
+- 12/27 (소윤) — 카드 Q&A 실제 구현 (기능명세서 12/22, 피그마 QA-04 12/17). 1.9 `qa` 에서 `type`·`status` 빼고 `answer_edited_at`·`updated_at`, 질문 10~500자·답변 1~500자, `qa_curious` 신설, 알림 트리거 붙임. 2부 Q&A 를 `CardQa` 모양 + API 7개 + 에러 표로 다시 씀 (`PATCH`·`DELETE /qa/{id}`, `DELETE /qa/{id}/answer`, `POST`·`DELETE /qa/{id}/curious` 신설). 카드 상세 `qa[]` 가 `CardQa` (`type` 뺌, 정렬 바뀜). DB 는 `008_soyun_qa.sql`
 - v0.3.11 (12/27) — `POST /related` 의 0개 결과를 기한 없이 저장하지 않음 (후보 없음은 저장 안 함, LLM 이 다 뺀 것은 1시간). 응답 모양·DB 는 안 바뀜
 - 12/26 (소윤) — 1.7 닉네임 2~10자·중복 금지 (기능명세서 POL-35). 막혔을 때 제약 이름 3개 표. DB 는 `007_soyun_profile_nickname.sql`. 응답 모양을 바꾸진 않고, `/activities/search`·`/pii-check`·`/publish/*` 5개에 응답 모델을 붙여 앱 타입(app-types)에 나오게 함 (하영 12/26 요청)
 - v0.3.10 (12/22 main 에 머지, 11/27 작성) — 알림을 11/24 회의·기능명세서 16장에 맞춤 (이슈 #22). 방해 금지 시간과 아침 묶음 푸시 없앰, `notification_setting.types` 를 6가지 분류로, 내 경험이 닿은 곳(`helpful`·`saved`) 푸시는 18:00, 리마인드는 그 주에 회차 기록이 있으면 건너뜀, 푸시에 `collapseId`·`tag`. DB 는 안 바뀜

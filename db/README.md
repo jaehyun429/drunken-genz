@@ -6,14 +6,14 @@ API 명세 v0.2 + 레포 CLAUDE.md(11/10 회의 반영)를 SQL 로 옮긴 것.
 |---|---|---|
 | `000_local_supabase.sql` | **로컬 Postgres 만** | auth.users·auth.uid()·역할·기본 권한 흉내 (Supabase 엔 이미 있음) |
 | `000_soyun_record.sql` | 로컬 + Supabase | **소윤 실제 테이블**: experience, experience_log, official_activity, block, profile, experience_public 뷰 + 권한·트리거·웹훅. 001 보다 먼저 |
-| `000_stub_soyun_tables.sql` | **로컬 Postgres 만** | 소윤 테이블 중 아직 임시인 것 (qa). Supabase 에 적용 금지 |
 | `001_jaehyun_schema.sql` | 로컬 + Supabase | 내 테이블 8개 + experience.embedding + match_public_cards() |
 | `002_jaehyun_rls.sql` | 로컬 + Supabase | RLS, 컬럼 권한, 트리거 |
 | `003_jaehyun_question_1114.sql` | 로컬 + Supabase | 11/14 기획 변경: `question.type` 에 `write_more`, `answer`·`answered_at`, `question_batch.no_new`·`shown_texts`. 여러 번 돌려도 됨. **Supabase 에는 아직 적용 안 함** |
 | `004_jaehyun_analysis_1116.sql` | 로컬 + Supabase | 11/16 기획 변경(기능명세서 15장): `analysis_pattern` 에 `feedback_at`·`feedback_evidence_count`·`reask`·`reask_new_count`·`resurfaced`·`excluded`. 여러 번 돌려도 됨. 이미 만든 로컬 DB 에는 이 파일만 따로 적용 (`docker exec -i genz-pg psql -U postgres -d genz < 004_jaehyun_analysis_1116.sql`). **Supabase 에는 아직 적용 안 함** |
 | `005_jaehyun_notification.sql` | 로컬 + Supabase | 알림(이슈 #18): `notification.push_checked_at`, 알림 넣는 함수 `notification_add`(묶음이면 count +1), Q&A 트리거 함수 `notify_on_qa` 수정, `question.related_notified_at`(9시 알림에 이미 실은 질문 표시, 11/23 추가). 여러 번 돌려도 됨. Supabase 에는 11/23 에 재현님이 적용 (`question.related_notified_at` 확인) |
 | `006_jaehyun_cards.sql` | 로컬 + Supabase | 탐색·카드·반응: `reaction` 테이블 (카드당 사람당 하나, 앱 직접 접근 없음). 여러 번 돌려도 됨. Supabase 에는 11/29 에 적용 |
-| `007_soyun_profile_nickname.sql` | 로컬 + Supabase | 닉네임 2~10자(`profile_nickname_length`) + 중복 금지(`profile_nickname_unique`), POL-35. 여러 번 돌려도 됨. 적용 전 확인 쿼리는 파일 위에. **Supabase 에는 아직 적용 안 함** |
+| `007_soyun_profile_nickname.sql` | 로컬 + Supabase | 닉네임 2~10자(`profile_nickname_length`) + 중복 금지(`profile_nickname_unique`), POL-35. 여러 번 돌려도 됨. 적용 전 확인 쿼리는 파일 위에. Supabase 에는 12/27 적용 |
+| `008_soyun_qa.sql` | 로컬 + Supabase | **카드 Q&A**: `qa`(질문 10~500자·답변 1~500자, 유형 없음, 14일 접기 없음), `qa_curious`(나도 궁금해요), 알림 트리거 2개(재현 `notify_on_qa` 붙임 + 궁금해요 누른 사람에게 답변 알림). 앱 접근 없음. 005 뒤에. 로컬 임시 `qa`(000_stub, 지움)에서 그대로 넘어옴. 여러 번 돌려도 됨. Supabase 에는 12/27 적용 |
 | `apply_local.sh` | 맥 | Docker 로 pgvector Postgres 띄우고 위 순서대로 적용 (포트 54329) |
 
 11/10 회의로 바뀐 것: `question.experience_id` 는 nullable + `on delete set null` (경험 삭제돼도 담은 질문 유지, 안 담은 건 트리거로 삭제), `source_activity_name`·`axis`·`done_experience_id`·`done_dismissed` 추가, `question_batch` 에 `trigger`(save/user)·`failure_reason`(connection/model)·`attempts` 추가.
@@ -42,7 +42,7 @@ API 명세 v0.2 + 레포 CLAUDE.md(11/10 회의 반영)를 SQL 로 옮긴 것.
 ## 경계 (소윤과 맞출 것)
 1. `experience` 에 `embedding` 컬럼 추가 + 소윤이 거는 컬럼 권한 목록에서 `embedding` 제외
 2. `match_public_cards()` 가 `block` 테이블을 읽음 → `block(user_id, blocked_id)` 컬럼명 확정
-3. `qa` 에 `notify_on_qa` 트리거 붙이기 (새 질문 → `new_question`, 답변 → `answer`)
+3. `qa` 에 `notify_on_qa` 트리거 붙이기 (새 질문 → `new_question`, 답변 → `answer`) → 12/27 `008_soyun_qa.sql` 에서 붙임. 나도 궁금해요 누른 사람 알림은 소윤 트리거 따로
 4. 공개 확정(`/publish/confirm`) 끝에 임베딩 웹훅 호출 → 재현 FastAPI 가 `embedding` 채우고 `saved` 질문과 매칭해 `related_found`
 
 ## 임의로 정한 것 — 회의에서 확인

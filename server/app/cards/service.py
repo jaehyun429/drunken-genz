@@ -9,6 +9,7 @@ import asyncpg
 
 from ..constants import CARDS_GENRE_MAX, CARDS_PAGE_SIZE, REACTION_CHIPS, REACTION_NOTE_MAX
 from ..errors import AppError
+from ..qa import service as qa_service
 from .public import BLOCKED_SQL, fetch_public_rows, has_qa_table, qa_count_sql, snapshot_of, to_public_card
 
 ROLE_FILTERS = ("same", "different")
@@ -112,20 +113,11 @@ def _detail(snap: dict) -> dict:
     }
 
 
-async def _qa_list(conn: asyncpg.Connection, viewer: uuid.UUID, experience_id: uuid.UUID) -> list[dict]:
-    """카드에 달린 Q&A. 질문자는 익명이라 asker_id 는 내려주지 않고 is_mine 만 준다. 차단 관계인 질문자의 것은 뺀다.
-       TODO(소윤): qa.status(no_answer)·helpful_reason 테이블이 생기면 여기서 읽는다. 지금은 답이 있으면 answered, 없으면 waiting"""
+async def _qa_list(conn: asyncpg.Connection, viewer: uuid.UUID, experience_id: uuid.UUID, owner: uuid.UUID) -> list[dict]:
+    """카드에 달린 Q&A. 모양·정렬·차단은 소윤 qa/service.list_for_card (12/27). asker_id 는 안 내려주고 is_mine 만."""
     if not await has_qa_table(conn):
         return []
-    rows = await conn.fetch(
-        "select q.id, q.type, q.question, q.answer, q.answered_at, q.asker_id from qa q "
-        "where q.experience_id = $1 and not exists (select 1 from block b "
-        "  where (b.user_id = $2 and b.blocked_id = q.asker_id) or (b.user_id = q.asker_id and b.blocked_id = $2)) "
-        "order by q.created_at, q.id", experience_id, viewer)
-    return [{"id": str(r["id"]), "type": r["type"], "question": r["question"], "answer": r["answer"],
-             "status": "answered" if r["answer"] is not None else "waiting",
-             "answered_at": r["answered_at"].isoformat() if r["answered_at"] else None,
-             "is_mine": r["asker_id"] == viewer, "helpful_reasons": []} for r in rows]
+    return await qa_service.list_for_card(conn, viewer, experience_id, owner)
 
 
 async def card_detail(conn: asyncpg.Connection, viewer: uuid.UUID, experience_id: uuid.UUID) -> dict:
@@ -136,7 +128,7 @@ async def card_detail(conn: asyncpg.Connection, viewer: uuid.UUID, experience_id
     if card.get("period_hidden"):      # 카드에서 흐린 기간이 상세로 새지 않게 (소윤 흐리기, publish/label.py)
         detail["period_start"] = detail["period_end"] = None
     return {"card": card, "detail": detail,
-            "qa": await _qa_list(conn, viewer, experience_id),
+            "qa": await _qa_list(conn, viewer, experience_id, row["user_id"]),
             "my_reaction": my["chip"] if my else None, "my_reaction_note": my["note"] if my else None}
 
 

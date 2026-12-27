@@ -117,10 +117,10 @@ def test_detail_shows_snapshot_qa_and_my_reaction(env):
             await _sql("insert into auth.users (id) values ($1) on conflict do nothing", u)
         await _sql("update experience set published_snapshot = $2::jsonb, accept_questions = false where id = $1",
                    eid, json.dumps(snap, ensure_ascii=False))
-        await _sql("insert into qa (experience_id, asker_id, type, question, answer, answered_at) "
-                   "values ($1,$2,'조건','혼자 하기 힘들지 않았나요?','익숙해지니 괜찮았어요', now())", eid, asker)
-        await _sql("insert into qa (experience_id, asker_id, type, question) values ($1,$2,'조건','내가 남긴 질문이에요 맞나요?')", eid, me)
-        await _sql("insert into qa (experience_id, asker_id, type, question) values ($1,$2,'조건','차단한 사람의 질문이에요')", eid, blocked_asker)
+        await _sql("insert into qa (experience_id, asker_id, question, answer, answered_at) "
+                   "values ($1,$2,'혼자 하기 힘들지 않았나요?','익숙해지니 괜찮았어요', now())", eid, asker)
+        await _sql("insert into qa (experience_id, asker_id, question) values ($1,$2,'내가 남긴 질문이에요 맞나요?')", eid, me)
+        await _sql("insert into qa (experience_id, asker_id, question) values ($1,$2,'차단한 사람의 질문이에요')", eid, blocked_asker)
     run(seed()); block(me, blocked_asker)
 
     r = client.get(f"/v1/cards/{eid}", headers=h(me))
@@ -133,7 +133,8 @@ def test_detail_shows_snapshot_qa_and_my_reaction(env):
     assert d["card"]["qa_count"] == 3 and d["card"]["is_mine"] is False
     assert d["detail"]["situation_chips"] == ["바빴다"] and d["detail"]["conditions"] == {"규모": "혼자"}
     assert d["detail"]["did_notes"] == {"응대": "단골 응대"} and d["detail"]["flow_summary"] is None
-    assert [(q["status"], q["is_mine"]) for q in d["qa"]] == [("answered", False), ("waiting", True)]
+    # 12/27 소윤 Q&A: 나도 궁금해요 많은 순 → 최신순 (둘 다 0개라 나중에 남긴 내 질문이 먼저)
+    assert [(q["status"], q["is_mine"]) for q in d["qa"]] == [("waiting", True), ("answered", False)]
     assert all("asker_id" not in q for q in d["qa"])       # 질문자는 익명
     assert d["my_reaction"] is None
 

@@ -15,7 +15,10 @@ def test_my_endpoints_declare_response_models():
             ("/v1/pii-check", "post"): "PiiCheck",
             ("/v1/publish/preview", "post"): "PublishPreview", ("/v1/publish/confirm", "post"): "PublishConfirm",
             ("/v1/publish/unpublish", "post"): "Unpublish", ("/v1/publish/settings", "post"): "PublishSettings",
-            ("/v1/publish/status/{experience_id}", "get"): "PublishStatus"}
+            ("/v1/publish/status/{experience_id}", "get"): "PublishStatus",
+            ("/v1/qa", "post"): "CardQa", ("/v1/qa/{qa_id}", "patch"): "CardQa", ("/v1/qa/{qa_id}", "delete"): "QaDeleted",
+            ("/v1/qa/{qa_id}/answer", "post"): "CardQa", ("/v1/qa/{qa_id}/answer", "delete"): "CardQa",
+            ("/v1/qa/{qa_id}/curious", "post"): "QaCurious", ("/v1/qa/{qa_id}/curious", "delete"): "QaCurious"}
     for (p, m), name in want.items():
         rs = paths[p][m]["responses"]
         refs = [v["content"]["application/json"]["schema"].get("$ref", "") for c, v in rs.items()

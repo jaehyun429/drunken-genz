@@ -151,9 +151,9 @@ def test_qa_group_searches_question_and_answer(env):
     client, _ = env
     t = tok(); me = user(); stranger = user()
     e, _owner = card(activity_name=f"캠프{t}")
-    q1 = run(_sql("insert into qa (experience_id, asker_id, type, question, answer) values ($1,$2,'how',$3,$4) returning id",
+    q1 = run(_sql("insert into qa (experience_id, asker_id, question, answer) values ($1,$2,$3,$4) returning id",
                   e, me, f"{t} 사업계획서는 얼마나 걸려요?", None, fetch="val"))
-    q2 = run(_sql("insert into qa (experience_id, asker_id, type, question, answer) values ($1,$2,'how',$3,$4) returning id",
+    q2 = run(_sql("insert into qa (experience_id, asker_id, question, answer) values ($1,$2,$3,$4) returning id",
                   e, stranger, "멘토링은 어땠나요?", f"{t} 피드백을 매주 받았어요", fetch="val"))
     got = search(client, me, t, group="qa")["qa"]["items"]
     assert [i["id"] for i in got] == [str(q1), str(q2)]           # 질문에서 걸린 것 먼저
