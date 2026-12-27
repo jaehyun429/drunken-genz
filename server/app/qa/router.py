@@ -27,6 +27,11 @@ class AnswerIn(BaseModel):
     answer: str
 
 
+class HelpfulIn(BaseModel):
+    chip: str
+    text: str | None = None
+
+
 @router.post("/qa", responses={200: {"model": R.CardQa}})
 async def ask(body: AskIn, me: uuid.UUID = Depends(current_user_id)):
     async with db.pool().acquire() as conn:
@@ -67,3 +72,9 @@ async def curious_on(qa_id: uuid.UUID, me: uuid.UUID = Depends(current_user_id))
 async def curious_off(qa_id: uuid.UUID, me: uuid.UUID = Depends(current_user_id)):
     async with db.pool().acquire() as conn:
         return await service.curious(conn, me, qa_id, False)
+
+
+@router.post("/qa/{qa_id}/helpful", responses={200: {"model": R.QaHelpful}})
+async def helpful(qa_id: uuid.UUID, body: HelpfulIn, me: uuid.UUID = Depends(current_user_id)):
+    async with db.pool().acquire() as conn:
+        return await service.helpful(conn, me, qa_id, body.chip, body.text)

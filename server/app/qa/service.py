@@ -7,24 +7,32 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import uuid
 
 import asyncpg
 
 from .. import pii
 from ..cards.public import fetch_public_rows, snapshot_of
-from ..constants import (QA_ANSWER_MAX, QA_ANSWER_MIN, QA_DAILY_MAX, QA_NICK_ADJECTIVES, QA_NICK_ANIMALS, QA_PER_CARD_MAX,
-                         QA_QUESTION_MAX, QA_QUESTION_MIN)
+from ..constants import (HELPFUL_CHIPS, HELPFUL_OTHER, HELPFUL_TEXT_MAX, QA_ANSWER_MAX, QA_ANSWER_MIN, QA_DAILY_MAX,
+                         QA_NICK_ADJECTIVES, QA_NICK_ANIMALS, QA_PER_CARD_MAX, QA_QUESTION_MAX, QA_QUESTION_MIN)
 from ..errors import AppError
 
 # $2 = 보는 사람. 질문자와 보는 사람이 차단 관계인지
 _ASKER_BLOCKED = ("exists (select 1 from block b where (b.user_id = $2 and b.blocked_id = q.asker_id) "
                   "or (b.user_id = q.asker_id and b.blocked_id = $2))")
 
-_SELECT = ("select q.id, q.asker_id, q.question, q.answer, q.answered_at, q.answer_edited_at, q.created_at, "
+# 도움이 된 이유: 카드 주인과 차단 관계인 사람이 남긴 것은 뺀다. 주인에게만 내보낸다 (_item)
+_REASONS = ("from helpful_reason h where h.qa_id = q.id and not exists (select 1 from block b "
+            "  where (b.user_id = e.user_id and b.blocked_id = h.user_id) or (b.user_id = h.user_id and b.blocked_id = e.user_id))")
+_SELECT = ("select q.id, q.asker_id, q.question, q.answer, q.answered_at, q.answer_edited_at, q.created_at, e.user_id as owner_id, "
            "  (select count(*) from qa_curious c where c.qa_id = q.id) as curious_count, "
-           "  exists (select 1 from qa_curious c where c.qa_id = q.id and c.user_id = $2) as i_curious "
-           "from qa q ")
+           "  exists (select 1 from qa_curious c where c.qa_id = q.id and c.user_id = $2) as i_curious, "
+           "  exists (select 1 from helpful_reason h where h.qa_id = q.id and h.user_id = $2) as i_helpful, "
+           f"  (select count(*) {_REASONS}) as helpful_count, "
+           f"  (select coalesce(json_agg(json_build_object('chip', h.chip, 'text', h.text) order by h.created_at), '[]') {_REASONS}) "
+           "    as reasons "
+           "from qa q join experience e on e.id = q.experience_id ")
 
 
 def nickname(asker_id: uuid.UUID) -> str:
@@ -35,6 +43,8 @@ def nickname(asker_id: uuid.UUID) -> str:
 
 
 def _item(r, viewer: uuid.UUID) -> dict:
+    owner = r["owner_id"] == viewer        # 이유는 카드 주인에게만 (VAL-01). 👍 수는 모두 (피그마 QA-01, 12/27)
+    reasons = r["reasons"]
     return {
         "id": str(r["id"]), "question": r["question"], "answer": r["answer"],
         "status": "answered" if r["answer"] is not None else "waiting",     # 14일 접기 없음 (12/22) → no_answer 안 씀
@@ -43,7 +53,9 @@ def _item(r, viewer: uuid.UUID) -> dict:
         "answer_edited": r["answer_edited_at"] is not None,                 # '수정됨' (QA-04b-①)
         "asker_nickname": nickname(r["asker_id"]), "is_mine": r["asker_id"] == viewer,
         "curious_count": r["curious_count"], "i_curious": r["i_curious"],
-        "helpful_reasons": [],   # TODO(소윤): helpful_reason 테이블이 생기면 (POL-14)
+        "i_helpful": r["i_helpful"],
+        "helpful_count": r["helpful_count"],
+        "helpful_reasons": (json.loads(reasons) if isinstance(reasons, str) else reasons) if owner else [],
     }
 
 
@@ -161,9 +173,10 @@ async def answer(conn: asyncpg.Connection, viewer: uuid.UUID, qa_id: uuid.UUID, 
 async def delete_answer(conn: asyncpg.Connection, viewer: uuid.UUID, qa_id: uuid.UUID) -> dict:
     """질문·나도 궁금해요는 남고 '답변을 기다리고 있어요'로 (QA-04c-①). 다시 답하면 첫 답변처럼 알림이 간다."""
     await _owned(conn, viewer, qa_id)
-    # TODO(소윤): helpful_reason 이 생기면 이 답변에 받은 것도 지운다 (QA-04c-①)
-    await conn.execute("update qa set answer = null, answered_at = null, answer_edited_at = null, updated_at = now() "
-                       "where id = $1", qa_id)
+    async with conn.transaction():
+        await conn.execute("delete from helpful_reason where qa_id = $1", qa_id)    # 받은 👍·이유도 같이 (QA-04c-①)
+        await conn.execute("update qa set answer = null, answered_at = null, answer_edited_at = null, updated_at = now() "
+                           "where id = $1", qa_id)
     return await _one(conn, viewer, qa_id)
 
 
@@ -181,3 +194,27 @@ async def curious(conn: asyncpg.Connection, viewer: uuid.UUID, qa_id: uuid.UUID,
     r = await conn.fetchrow("select count(*) as n, bool_or(user_id = $2) as mine from qa_curious where qa_id = $1",
                             qa_id, viewer)
     return {"qa_id": str(qa_id), "curious_count": r["n"], "i_curious": bool(r["mine"])}
+
+
+# ---------- 도움이 됐어요 👍 + 이유 (QA-01-③·QA-03, POL-14) ----------
+
+async def helpful(conn: asyncpg.Connection, viewer: uuid.UUID, qa_id: uuid.UUID, chip: str, text: str | None) -> dict:
+    """작성자 답변에 남김. 답변마다 1인 1회 (12/27), 취소·숨기기 없음. 카드 주인은 못 남김 (권한표).
+       남긴 사람은 익명 — 주인에게도 누가 남겼는지 안 보임."""
+    q, card = await _qa(conn, viewer, qa_id)
+    if card["user_id"] == viewer:
+        raise AppError("VALIDATION_FAILED", "내 답변에는 남길 수 없음", {"field": "qa_id"})
+    if q["answer"] is None:
+        raise AppError("VALIDATION_FAILED", "답변이 없는 질문", {"field": "qa_id"})
+    if chip not in HELPFUL_CHIPS:
+        raise AppError("VALIDATION_FAILED", "chip 은 " + " / ".join(HELPFUL_CHIPS), {"field": "chip"})
+    note = (text or "").strip() or None
+    if chip == HELPFUL_OTHER:
+        if note is None or len(note) > HELPFUL_TEXT_MAX:
+            raise AppError("VALIDATION_FAILED", f"기타는 1~{HELPFUL_TEXT_MAX}자", {"field": "text", "min": 1, "max": HELPFUL_TEXT_MAX})
+    else:
+        note = None                         # 다른 항목은 글 없이 (QA-03-②)
+    if await conn.fetchval("insert into helpful_reason (qa_id, user_id, chip, text) values ($1, $2, $3, $4) "
+                           "on conflict (qa_id, user_id) do nothing returning id", qa_id, viewer, chip, note) is None:
+        raise AppError("HELPFUL_ALREADY_SENT", "이 답변에 이미 남김")
+    return {"qa_id": str(qa_id), "i_helpful": True}

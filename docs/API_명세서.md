@@ -376,20 +376,23 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 
 알림 트리거: 새 질문 → 카드 주인 `new_question` (같은 카드·같은 날은 한 행, 재현 `notify_on_qa`), 첫 답변 → 질문자와 나도 궁금해요 누른 사람 `answer`. 답변을 고치면 다시 안 감. 차단 관계는 안 감.
 
-*v0.1의 `helpful_count` 삭제 — 숫자 노출 여부 지은 확인 전까지 서버 집계만.*
+*v0.1의 `helpful_count` 삭제 — 숫자 노출 여부 지은 확인 전까지 서버 집계만.* → 12/27: 피그마 QA-01 에 '👍 100' 이 있어 답변마다 수를 모두에게 보임 (`CardQa.helpful_count`)
 
 ~~답변 없이 14일 지나면 cron이 `status`를 `no_answer`로~~ → 12/22 삭제. 기간이 지나도 접지 않음
 
-### 1.10 helpful_reason (소윤)
+### 1.10 helpful_reason (소윤) `[12/27]`
+
+작성자 답변의 도움이 됐어요 👍 + 이유 (POL-14·QA-01-③·QA-03). **카드 반응(1.11 reaction, EXP-02-⑥)과 다른 것.** 앱 접근 없음. DB 는 `009_soyun_helpful.sql`
 
 | 컬럼 | 타입 |
 |---|---|
-| id, experience_id, qa_id, user_id | uuid `[수정 #9]` |
-| chip | text — 기준이 생겼어요 / 조건을 알게 됐어요 / 다음 행동이 보여요 |
-| text | text, 80자 |
-| hidden_by_owner | bool |
+| id, qa_id, user_id | uuid. `(qa_id, user_id)` 유니크 — **답변마다 1인 1회** (12/27 소윤 결정. POL-14 '1카드 1회'를 답변 단위로 읽음 `TODO(기획)`) |
+| chip | text — 비슷한 상황에서 어떻게 판단할지 알게 됐어요 / 바로 해볼 수 있는 방법을 얻었어요 / 몰랐던 사정(인원·기간·비용 등)을 알게 됐어요 / 내 경험과 비교해볼 수 있었어요 / 기타 (12/10 라디오) |
+| text | text. '기타'일 때만, 1~80자 필수. 다른 항목은 null |
+| created_at | timestamptz |
+| ~~experience_id, hidden_by_owner~~ | 카드는 qa 로 찾음. 숨기기 없음 (12/17) |
 
-유니크 키는 **(experience_id, user_id)** — 1카드 1회, 점수·별점 없음, 부정 평가 불가 (기능명세서 POL-14). `[수정 #9]`
+👍 수는 **모두에게** (피그마 QA-01 '👍 100'), 이유는 **카드 주인에게만** (VAL-01). 답변을 지우면 그 답변의 이유도 지움 (QA-04c). 새로 남기면 카드 주인에게 `helpful` 알림 (같은 카드·같은 날 한 행, 푸시 18시). 남긴 사람은 익명.
 
 ### 1.11 reaction (재현) `[수정 #1]`
 
@@ -621,13 +624,14 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
   "created_at": "2026-12-27T08:00:00+00:00", "answered_at": "..." | null, "answer_edited": false,
   "asker_nickname": "부지런한 펭귄", "is_mine": false,
   "curious_count": 3, "i_curious": true,
-  "helpful_reasons": []
+  "i_helpful": false, "helpful_count": 12,
+  "helpful_reasons": [ { "chip": "기타", "text": "실수한 팀원을 대하는 기준이 생겼어요" } ]
 }
 ```
 - `asker_nickname`: 사람마다 고정 (카드가 달라도 같음), 저장하지 않고 서버가 계산. 앱은 동물로 기본 이미지를 고름. 프로필 닉네임과 별개 (POL-35)
 - `answer_edited`: true 면 '수정됨'. `created_at`·`answered_at` 을 '3일 전'/'2026.11.24' 로 바꾸는 건 앱
 - '작성자 답변'·'나' 배지, 질문 남기기 버튼은 `card.is_mine`·`card.accept_questions` 로
-- `helpful_reasons` 는 도움이 된 이유가 생길 때까지 늘 `[]`
+- `i_helpful`: 내가 이 답변에 👍를 남겼는지. `helpful_count`: 👍 수, **모두에게** (피그마 QA-01). `helpful_reasons`: **카드 주인에게만** — 남에게는 `[]` (12/27). 주인과 차단 관계인 사람이 남긴 것은 수·이유에서 빠짐
 
 | API | 누가 | 규칙 | 응답 |
 |---|---|---|---|
@@ -651,11 +655,14 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ~~`POST /qa` 의 `type`~~ (12/10 삭제). ~~답변 500자·24시간 내 수정 `TODO(기획)`~~ → 12/17 피그마 QA-04a·b 로 확정: 1~500자, 언제든 수정, '수정됨'
 
-#### POST /qa/{id}/helpful
+#### POST /qa/{id}/helpful — 도움이 됐어요 👍 + 이유 `[12/27]`
 ```json
-{ "chip": "기준이 생겼어요", "text": "..." | null }
+{ "chip": "비슷한 상황에서 어떻게 판단할지 알게 됐어요", "text": null }
 ```
-중복 → 409 `HELPFUL_ALREADY_SENT`.
+- 응답 `{ "qa_id": "uuid", "i_helpful": true }`. 답변마다 1인 1회, 취소·숨기기 없음
+- 카드 주인은 못 남김, 답변 없는 질문도 안 됨 → 400 `VALIDATION_FAILED` (`details.field = "qa_id"`). 질문자·열람자는 됨
+- 목록 밖 chip → 400 (`field: chip`). '기타'인데 글 없음·80자 초과 → 400 (`field: text`). 다른 항목에 보낸 글은 버림
+- 이미 남김 → 409 `HELPFUL_ALREADY_SENT`. 안 보이는 질문 → 404
 
 #### POST /reports
 ```json
@@ -810,7 +817,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 | 한 일을 "~말고"·"~대신"으로 바꾸는 질문이 금지 13(한 일을 빼는 가정)에 걸리는지 `[v0.3.2]` | 지은 |
 | 재생성: 새 질문이 4개 미만일 때, `no_new` 가 횟수에 드는지, 답으로 생긴 1회의 유효 기간 `[v0.3.2]` | 지은 |
 | 공개 → 비공개 시 Q&A 데이터 보존 | 지은 |
-| `helpful_count` 화면 노출 | 지은 |
+| ~~`helpful_count` 화면 노출~~ → 피그마 QA-01 기준 보임 (12/27) | 지은 |
 | ~~회차 기록 감정 칩 개수~~ → 1개 (11/16 피그마 기준) | 지은 |
 | ~~helpful_reason 유니크 단위 (카드 vs Q&A)~~ → 카드당 1번 확정 (POL-14) | 지은 `[수정 #9]` |
 | 다른 폰 이어쓰기 필요 여부 | 지은 |
@@ -819,6 +826,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
+- 12/27 (소윤) — 도움이 된 이유 구현. 1.10 `helpful_reason` 을 답변(`qa_id`) 단위 1인 1회로, 칩 5개(12/10 라디오)·'기타'만 글, `experience_id`·`hidden_by_owner` 뺌. `POST /qa/{id}/helpful` 응답·에러. `CardQa` 에 `i_helpful`·`helpful_count`(모두), `helpful_reasons` 는 주인만. 답변 삭제 시 이유도 지움. DB 는 `009_soyun_helpful.sql`
 - 12/27 (소윤) — 카드 Q&A 실제 구현 (기능명세서 12/22, 피그마 QA-04 12/17). 1.9 `qa` 에서 `type`·`status` 빼고 `answer_edited_at`·`updated_at`, 질문 10~500자·답변 1~500자, `qa_curious` 신설, 알림 트리거 붙임. 2부 Q&A 를 `CardQa` 모양 + API 7개 + 에러 표로 다시 씀 (`PATCH`·`DELETE /qa/{id}`, `DELETE /qa/{id}/answer`, `POST`·`DELETE /qa/{id}/curious` 신설). 카드 상세 `qa[]` 가 `CardQa` (`type` 뺌, 정렬 바뀜). DB 는 `008_soyun_qa.sql`
 - v0.3.11 (12/27) — `POST /related` 의 0개 결과를 기한 없이 저장하지 않음 (후보 없음은 저장 안 함, LLM 이 다 뺀 것은 1시간). 응답 모양·DB 는 안 바뀜
 - 12/26 (소윤) — 1.7 닉네임 2~10자·중복 금지 (기능명세서 POL-35). 막혔을 때 제약 이름 3개 표. DB 는 `007_soyun_profile_nickname.sql`. 응답 모양을 바꾸진 않고, `/activities/search`·`/pii-check`·`/publish/*` 5개에 응답 모델을 붙여 앱 타입(app-types)에 나오게 함 (하영 12/26 요청)
