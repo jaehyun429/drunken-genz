@@ -184,7 +184,27 @@ def test_no_candidate_gives_empty_list_without_calling_llm(env):
     client, llm = env
     qid, me, _ = question(uuid.uuid4().hex[:8])
     assert ids(ask(client, me, qid)) == []
-    assert llm.calls == 0 and cache(qid) == "[]"
+    assert llm.calls == 0 and cache(qid) is None, "후보가 없어서 빈 결과는 저장하지 않는다"
+
+
+def test_card_published_later_shows_up_without_notify_flag(env):
+    """12/27 하영님 지적: 빈 결과가 기한 없이 저장돼 카드가 생겨도 계속 0개였다."""
+    client, llm = env
+    tok = uuid.uuid4().hex[:8]
+    qid, me, _ = question(tok)
+    assert ids(ask(client, me, qid)) == []
+    new, _ = card(tok)
+    assert ids(ask(client, me, qid)) == [str(new)] and llm.calls == 1
+
+
+def test_empty_row_stored_by_old_code_is_ignored(env):
+    client, llm = env
+    tok = uuid.uuid4().hex[:8]
+    qid, me, _ = question(tok)
+    run(_sql("insert into related_cache (question_id, filter, items, model) values ($1, 'all', '[]', null)", qid))
+    assert ids(ask(client, me, qid)) == [] and cache(qid) is None, "남아 있던 빈 행은 치운다"
+    new, _ = card(tok)
+    assert ids(ask(client, me, qid)) == [str(new)]
 
 
 def test_llm_may_drop_every_candidate(env):
@@ -194,6 +214,10 @@ def test_llm_may_drop_every_candidate(env):
     card(tok)
     llm.mode = "none"
     assert ids(ask(client, me, qid)) == [] and cache(qid) == "[]"
+    assert ids(ask(client, me, qid)) == [] and llm.calls == 1, "한 시간 안에는 저장된 빈 결과를 쓴다"
+    run(_sql("update related_cache set computed_at = now() - interval '2 hours' where question_id = $1", qid))
+    llm.mode = "reverse"
+    assert len(ids(ask(client, me, qid))) == 1 and llm.calls == 2, "오래된 빈 결과는 다시 계산"
 
 
 def test_unpublished_or_deleted_card_triggers_recompute(env):
@@ -210,7 +234,7 @@ def test_unpublished_or_deleted_card_triggers_recompute(env):
     assert ids(ask(client, me, qid)) == [str(b)] and llm.calls == 2
 
     run(_sql("delete from experience where id = $1", b))    # 삭제는 웹훅이 없다 → 읽을 때 알아채고 다시 계산
-    assert ids(ask(client, me, qid)) == [] and cache(qid) == "[]"
+    assert ids(ask(client, me, qid)) == [] and cache(qid) is None
     assert llm.calls == 2, "후보가 없으니 LLM 은 안 부름"
 
 
@@ -279,7 +303,7 @@ def test_new_public_card_fills_flagged_empty_question_and_marks_related_new(env)
     assert run(state(flagged)) is True
     assert [it["experience_id"] for it in json.loads(cache(flagged))] == [str(new)]
     assert cache(flagged, "same_role") is None, "다른 filter 캐시는 지워서 다음에 다시 계산"
-    assert run(state(unflagged)) is False and cache(unflagged) == "[]", "안 켠 질문은 안 건드림"
+    assert run(state(unflagged)) is False and cache(unflagged) is None, "안 켠 질문은 안 건드림"
     assert run(state(unrelated)) is False, "켰어도 새 카드와 안 맞으면 그대로"
     assert llm.calls == 1, "새 카드가 임계값을 넘는 질문에만 LLM"
     assert ids(ask(client, me, flagged)) == [str(new)] and llm.calls == 1
