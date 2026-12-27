@@ -1,5 +1,5 @@
 // 알림 → 화면 주소 (ROUTING 5장 표). 알림 종류별 이동은 이 파일 한 곳에만.
-// 푸시 data = { notification_id, type, payload } (jaehyun/notification 브랜치 기준). 로컬 알림도 같은 모양으로 만든다
+// 푸시 data = { notification_id, type, payload } (main 의 알림 코드 #40 기준). 로컬 알림도 같은 모양으로 만든다
 // 5장 표를 바꾸면 이 파일과 deeplink.test.ts 를 같이 고친다
 
 export type NotificationData = {

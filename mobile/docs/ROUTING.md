@@ -1,7 +1,7 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.7 (2026-12-26, 하영 + Claude)
-> 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 **`jaehyun/notification` 브랜치(미머지, PR 없음)** 기준, 루트 `CLAUDE.md`
+> 위치: `mobile/docs/ROUTING.md` · v0.3.8 (2026-12-27, 하영 + Claude)
+> 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
 > **Claude Code: 화면을 만들기 전에 이 문서를 읽는다. 라우트를 추가·변경하면 이 문서를 먼저 고친다.**
@@ -42,7 +42,7 @@ URL 규칙: 영어 소문자 kebab-case, 명사, 복수형 안 씀 (`/card/[id]`
 | `EXPO_PUBLIC_DEV_SESSION` | `real` 진짜 Supabase 로그인 / 가짜 세션 `0` 로그아웃 / `1` 세션+프로필 / `no-profile` 세션만 (0.5) |
 | `EXPO_PUBLIC_DEV_LOGIN_EMAIL`, `EXPO_PUBLIC_DEV_LOGIN_PASSWORD` | 테스트 계정 (`real` 일 때 자동 로그인). `.env.local` 에만, 커밋 금지. **`__DEV__` 에서만 읽음** — `src/auth/devLogin.ts` 한 파일, 다른 곳은 lint 로 막고 `npm run check:secrets` 가 배포용 번들(웹·안드로이드)에 값이 없는지 검사 (P2-T3) |
 
-서버 후보 (배포 주소는 **미정**, 이슈 #19):
+서버 후보 (배포 주소는 **미정**, 이슈 #43):
 1. **재현 확인용 서버** — 학교 GPU 서버 + ngrok 고정 주소(이슈 #22). `jaehyun/demo-page` 브랜치 코드라 main과 다를 수 있음. 주소는 재현에게
 2. **내 맥에서 로컬 서버** — `server/README.md` 대로 (`uvicorn … --port 8080`). 조건:
    - `DATABASE_URL`은 **팀 Supabase** (로컬 Docker DB 쓰면 앱이 직접 읽는 데이터와 갈라짐)
@@ -180,7 +180,7 @@ app/
 | REC-08 | 정리 확인 (+ 더 적어보기) | `/experience/[id]/summarize` | push | id | API `POST /summarize` **(서버 미구현)** (503이면 조용히 `/experience/[id]`로) · DB `experience` `ai_tags` update | ❓ |
 | ❓ | 이 경험의 질문 | `/experience/[id]/questions` | push | id | DB `question`·`question_batch`(준비 중·실패) · API `/questions/regenerate`·`/retry` | ❓ |
 | PUB-01 | 공개 설정 (범위 → 미리보기·가림 → 확정) | `/experience/[id]/publish` | modal | id | API `/publish/preview`·`/confirm`(409 STALE 처리)·`/settings`·`/unpublish` | ❓ |
-| ❓ | 회차 기록 | `/experience/[id]/log/new` | sheet | id | DB `experience_log` insert. **id는 화면이 열릴 때 앱이 UUID 생성** (재전송 중복 방지). **경험이 `in_progress`가 아니면 RLS가 거부** → 화면이 열릴 때 먼저 확인하고 "끝난 활동이에요" 표시 | ❓ |
+| ❓ | 회차 기록 | `/experience/[id]/log/new` | sheet | id | DB `experience_log` insert. **id는 화면이 열릴 때 앱이 UUID 생성** (재전송 중복 방지). **끝난 경험(`status = done`)은 회차 "추가·수정"만 RLS가 거부, 보기·지우기는 됨** (소윤 12/27 확인) → 이 화면은 열릴 때 먼저 확인하고 "끝난 활동이에요" 표시. 경험 상세의 회차 목록·지우기는 끝난 경험에서도 그대로 | ❓ |
 
 ### 4.5 질문
 
@@ -230,7 +230,7 @@ app/
 - 푸시 data = `{ notification_id, type, payload }`. 아래 표의 payload는 `data.payload`
 - 안드로이드 채널: 서버가 푸시에 `channelId` = 분류 이름(`qa·recommend·reach·reminder·draft·verification`)을 싣고, 분류에 없는 type 은 `default`. 앱이 7개(6개 + `default` "기타")를 미리 만든다 — 폰에 없는 채널로 오면 알림이 안 뜸 (`src/navigation/androidChannels.ts`, 12/26)
 - 탭하면 `data.notification_id`로 `notification.read = true` (로컬 알림은 id 없음 → 생략)
-- **5장 전체가 `jaehyun/notification` 브랜치 기준.** main에는 알림 생성 코드가 없음 (Q&A 트리거 함수만 있고 안 붙어 있음)
+- **5장 전체가 main 의 알림 코드(PR #40, 12/27 머지) 기준.** 단 Q&A 트리거(`notify_on_qa`)는 `qa` 테이블이 생겨야 붙음 (소윤 미구현) → `new_question`·`answer` 는 아직 안 생김
 - 구현 메모: 리스너는 앱이 켜진 뒤 온 알림만 잡는다. **앱이 꺼진 상태에서 알림을 눌러 열린 경우**는 앱 시작 때 마지막 알림 응답(`getLastNotificationResponseAsync` / `useLastNotificationResponse`)을 확인해서 이동 (9장 체크리스트 항목)
 - 앱이 꺼져 있다가 열리면 `(app)/_layout`의 `initialRouteName='(tabs)'` 덕에 **뒤로가기 = 홈**
 - 로그인 전에 알림을 탭하면 목적지를 기억해 뒀다가 로그인 후 이동
@@ -297,8 +297,8 @@ app/
 - **`/analysis` 진입점이 홈 분석 카드 하나뿐** — 보관소 '내 분석'에서도 `/analysis`로 가야 하는지 (기획). 홈 카드는 기록 3개 미만이면 잠김이라 그땐 분석으로 가는 길이 없음 (의도된 동작인지 확인)
 - **"내 경험이 닿은 곳"(reach) 화면**이 있는지 (CLAUDE.md 15장 용어, 알림 분류 `reach`, `helpful`·`saved` 알림 목적지 후보) — 생기면 `/reach` 라우트 추가
 - 안드로이드 알림 채널 6개 이름·중요도 (재현)
-- `jaehyun/notification` 브랜치 머지 시점 (재현) — 5장 확정 조건
-- **배포 위치·vLLM 상시 가동** (재현, 이슈 #19), 확인용 서버 ngrok 주소, Vault에 등록된 웹훅 주소, 로컬 서버와 확인용 서버가 같은 DB를 동시에 sweep 해도 되는지 (재현)
+- ~~`jaehyun/notification` 브랜치 머지 시점 (재현) — 5장 확정 조건~~ → #40 으로 12/27 머지
+- **배포 위치** (재현, 이슈 #43 — ~~#19~~), 확인용 서버 ngrok 주소, ~~Vault에 등록된 웹훅 주소~~ → 12/27 비어 있음(저장해도 서버 안 부름), 로컬 서버와 확인용 서버가 같은 DB를 동시에 sweep 해도 되는지 (재현)
 - 서버 미구현 7개(`/profiles/{id}`·`/summarize`·`/flow-summary`·`/qa`·`/qa/{id}/answer`·`/qa/{id}/helpful`·`/reports`) 일정 (소윤)
 
 ## 9. 검증 체크리스트 (뼈대 만든 뒤 직접 눌러보기)
@@ -317,6 +317,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-27 | v0.3.8 #40 머지 반영: 머리말·5장 기준을 main 으로, 4.4 회차 기록 — 끝난 경험은 추가·수정만 막힘(보기·지우기 됨, 소윤 확인), 8장 배포 위치 이슈 #43·Vault 비어 있음 |
 | 2026-12-26 | v0.3.7 0.5·0.6: `EXPO_PUBLIC_DEV_SESSION=real` 일 때만 진짜 Supabase 로그인, 테스트 계정 변수 이름 `EXPO_PUBLIC_DEV_LOGIN_EMAIL`·`_PASSWORD` |
 | 2026-12-26 | v0.3.6 5장: 안드로이드 `default`(기타) 채널 — 서버가 모르는 type 에 싣는 channelId (PR #40) |
 | 2026-12-20 | v0.3.5 R-10 앱 식별자(안드로이드 패키지 이름) 추가, 임시 `com.drunkengenz.app` |

@@ -1,5 +1,5 @@
 // 안드로이드 알림 채널 6개 + 기타 1개 (ROADMAP P1-T7b). 사용자가 폰 설정에서 채널마다 켜고 끌 수 있다
-// id 는 서버 분류 이름과 같다 (jaehyun/notification 의 constants.NOTIFICATION_CATEGORIES). 서버가 푸시에 channelId 를 실으면
+// id 는 서버 분류 이름과 같다 (server/app/constants.py NOTIFICATION_CATEGORIES, main #40). 서버가 푸시에 channelId 를 실으면
 // (PUSH_ANDROID_CHANNELS) 이 채널로 들어온다 — 폰에 없는 채널로 보내면 알림이 안 뜨므로 앱이 먼저 만들어야 한다
 // 알림 종류 → 채널 매핑은 이 파일 한 곳에만
 import { AndroidImportance, getPermissionsAsync, requestPermissionsAsync, setNotificationChannelAsync } from 'expo-notifications';
