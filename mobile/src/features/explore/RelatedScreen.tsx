@@ -64,7 +64,7 @@ function RelatedList({
         {related.isPending ? <Text style={{ color: WIRE.sub }}>관련 경험 찾는 중…</Text> : null}
         {related.isError ? <Hint>관련 경험을 못 불러왔어요 ({isAppError(related.error) ? related.error.code : String(related.error)})</Hint> : null}
         {items.map((r) => (
-          <RelatedCardBox key={r.card.id} card={r.card} questionText={questionText} />
+          <RelatedCardBox key={r.card.id} card={r.card} questionId={questionId} />
         ))}
         {related.hasNextPage ? (
           <LinkText title={related.isFetchingNextPage ? '불러오는 중…' : '더 불러오기'} onPress={() => void related.fetchNextPage()} />

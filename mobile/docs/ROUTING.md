@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.12 (2026-12-27, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.13 (2026-12-27, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -197,7 +197,7 @@ app/
 
 | 화면 ID | 화면 | URL | 표시 | params | 데이터 |
 |---|---|---|---|---|---|
-| EXP-02 | 카드 상세 (Q&A·도움 이유·반응) | `/card/[id]` | push | `?qa=` (그 Q&A로 스크롤) | API `GET /cards/{id}` · API `POST /reactions` · 내 카드면 `is_mine` → "내 카드예요" |
+| EXP-02 | 카드 상세 (Q&A·도움 이유·반응) | `/card/[id]` | push | `?qa=` (그 Q&A로 스크롤) · `?fromQuestion=<questionId>` (탐색 질문에서 왔을 때 "내 질문과 이어져요" 배너, EXP-02-①. 내 질문이 아니거나 없으면 배너 없음) | API `GET /cards/{id}` · API `POST /reactions` · 내 카드면 `is_mine` → "내 카드예요" |
 | QA-01 | 질문 남기기 | `/card/[id]/ask` | modal | id | API `POST /pii-check` → 연락처 있으면 "지우고 보낼까요?" → 응답 `cleaned`를 입력창에 다시 넣음 (PR #30) → `POST /qa` **(서버 미구현)** (429 한도, **403 = 질문 받기 꺼짐 → 이 화면 안에서 안내**, 6장 예외) |
 | QA-02 | 답하기 (카드 주인만) | `/card/[id]/qa/[qaId]/answer` | modal | id, qaId | API `POST /qa/{id}/answer` **(서버 미구현)** |
 | ❓ | 도움이 된 이유 | `/card/[id]/qa/[qaId]/helpful` | sheet | id, qaId | API `POST /qa/{id}/helpful` **(서버 미구현)** (409 중복) |
@@ -319,7 +319,8 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
-| 2026-12-27 | v0.3.12 4.5: /question/[id] = EXP-01d, 탐색 시트는 주소 없음. 카드 상세 "내 질문과 이어져요" 배너는 주소 없이 넘김 — `?fromQuestion=` 넣을지 하영 확인 대기 |
+| 2026-12-27 | v0.3.13 4.6: `/card/[id]?fromQuestion=<questionId>` 추가 (하영 OK) — 주소 없이 넘기던 배너를 param 으로 |
+| 2026-12-27 | v0.3.12 4.5: /question/[id] = EXP-01d, 탐색 시트는 주소 없음. 카드 상세 배너는 v0.3.13 에서 `?fromQuestion=` 으로 |
 | 2026-12-27 | v0.3.11 4.3: 공식 활동은 분야 추천만(자동 선택 안 함), 5·6단계 저장 버튼 메모 (지은님 프로토타입 REC-01~07) |
 | 2026-12-27 | v0.3.10 0.6: 지금 쓰는 서버 = 재현 맥 + ngrok(`/team` 경로), 꺼지면 NETWORK 정상, 저장·regenerate 는 Claude 비용, 웹은 CORS 허용 필요 |
 | 2026-12-27 | v0.3.9 6장: 세션 확인 중(loading)엔 가드를 정하지 않고 로딩 글자만, 로그아웃 때 들어온 링크는 기억했다가 로그인 뒤 이동 (5장 장치를 일반 링크까지) |

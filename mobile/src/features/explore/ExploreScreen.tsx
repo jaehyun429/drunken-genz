@@ -215,7 +215,7 @@ function QuestionCard({ question, onSaved, onAlreadyDone }: { question: MyQuesti
           ) : null}
           {related.isPending ? <Text style={{ color: WIRE.sub }}>관련 경험 찾는 중…</Text> : null}
           {related.isError ? <Hint>관련 경험을 못 불러왔어요 ({isAppError(related.error) ? related.error.code : String(related.error)})</Hint> : null}
-          {top ? <RelatedCardBox card={top.card} questionText={question.text} /> : null}
+          {top ? <RelatedCardBox card={top.card} questionId={question.id} /> : null}
         </Box>
       )}
       {!empty ? <LinkText title="관련 경험 더보기 ›" onPress={() => router.push({ pathname: '/question/[id]', params: { id: question.id } } as unknown as Href)} /> : null}

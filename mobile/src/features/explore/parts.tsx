@@ -12,22 +12,14 @@ import { Box, Chip, ChipWrap, Field, Hint, LinkText, RadioRow, Sheet, WIRE, Wire
 
 export const QUESTION_TYPE_LABEL: Record<QuestionType, string> = { try_next: '해볼 것', imagine: '상상해보기', write_more: '더 적어보기' };
 
-// 카드 상세로 갈 때 "내 질문과 이어져요" 배너에 쓸 질문 (EXP-02-①). 주소에 안 싣고 넘김 — ROUTING 4.6 에 ?질문 param 이 없어서
-// TODO(ROUTING): /card/[id]?fromQuestion= 를 넣을지 하영 확인. 그 전까지는 탐색에서 바로 들어올 때만 보임
-let cardEntryQuestion: { cardId: string; text: string } | null = null;
-export function openCardFromQuestion(cardId: string, questionText: string | null) {
-  cardEntryQuestion = questionText ? { cardId, text: questionText } : null;
-  router.push({ pathname: '/card/[id]', params: { id: cardId } } as unknown as Href);
-}
-export function takeCardEntryQuestion(cardId: string): string | null {
-  const q = cardEntryQuestion?.cardId === cardId ? cardEntryQuestion.text : null;
-  cardEntryQuestion = null;
-  return q;
+// 카드 상세로 (EXP-02). 질문에서 왔으면 ?fromQuestion= — 카드 상세가 그 질문을 읽어 "내 질문과 이어져요" 배너 (ROUTING 4.6)
+export function openCardFromQuestion(cardId: string, questionId: string | null) {
+  router.push({ pathname: '/card/[id]', params: { id: cardId, ...(questionId ? { fromQuestion: questionId } : {}) } } as unknown as Href);
 }
 
 // 관련 경험 한 장 (EXP-01-④·01d-③): 제목·기간·역할·인증 여부·한 줄 인용 + 상세보기. 관련 이유 한 줄은 안 보임 (12/10)
-export function RelatedCardBox({ card, questionText }: { card: Card; questionText: string | null }) {
-  const open = () => openCardFromQuestion(card.id, questionText);
+export function RelatedCardBox({ card, questionId }: { card: Card; questionId: string | null }) {
+  const open = () => openCardFromQuestion(card.id, questionId);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${card.activityName ?? '경험'} 상세보기`} onPress={open} style={{ borderWidth: 1, borderColor: WIRE.ink }}>
       <View style={{ padding: 12, gap: 6 }}>

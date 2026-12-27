@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { isAppError } from '@/api';
 import { REACTION_CHIPS } from '@/constants/choices';
 import { CHIP_NOTE_MAX } from '@/constants/limits';
-import { takeCardEntryQuestion } from '@/features/explore/parts';
+import { useMyQuestion } from '@/features/question/hooks';
 import type { CardDetail } from '@/models';
 import { Box, Chip, ChipWrap, Field, Hint, ScreenHeader, SubLabel, TypeTag, WIRE, WireButton } from '@/ui/wire';
 
@@ -20,9 +20,10 @@ import { useCardDetail, useReact } from '../hooks';
 const REACTION_INFO = '남겨주신 반응으로 나와 더 잘 맞는 경험을 찾아드려요. 작성자에게는 경험을 더 나눌 힘이 돼요.';
 
 export function CardDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  // 탐색 질문에서 들어왔을 때만 배너 (EXP-02-①). 처음 그릴 때 한 번만 꺼냄
-  const [fromQuestion] = useState(() => (id ? takeCardEntryQuestion(id) : null));
+  const { id, fromQuestion: fromQuestionId } = useLocalSearchParams<{ id: string; fromQuestion?: string }>();
+  // 탐색 질문에서 들어왔을 때만 배너 (EXP-02-①, ROUTING 4.6 ?fromQuestion=). 내 질문을 Supabase 에서 읽음 — 남의 것·없음이면 배너 없음
+  const source = useMyQuestion(fromQuestionId || undefined);
+  const fromQuestion = source.data?.text ?? null;
   const detail = useCardDetail(id);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
   return (
