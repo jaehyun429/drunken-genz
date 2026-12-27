@@ -52,12 +52,18 @@ export function usePublishFlow(experienceId: string | undefined) {
   const decide = (field: string, d: Decision) => setDecisions((prev) => ({ ...prev, [field]: d }));
 
   const submit = () => {
+    // 개발용 흔적 (12/27 에뮬레이터에서 눌렀는데 반영이 안 된 일 — 누름이 닿는지 Metro 로그로 확인)
+    if (__DEV__) console.info('[공개] 확정 누름', { experienceId, hasPreview: !!preview, pending: confirm.isPending });
     if (!experienceId || !preview || confirm.isPending) return;
     confirm.mutate(
       { experienceId, visibility, maskDecisions: decisions, acceptQuestions, previewHash: preview.previewHash },
       {
-        onSuccess: () => setStep('done'),
+        onSuccess: () => {
+          if (__DEV__) console.info('[공개] 확정 성공');
+          setStep('done');
+        },
         onError: (e) => {
+          if (__DEV__) console.warn('[공개] 확정 실패', isAppError(e) ? e.code : e);
           // 미리보기 뒤에 원본이 바뀜 → 새 미리보기로 바꾸고 다시 확인 받기 (CLAUDE.md 8장)
           if (isAppError(e) && e.code === 'PUBLISH_PREVIEW_STALE') {
             const next = previewFromStale(e.details);

@@ -21,6 +21,11 @@ export const ACTIVITY_SEARCH_MAX = 5;
 
 // 관련 경험 한 번에 받는 개수 — 서버 기본값과 같게 (server/app/constants.py RELATED_MAX)
 export const RELATED_PAGE_SIZE = 10;
+// 관련 경험은 서버가 임베딩 + Claude 재정렬을 해서 느림 (12/27 첫 호출 23초). 다른 서버 요청은 앱 타임아웃 없음 (OS 기본)
+// 60초 넘으면 끊고 에러(다시 시도) — 빈 결과와 헷갈리지 않게. 서버는 끊겨도 계산을 끝내 캐시하므로 다시 시도는 빠름
+export const RELATED_TIMEOUT_MS = 60_000;
+// 이만큼 넘게 기다리면 "조금 오래 걸리고 있어요". TODO(기획): 문구·기준
+export const RELATED_SLOW_NOTICE_MS = 8_000;
 
 // 직접 입력 칩 한 개 길이. DB 검사 없음 — TODO(기획): 기준 (목록 칩은 2~6자 범용어, REC-04-①)
 export const CUSTOM_CHIP_MAX = 15;

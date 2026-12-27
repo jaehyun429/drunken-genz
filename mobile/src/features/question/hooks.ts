@@ -57,6 +57,8 @@ export function useRelated(params: Omit<RelatedParams, 'cursor'>) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled: !!params.questionId,
+    // 자동 다시 시도 안 함 — 한 번에 최대 60초라 기다림이 길어지고, 서버는 끊겨도 계산을 끝내 캐시함. 화면의 "다시 시도"로
+    retry: false,
   });
 }
 

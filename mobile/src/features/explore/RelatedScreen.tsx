@@ -10,7 +10,7 @@ import { useMyQuestion, useRelated } from '@/features/question/hooks';
 import { isWriteMoreQuestion } from '@/navigation/redirects';
 import { Box, Hint, LinkText, ScreenHeader, TypeTag, WIRE } from '@/ui/wire';
 
-import { NoRelated, QUESTION_TYPE_LABEL, RelatedCardBox } from './parts';
+import { NoRelated, QUESTION_TYPE_LABEL, RelatedCardBox, RelatedLoadState } from './parts';
 
 export function RelatedScreen() {
   const { id, filter } = useLocalSearchParams<{ id: string; filter?: string }>();
@@ -61,8 +61,7 @@ function RelatedList({
       <Box>
         <TypeTag label={typeLabel} />
         <Text style={{ fontSize: 16, color: WIRE.ink }}>{questionText}</Text>
-        {related.isPending ? <Text style={{ color: WIRE.sub }}>관련 경험 찾는 중…</Text> : null}
-        {related.isError ? <Hint>관련 경험을 못 불러왔어요 ({isAppError(related.error) ? related.error.code : String(related.error)})</Hint> : null}
+        <RelatedLoadState pending={related.isPending} error={related.isError ? related.error : null} onRetry={() => void related.refetch()} />
         {items.map((r) => (
           <RelatedCardBox key={r.card.id} card={r.card} questionId={questionId} />
         ))}

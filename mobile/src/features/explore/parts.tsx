@@ -1,10 +1,10 @@
 // 탐색 공통 조각 (지은님 프로토타입 EXP-01·01c·01d·01e, 12/27 와이어프레임). 디자인은 P3
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { isAppError } from '@/api';
-import { QUESTION_SAVE_MAX } from '@/constants/limits';
+import { QUESTION_SAVE_MAX, RELATED_SLOW_NOTICE_MS } from '@/constants/limits';
 import { cardMetaLine } from '@/features/cards/format';
 import { joinMemo, splitMemo } from './memo';
 import { useUpdateQuestion } from '@/features/question/hooks';
@@ -215,4 +215,38 @@ export function recommendRecords(experiences: MyExperience[], question: MyQuesti
   const same = others.filter((e) => source && e.genre === source.genre);
   const rest = others.filter((e) => !same.includes(e));
   return [...same, ...rest].slice(0, 3);
+}
+
+// 관련 경험 불러오는 중·에러 (12/27): 기다리면 "비슷한 경험을 찾고 있어요" → 8초 넘으면 "조금 오래 걸리고 있어요"
+// 에러(시간 초과·NETWORK 등)는 빈 결과(EXP-01c)가 아니라 에러 + 다시 시도 — 둘을 헷갈리면 안 됨
+export function RelatedLoadState({ pending, error, onRetry }: { pending: boolean; error: unknown; onRetry: () => void }) {
+  const slow = useSlow(pending, RELATED_SLOW_NOTICE_MS);
+  if (pending) return <Text style={{ color: WIRE.sub }}>{slow ? '조금 오래 걸리고 있어요…' : '비슷한 경험을 찾고 있어요…'}</Text>;
+  if (!error) return null;
+  const timeout = isAppError(error) && error.details.timeout === true;
+  return (
+    <View style={{ gap: 6 }}>
+      <Hint>{timeout ? '비슷한 경험을 찾는 데 너무 오래 걸려요' : `비슷한 경험을 못 불러왔어요 (${isAppError(error) ? error.code : String(error)})`}</Hint>
+      <View style={{ flexDirection: 'row' }}>
+        <WireButton title="다시 시도" kind="secondary" onPress={onRetry} />
+      </View>
+    </View>
+  );
+}
+
+// active 가 ms 넘게 이어지면 true
+function useSlow(active: boolean, ms: number): boolean {
+  const [slowKey, setSlowKey] = useState(0);
+  const [startKey, setStartKey] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const start = setTimeout(() => setStartKey((k) => k + 1), 0);
+    return () => clearTimeout(start);
+  }, [active]);
+  useEffect(() => {
+    if (!active || !startKey) return;
+    const t = setTimeout(() => setSlowKey(startKey), ms);
+    return () => clearTimeout(t);
+  }, [active, startKey, ms]);
+  return active && slowKey === startKey && startKey > 0;
 }

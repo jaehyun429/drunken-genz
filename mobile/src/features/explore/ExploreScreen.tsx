@@ -17,7 +17,7 @@ import type { MyExperience, MyQuestion } from '@/models';
 import { Box, Chip, ChipWrap, Field, Hint, LinkText, ScreenHeader, Sheet, TypeTag, WIRE, WireButton } from '@/ui/wire';
 
 import { joinMemo, splitMemo } from './memo';
-import { AlreadyDoneSheet, ExperiencePickerSheet, NoRelated, QUESTION_TYPE_LABEL, RelatedCardBox } from './parts';
+import { AlreadyDoneSheet, ExperiencePickerSheet, NoRelated, QUESTION_TYPE_LABEL, RelatedCardBox, RelatedLoadState } from './parts';
 
 type Filter = 'all' | 'try_next' | 'imagine';
 // 담기 실행 취소가 보이는 시간 (EXP-01a-③, POL-10)
@@ -216,8 +216,7 @@ function QuestionCard({ question, onSaved, onAlreadyDone }: { question: MyQuesti
           {isAppError(update.error) ? (
             <Hint>{update.error.code === 'QUESTION_SAVE_LIMIT' ? `${QUESTION_SAVE_MAX}개까지 담을 수 있어요` : `바꾸지 못했어요 (${update.error.code})`}</Hint>
           ) : null}
-          {related.isPending ? <Text style={{ color: WIRE.sub }}>관련 경험 찾는 중…</Text> : null}
-          {related.isError ? <Hint>관련 경험을 못 불러왔어요 ({isAppError(related.error) ? related.error.code : String(related.error)})</Hint> : null}
+          <RelatedLoadState pending={related.isPending} error={related.isError ? related.error : null} onRetry={() => void related.refetch()} />
           {top ? <RelatedCardBox card={top.card} questionId={question.id} /> : null}
         </Box>
       )}
