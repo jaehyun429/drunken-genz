@@ -42,3 +42,6 @@ yarn-error.*
 
 # 앱 비밀값 (ROUTING 0.6). .env.example 만 커밋
 .env
+
+# 3D 원본 GLB (약 20MB). scripts/optimize-models.mjs 의 입력
+/assets/three/raw/
