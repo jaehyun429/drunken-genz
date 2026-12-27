@@ -1,7 +1,9 @@
 // Supabase 행(snake_case) → 앱 모델 (ROADMAP P2-T1 Supabase 절반). 순수 함수만
 // 행 타입은 자동 생성 src/types/supabase.ts — 컬럼이 바뀌면 여기서 컴파일 에러가 난다
-import { EXPERIENCE_STATUSES, VISIBILITIES, pickEnum, type MyExperience, type MyProfile } from '@/models';
-import type { Json, Tables } from '@/types/supabase';
+import { EXPERIENCE_STATUSES, VISIBILITIES, pickEnum, type ExperienceInput, type MyExperience, type MyProfile } from '@/models';
+import type { Json, Tables, TablesInsert } from '@/types/supabase';
+
+import { AppError } from './AppError';
 
 export type ExperienceRow = Tables<'experience'>;
 export type ProfileRow = Tables<'profile'>;
@@ -69,5 +71,64 @@ export function toMyProfile(row: ProfileRow): MyProfile {
     schoolVerified: row.school_verified,
     show: { school: row.show_school, major: row.show_major, grade: row.show_grade, bio: row.show_bio, qa: row.show_qa },
     updatedAt: row.updated_at,
+  };
+}
+
+// ── 쓰기 (P2-T5a) ──
+// 앱이 experience 에 쓸 수 있는 칸 — db/000_soyun_record.sql 의 grant insert/update 와 같아야 한다
+// (user_id 는 DB 기본값 auth.uid(), visibility·published_*·masked·accept_*·embedding 은 서버만. official_org_id·show_org 는 12/7 뺌,
+//  photos 는 MVP 제외, ai_tags·pinned 는 정리 확인·보관소 Task 에서). 테스트가 이 목록 밖 칸을 보내지 않는지 본다
+export type ExperienceWrite = Pick<
+  TablesInsert<'experience'>,
+  | 'status'
+  | 'activity_name'
+  | 'official_activity_id'
+  | 'official_period'
+  | 'genre'
+  | 'type'
+  | 'role'
+  | 'period_start'
+  | 'period_end'
+  | 'place'
+  | 'did_chips'
+  | 'did_notes'
+  | 'conditions'
+  | 'situation_chips'
+  | 'situation_notes'
+  | 'emotion_chips'
+  | 'one_liner'
+>;
+
+const blankToNull = (s: string) => (s.trim() ? s.trim() : null);
+const chips = (list: string[]) => [...new Set(list.map((c) => c.trim()).filter(Boolean))];
+// 보강글은 고른 칩 것만, 빈 글은 뺌
+function notesFor(selected: string[], notes: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(selected.flatMap((c) => (notes[c]?.trim() ? [[c, notes[c].trim()]] : [])));
+}
+
+// 입력 → DB 행 (insert·update 둘 다). 검사는 앞에서 끝났다고 보지만 genre 가 없으면 여기서도 막는다
+export function toExperienceWrite(input: ExperienceInput): ExperienceWrite {
+  if (!input.genre) throw new AppError('VALIDATION_FAILED', '분야 없음', { details: { field: 'genre' } });
+  const did = chips(input.didChips);
+  const situation = chips(input.situationChips);
+  const conditions = Object.fromEntries(Object.entries(input.conditions).map(([k, v]) => [k, chips(v ?? [])]).filter(([, v]) => v.length));
+  return {
+    status: input.status,
+    activity_name: input.activityName.trim(),
+    official_activity_id: input.officialActivityId,
+    official_period: input.officialPeriod,
+    genre: input.genre,
+    type: input.type,
+    role: input.role.trim(),
+    period_start: input.periodStart.trim(),
+    period_end: blankToNull(input.periodEnd),
+    place: blankToNull(input.place),
+    did_chips: did,
+    did_notes: notesFor(did, input.didNotes),
+    conditions,
+    situation_chips: situation,
+    situation_notes: notesFor(situation, input.situationNotes),
+    emotion_chips: chips(input.emotionChips),
+    one_liner: blankToNull(input.oneLiner),
   };
 }

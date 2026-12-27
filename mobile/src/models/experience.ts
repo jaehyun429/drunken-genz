@@ -1,5 +1,7 @@
 // 내 경험 (Supabase experience 테이블을 앱이 직접 읽음 — 내 데이터만, CLAUDE.md 3장). 변환은 src/api/dbMappers.ts
 // 남에게 보이는 모양은 card.ts 의 Card(PublicCard). 이건 본인만 보는 원본
+import type { ActivityType, ConditionKey, Genre } from '@/constants/choices';
+
 import type { OrUnknown } from './common';
 import type { Visibility } from './publish';
 
@@ -37,3 +39,25 @@ export type MyExperience = {
 };
 // 안 가져오는 칸: embedding·masked·published_snapshot(서버 전용) · photos(MVP 제외 12/1) ·
 // official_org_id·show_org(12/7 운영기관 뺌) · accept_coffeechat(2순위) · user_id(RLS 로 늘 나)
+
+// 기록 저장·수정 입력 (P2-T5a). 기록 화면의 칸(src/features/record/fields.ts RecordFields)과 같은 모양
+// 저장소가 DB insert/update 로 바꾼다 (src/api/dbMappers.ts toExperienceWrite). 앱이 못 쓰는 칸(visibility 등)은 여기 없음
+export type ExperienceInput = {
+  status: ExperienceStatus;
+  activityName: string;
+  officialActivityId: string | null; // 공식 활동 검색은 서버 — 붙기 전엔 늘 null
+  officialPeriod: number | null;
+  genre: Genre | null; // 저장 전 검사가 null 을 막음
+  type: ActivityType | null;
+  role: string;
+  periodStart: string; // "YYYY-MM"
+  periodEnd: string; // 비면 null 로 저장
+  place: string; // 비면 null
+  didChips: string[];
+  didNotes: Record<string, string>;
+  conditions: Partial<Record<ConditionKey, string[]>>;
+  situationChips: string[];
+  situationNotes: Record<string, string>;
+  emotionChips: string[];
+  oneLiner: string; // 비면 null
+};

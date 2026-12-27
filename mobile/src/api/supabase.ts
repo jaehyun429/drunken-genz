@@ -54,10 +54,11 @@ export function getDb(): Db {
 }
 
 // PostgREST 결과 { data, error } → 데이터, 에러면 AppError (fromDbError: P0001·42501·23514·23505)
-export function unwrapDb<T>(result: { data: T | null; error: DbErrorLike | null }): T {
+// (.single() 의 결과 타입은 {data: Row} | {data: null} 합집합이라 T 가 Row | null 로 잡힐 수 있어 NonNullable 로 돌려준다)
+export function unwrapDb<T>(result: { data: T | null; error: DbErrorLike | null }): NonNullable<T> {
   if (result.error) throw fromDbError(result.error);
-  if (result.data === null) throw new AppError('NOT_FOUND', '행 없음');
-  return result.data;
+  if (result.data === null || result.data === undefined) throw new AppError('NOT_FOUND', '행 없음');
+  return result.data as NonNullable<T>;
 }
 
 // .maybeSingle() 처럼 행이 없을 수 있는 조회 (예: 내 profile 행 — 없으면 온보딩)

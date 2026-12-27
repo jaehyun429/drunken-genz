@@ -29,8 +29,9 @@ export const MOCK_SPECIAL_ID = {
   myCardQa: 'qa-3',
 } as const;
 
-// 보관소 상태 흉내 (P2-T4): 가짜 세션 stub 의 버튼이 바꾼다. 'empty' = 빈 목록, 'network' = 목록·상세가 NETWORK 에러
-export type ArchiveScenario = 'normal' | 'empty' | 'network';
+// 보관소 상태 흉내 (P2-T4): 가짜 세션 stub 의 버튼이 바꾼다. 'empty' = 빈 목록, 'network' = 목록·상세·저장이 NETWORK 에러
+// 'conflictOnce' = 다음 수정 한 번이 VERSION_CONFLICT (다른 기기에서 먼저 고친 것처럼, P2-T5a)
+export type ArchiveScenario = 'normal' | 'empty' | 'network' | 'conflictOnce';
 let archiveScenario: ArchiveScenario = 'normal';
 export function setMockArchiveScenario(s: ArchiveScenario) {
   archiveScenario = s;

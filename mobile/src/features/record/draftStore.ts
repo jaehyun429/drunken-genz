@@ -13,8 +13,10 @@ type DraftState = {
   editDrafts: Record<string, Draft>;
   // 단계를 열었을 때. editId 가 있으면 수정 칸, 없으면 새 기록 칸
   touchStep: (step: RecordStep, editId?: string) => void;
-  // 칸 하나 채우기 (뼈대에서는 가짜 입력 버튼이 부름)
+  // 칸 하나 채우기
   setField: (key: string, value: unknown, editId?: string) => void;
+  // 칸 여러 개를 한 번에 (수정 모드: 저장된 경험으로 채움, 충돌 뒤 다시 불러오기 — P2-T5a)
+  setFields: (fields: Record<string, unknown>, editId?: string) => void;
   // 새로 쓰기·저장 완료
   clearNew: () => void;
   // 수정 그만두기·저장 완료
@@ -42,6 +44,15 @@ export const useDraftStore = create<DraftState>()(
           }
           const d = s.newDraft ?? empty('activity');
           return { newDraft: { ...d, fields: { ...d.fields, [key]: value }, savedAt: Date.now() } };
+        }),
+      setFields: (fields, editId) =>
+        set((s) => {
+          if (editId) {
+            const d = s.editDrafts[editId] ?? empty('activity');
+            return { editDrafts: { ...s.editDrafts, [editId]: { ...d, fields: { ...d.fields, ...fields }, savedAt: Date.now() } } };
+          }
+          const d = s.newDraft ?? empty('activity');
+          return { newDraft: { ...d, fields: { ...d.fields, ...fields }, savedAt: Date.now() } };
         }),
       clearNew: () => set({ newDraft: null }),
       clearEdit: (editId) =>

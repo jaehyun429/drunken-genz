@@ -28,6 +28,7 @@ function MockScenarioButtons() {
       <Button title="mock: 정상 (23개)" onPress={() => set('normal')} />
       <Button title="mock: 빈 목록" onPress={() => set('empty')} />
       <Button title="mock: NETWORK 에러" onPress={() => set('network')} />
+      <Button title="mock: 다음 수정 한 번 충돌 (VERSION_CONFLICT)" onPress={() => setMockArchiveScenario('conflictOnce')} />
     </View>
   );
 }

@@ -30,3 +30,21 @@ export const NICKNAME_MAX = 10;
 
 // 보관소 목록 한 쪽 (ROUTING 4.2 ARC-01 "cursor 20")
 export const ARCHIVE_PAGE_SIZE = 20;
+
+// ── 기록 저장 (P2-T5a). 숫자는 전부 DB 제약에서 — db/000_soyun_record.sql 의 experience 테이블 ──
+// 앱은 같은 기준으로 먼저 막는다 (DB 도 막지만, 그때는 23514 VALIDATION_FAILED). 기준이 바뀌면 DB 쪽부터 확인
+export const ACTIVITY_NAME_MIN = 2; // check (char_length(activity_name) between 2 and 40)
+export const ACTIVITY_NAME_MAX = 40; //   〃
+export const ROLE_MIN = 2; // check (char_length(role) between 2 and 20)
+export const ROLE_MAX = 20; //   〃
+export const PLACE_MAX = 30; // check (char_length(place) <= 30)
+export const DID_CHIPS_MIN = 1; // check (cardinality(did_chips) between 1 and 3) — 1개는 있어야 저장
+export const DID_CHIPS_MAX = 3; //   〃
+export const CHIP_NOTE_MAX = 80; // check (jsonb_notes_ok(did_notes, 80)) · (jsonb_notes_ok(situation_notes, 80))
+export const SITUATION_CHIPS_MAX = 2; // check (cardinality(situation_chips) <= 2)
+export const EMOTION_CHIPS_MAX = 2; // check (cardinality(emotion_chips) <= 2)
+export const ONE_LINER_MAX = 100; // check (char_length(one_liner) <= 100)
+export const OFFICIAL_PERIOD_MIN = 1; // check (official_period between 1 and 99) — 기수
+export const OFFICIAL_PERIOD_MAX = 99; //   〃
+// 기간 "YYYY-MM": check (period_start ~ '^\d{4}-(0[1-9]|1[0-2])$'), period_end 도 같고 period_end >= period_start
+export const PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;

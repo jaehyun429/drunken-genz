@@ -58,6 +58,8 @@ export const invalidate = {
       qc.invalidateQueries({ queryKey: queryKeys.cards.all }),
       qc.invalidateQueries({ queryKey: queryKeys.archive.all }),
     ]),
+  // 기록 저장·수정 → 보관소 목록·그 경험 (P2-T5a). TODO(P2-T6): 저장 뒤 질문 batch 목록도
+  afterExperienceWrite: (qc: QueryClient) => qc.invalidateQueries({ queryKey: queryKeys.archive.all }),
   // 신고+차단 → 그 사람이 나오는 곳 전부
   afterBlock: (qc: QueryClient) =>
     Promise.all([

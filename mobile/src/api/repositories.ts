@@ -4,6 +4,7 @@
 // Supabase 직접 경로(내 경험·질문 목록·알림함·내 프로필·회차 기록)는 초대가 오면 P2-T1 Supabase 절반과 같이 추가
 import type {
   ActivitySearchItem,
+  ExperienceInput,
   MyExperience,
   Analysis,
   AnswerResult,
@@ -119,6 +120,11 @@ export interface ArchiveRepo {
   listMine(params: ArchiveListParams): Promise<Page<MyExperience>>;
   // 없거나 남의 것 → NOT_FOUND (화면은 이동하지 않고 안에서 표시, ROUTING 6장)
   getMine(params: { userId: string; id: string }): Promise<MyExperience>;
+  // 기록 저장 (P2-T5a). id 는 DB 가 만든다 (앱 id 를 못 보냄 — 명세_차이 B-03). 두 번 부르면 두 행 → 훅이 다시 시도 안 함
+  // userId 는 mock 이 행 주인을 정할 때만 씀 — real 은 보내지 않고 DB 기본값(auth.uid())
+  createMine(params: { userId: string; input: ExperienceInput }): Promise<MyExperience>;
+  // 저장 후 수정. lastUpdatedAt = 마지막으로 받은 updated_at 글자 그대로. 그 사이 바뀌었으면(0행) VERSION_CONFLICT
+  updateMine(params: { userId: string; id: string; input: ExperienceInput; lastUpdatedAt: string }): Promise<MyExperience>;
 }
 
 export type Repos = {
