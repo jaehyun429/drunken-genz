@@ -415,7 +415,7 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
   | 컬럼 | 설명 |
   |---|---|
   | reporter_id | 신고한 사람. 쓴 사람·운영자 목록에 안 보임 |
-  | qa_id, target | `question` / `answer`. 글이 지워지면 qa_id 는 null (기록은 남김) |
+  | qa_id, target | `question` / `answer`. qa_id 는 fk 아님 — 쓴 사람이 먼저 지워도 같은 글의 신고끼리 묶어서 처리 (12/27 재현 리뷰) |
   | writer_id | 쓴 사람 (질문자 / 카드 주인). 서버가 찾음 — 익명 질문자도 `qa_id` 로 신고 |
   | content | 신고 당시 글 |
   | reason, note | 부적절하거나 불쾌한 내용 / 연락처·개인정보 요구 / 홍보·광고 / 기타(note 1~80자 필수) |
@@ -424,8 +424,8 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 - `write_restriction(user_id, strikes, restricted_until, lifted_by, lifted_at)` — 인정된 신고 수·글쓰기 제한
 
 **운영자 (대시보드는 나중, 12/27)** — Supabase SQL Editor 에서만 부를 수 있음 (앱·서버 키 ✕)
-- `select * from admin_report_queue` — 검토할 신고 (신고된 글·카드 활동명·같은 글 신고 수. 신고한 사람은 안 보임)
-- `select admin_delete_report('신고id', '홍보·광고', '이름')` — 같은 글의 검토 중 신고를 다 닫고 글을 지움 (답변이면 도움 이유도). 쓴 사람 인정된 신고 +1 (같은 글은 1회), 3회면 7일 제한. 알림: 신고한 사람 `report_deleted`, 쓴 사람 `content_deleted` (+`write_restricted`)
+- `select * from admin_report_queue` — 검토할 신고 (신고된 글·카드 활동명·같은 글 신고 수·`qa_exists`(false 면 쓴 사람이 이미 지움). 신고한 사람은 안 보임)
+- `select admin_delete_report('신고id', '홍보·광고', '이름')` — 같은 글의 검토 중 신고를 다 닫고 글을 지움 (답변이면 도움 이유도. 신고 뒤 지우고 새로 쓴 답변은 남김). 쓴 사람이 먼저 지웠어도 신고를 닫고 1회 셈. 쓴 사람 인정된 신고 +1 (같은 글은 1회), 3회면 7일 제한. 알림: 신고한 사람 `report_deleted`, 쓴 사람 `content_deleted` (+`write_restricted`)
 - `select admin_restore_report('신고id', '이름')` — 다시 보임, 신고한 사람 `report_restored`
 - `select admin_lift_restriction('사용자id', '이름')` — 0회로, `restriction_lifted`
 

@@ -41,6 +41,10 @@ def test_report_hides_for_reporter_only_and_is_idempotent(env):
     assert report(client, me, qid).status_code == 200                       # 다시 신고해도 그대로
     assert run(_sql("select count(*) from report where reporter_id = $1", me, fetch="val")) == 1
     assert len(notes(me, "report_received")) == 1
+    # payload 는 글자가 아니라 객체로 (재현 리뷰 12/27)
+    assert run(_sql("select jsonb_typeof(payload) from notification where user_id = $1 and type = 'report_received'",
+                    me, fetch="val")) == "object"
+    assert notes(me, "report_received")[0]["payload"]["report_id"] == str(report_id(me, qid))
     assert detail_qa(client, me, eid) == []                                 # 나에게서 바로 숨김
     assert [x["id"] for x in detail_qa(client, other, eid)] == [qid]        # 남에게는 보임
     assert notes(asker, "report_received") == [] and notes(asker, "content_deleted") == []   # 쓴 사람에게 안 알림
@@ -87,8 +91,7 @@ def test_admin_delete_counts_once_per_content_and_notifies(env):
     rid = report_id(a, qid)
     assert "1회" in admin("admin_delete_report($1, $2, '소윤')", rid, AD)
     assert run(_sql("select count(*) from qa where id = $1", qid, fetch="val")) == 0          # 질문 삭제
-    assert run(_sql("select array_agg(distinct status) from report where qa_id is null and reporter_id = any($1::uuid[])",
-                    [a, b], fetch="val")) == ["deleted"]
+    assert run(_sql("select array_agg(distinct status) from report where qa_id = $1", qid, fetch="val")) == ["deleted"]
     assert run(_sql("select strikes from write_restriction where user_id = $1", asker, fetch="val")) == 1
     assert len(notes(a, "report_deleted")) == 1 and len(notes(b, "report_deleted")) == 1
     deleted = notes(asker, "content_deleted")
@@ -121,6 +124,40 @@ def test_admin_delete_answer_and_restore(env):
     admin("admin_restore_report($1, '소윤')", report_id(me, q2))
     assert q2 in [x["id"] for x in detail_qa(client, me, eid)]               # 복구되면 신고한 사람에게도 다시 보임
     assert [n["payload"]["qa_id"] for n in notes(me, "report_restored")] == [q2]
+
+
+def test_writer_deleting_first_still_resolves_all_reports(env):
+    """질문자가 신고된 질문을 먼저 지워도 운영자 처리가 같은 글의 신고를 다 닫는다 (재현 리뷰 12/27)."""
+    client, _ = env
+    eid, owner = card(tok())
+    asker, a, b = user(), user(), user()
+    qid = ask(client, asker, eid).json()["id"]
+    report(client, a, qid); report(client, b, qid)
+    assert client.delete(f"/v1/qa/{qid}", headers=h(asker)).status_code == 200             # 먼저 지움
+    assert run(_sql("select bool_and(qa_exists) from admin_report_queue where qa_id = $1", qid, fetch="val")) is False
+    msg = admin("admin_delete_report($1, $2, '소윤')", report_id(a, qid), AD)
+    assert "이미 지워진 글" in msg and "1회" in msg
+    assert run(_sql("select array_agg(status) from report where qa_id = $1", qid, fetch="val")) == ["deleted", "deleted"]
+    assert len(notes(a, "report_deleted")) == 1 and len(notes(b, "report_deleted")) == 1
+    assert run(_sql("select strikes from write_restriction where user_id = $1", asker, fetch="val")) == 1
+
+    q2 = ask(client, asker, eid, "다른 질문도 남겨 봅니다 확인").json()["id"]                # 복구도 같게
+    report(client, a, q2)
+    client.delete(f"/v1/qa/{q2}", headers=h(asker))
+    admin("admin_restore_report($1, '소윤')", report_id(a, q2))
+    assert run(_sql("select status from report where qa_id = $1", q2, fetch="val")) == "restored"
+
+
+def test_deleting_old_answer_report_keeps_new_answer(env):
+    """주인이 신고된 답변을 지우고 새로 쓰면, 예전 신고를 삭제해도 새 답변은 남는다."""
+    client, _ = env
+    eid, owner, asker, qid = answered(client)
+    me = user()
+    report(client, me, qid, "answer")
+    client.delete(f"/v1/qa/{qid}/answer", headers=h(owner))
+    client.post(f"/v1/qa/{qid}/answer", json={"answer": "새로 쓴 답변이에요"}, headers=h(owner))
+    admin("admin_delete_report($1, $2, '소윤')", report_id(me, qid, "answer"), AD)
+    assert detail_qa(client, asker, eid)[0]["answer"] == "새로 쓴 답변이에요"
 
 
 def test_three_strikes_restrict_writing_for_seven_days(env):

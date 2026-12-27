@@ -271,7 +271,8 @@ async def report(conn: asyncpg.Connection, viewer: uuid.UUID, qa_id: uuid.UUID, 
             "insert into report (reporter_id, qa_id, target, writer_id, content, reason, note) values ($1, $2, $3, $4, $5, $6, $7) "
             "on conflict (reporter_id, qa_id, target) do nothing returning id", viewer, qa_id, target, writer, content, reason, note)
         if rid is not None:
-            await conn.execute("select notification_add($1, 'report_received', $2::jsonb)", viewer, json.dumps({"report_id": str(rid)}))
+            # dict 그대로 — 연결의 jsonb 코덱이 바꿔 준다 (db.py). json.dumps 하면 글자로 두 번 감싸져 저장됨 (재현 리뷰 12/27)
+            await conn.execute("select notification_add($1, 'report_received', $2)", viewer, {"report_id": str(rid)})
         if block:      # 서로 안 보이고 내 카드에 질문 못 함 (QA-05-②)
             await conn.execute("insert into block (user_id, blocked_id) values ($1, $2) on conflict do nothing", viewer, writer)
     return {"qa_id": str(qa_id), "target": target, "blocked": block}
