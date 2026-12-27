@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.29 · 최종 갱신: 2026-12-27
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.30 · 최종 갱신: 2026-12-27
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -182,7 +182,9 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - **실제 경로**: 칸 `src/features/record/fields.ts`(`RecordFields` = `src/models/experience.ts` `ExperienceInput`, `validateForSave`·`readFields`·`fieldsFromExperience`) · 단계별 입력 `src/features/record/screens/StepFields.tsx`(디자인 없음, 칩은 쉼표 자유 입력 TODO(기획)) · 저장 흐름 `RecordStubs.tsx`(저장 버튼 → 검사 → insert/update → draft 지움 → `/record/saved?id=`) · 훅 `useCreateExperience`·`useUpdateExperience` (**다시 시도 0번**) · DB 로 바꾸기 `src/api/dbMappers.ts` `toExperienceWrite`(앱이 쓸 수 있는 칸만) · 저장소 `ArchiveRepo.createMine`·`updateMine`(real: insert→select→single / update `.eq(id).eq(user_id).eq(updated_at 글자 그대로)` 0행이면 `VERSION_CONFLICT`) · 상수 `limits.ts`(숫자마다 db 제약 출처 주석)·`choices.ts`(분야 9·유형 7, DB check 와 같은 글자) · 테스트 `fields.test.ts`·`src/api/experienceWrite.test.tsx`(DB 파일의 grant 줄을 읽어 칸 비교)
   - `updated_at` 트리거 확인: `db/000_soyun_record.sql` `experience_touch_updated_at_trg` (BEFORE UPDATE, 사용자가 쓴 칸이 바뀔 때만 now()) → 버전 확인이 실제로 걸림
   - 두 번 저장 위험: DB 가 앱 id 를 안 받음 → 명세_차이 **B-03** (소윤)
+  - 12/27 real 저장 확인(하영): 경험 1개 생김. **저장 1초 안에 question_batch 1개(done, claude-sonnet-5-5, prompt v7)·질문 4개가 생김** → Vault 가 이제 채워져 있고 팀 DB 를 보는 서버가 켜져 있음 (GitHub 에는 기록 없음, 재현 확인)
   - 확인(웹 가짜): 빈 칩 저장 막힘 → 저장 → 저장 완료(새 id) → 상세 값 맞음 → 수정 모드 칸 채워짐 → 수정 → 충돌(mock 버튼) → 다시 불러와 저장. real 저장은 하영이 직접
+- [x] **T5a-2** (12/27) 칩을 지은님 기획 목록으로 — 자유 입력 → 고르기. **실제 경로**: `src/constants/choices.ts` 한 곳(공통 한 일 6 + 분야별 한 일·상황, 감정 9 + 직접 입력, 기타 분야의 상황은 직접 입력만) · 분야 바꾸면 그 분야에 없는 칩·보강 빠짐(`fields.ts` `withGenre`) · 목록 밖 칩은 저장 막음 + "(목록 밖 — 눌러서 빼기)" 버튼으로 뺄 수 있음 · 개수는 DB 기준(한 일 1~3, 상황 ≤2, 감정 ≤2). 테스트 `choices.test.ts`(분야·유형 = DB check 글자, 칩 이름 규칙, **서버 `QUESTION_DECISION_CHIPS` 가 상황 목록에 다 있는지**). 조건 축은 `experience.conditions jsonb`(키 자유) 칸이 있어 화면 그대로, 값은 TODO(기획). 양가감정·감정 외 직접 입력 TODO(기획)
 - [ ] **T5b** 기록 삭제 (`experience` delete, 회차 기록 같이 지워짐) — 확인 창, 보관소·상세 무효화
 - [ ] **T5c** 회차 기록 (`experience_log` insert·수정·삭제). id 는 화면이 열릴 때 앱이 UUID, `23505` = 성공. 끝난 경험은 추가·수정만 막힘 (ROUTING 4.4)
 - [ ] **T5 서버 쪽** 공식 활동 검색 `/activities/search` + 운영기관 없음(12/7) + 기수 — 서버 주소가 오면
@@ -269,7 +271,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 | 항목 | 값 |
 |---|---|
 | 지금 Phase | **P1 완료** (12/22). 다음은 P2 (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
-| 다음 Task | 하영이 real 에서 기록 저장 → P2-T5b 삭제 / T5c 회차 기록 (12/27 T5a 완료) |
+| 다음 Task | P2-T5b 삭제 / T5c 회차 기록 / T6 질문 (12/27 T5a·T5a-2 완료). ⚠️ 팀 DB 를 보는 서버가 켜져 있음 — 저장하면 실제 질문 생성(LLM) |
 | 막고 있는 것 | T4: 없음 (profile 있음, 경험 0개 → 빈 목록이 정상). 내 경험은 T5 에서 앱으로 직접 만듦. 공개 카드(다른 테스트 계정)는 재현 요청. 서버 경로(T6~): 배포 위치 #43 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9·R-10(패키지 이름) (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
@@ -282,6 +284,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-27 | v2.0.30: T5a-2 칩 목록(지은님 기획), real 저장 확인(경험 1개, 질문 4개가 서버에서 생김) |
 | 2026-12-27 | v2.0.29: T5 를 T5a(저장·수정)·T5b(삭제)·T5c(회차 기록)·서버 쪽으로 나눔, T5a 완료, 명세_차이 B-03 |
 | 2026-12-27 | v2.0.28: 새로 켤 때 주소 잃던 문제 고침 (세션 loading 동안 가드 안 정함, 로그아웃 때 링크 기억), ROUTING v0.3.9 |
 | 2026-12-27 | v2.0.27: P2-T4 보관소 완료 (읽기만, 내 것만 eq, cursor 글자 그대로), real 새로 켤 때 주소 잃는 문제 발견 |

@@ -164,12 +164,12 @@ export function RecordStepStub({ id, step }: { id: ScreenKey; step: RecordStep }
               {existing.isError ? `수정할 경험을 못 불러옴: ${isAppError(existing.error) ? existing.error.code : String(existing.error)}` : '수정할 경험 불러오는 중…'}
             </Text>
           ) : (
-            <StepFields step={step} f={fields} set={set} />
+            <StepFields step={step} f={fields} set={set} setAll={(all) => setFields(all, editId)} />
           )}
           <Text style={{ fontWeight: 'bold' }}>저장</Text>
           <Text>{problems.length ? `아직 저장 못 함 — ${problems.length}개 남음` : '저장할 수 있음'}</Text>
           {showProblems || problems.length === 0
-            ? problems.map((p) => <Text key={p.field}>· [{p.step}] {p.reason}</Text>)
+            ? problems.map((p) => <Text key={`${p.field}-${p.reason}`}>· [{p.step}] {p.reason}</Text>)
             : null}
           {saving ? <Text>저장 중… (다시 누르지 않아도 됨)</Text> : null}
           {error ? (
