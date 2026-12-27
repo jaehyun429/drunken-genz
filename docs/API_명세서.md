@@ -596,6 +596,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - 임계값 밑이면 `items: []`
 - 더 적어보기(`write_more`) 질문은 관련 경험이 없음 → 400 `VALIDATION_FAILED` (`details.field = "question_id"`) `[v0.3.2]`
 - **처음 열 때 계산하고 캐시** (`related_cache`). 읽을 때 비공개·차단·본인 카드는 매번 다시 거름
+- **0개 결과는 오래 저장하지 않는다** `[v0.3.11]` (12/27 하영님 지적: 카드가 생겨도 그 질문은 계속 0개로 나옴). 후보가 없어서 0개면 저장하지 않고 열 때마다 다시 찾는다 (LLM 을 안 부름). LLM 이 후보를 다 빼서 0개면 1시간만 저장한다. 그래서 `notify_on_related` 를 안 켠 질문도 카드가 생긴 뒤 다시 열면 붙는다. 응답 모양은 그대로
 - **다시 계산** `[v0.3.1]` (지은 11/14): ① 결과 0개였고 사용자가 `notify_on_related` 를 켠 질문 → 새 공개 카드가 생기면 재계산, 붙으면 `related_new` 켜고 하루 한 번 09:00 `related_found` 알림 ② 카드가 비공개·삭제되면 그 카드를 담고 있던 캐시 재계산 ③ 질문 재생성 시 캐시 삭제
 - 후보는 `match_public_cards(query_embedding, me)` (임베딩 코사인, 임계값 0.35 — 실제 데이터로 조정). 차단·본인 제외는 서버가 요청자 id 로
 - ~~페이지 없음 — 최대 10개로 끝 (v0.1의 `next_cursor` 삭제)~~ → 더보기로 `next_cursor` 다시 추가 `[v0.3.8]`
@@ -819,6 +820,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 ## 변경 이력
 
 - 12/27 (소윤) — 카드 Q&A 실제 구현 (기능명세서 12/22, 피그마 QA-04 12/17). 1.9 `qa` 에서 `type`·`status` 빼고 `answer_edited_at`·`updated_at`, 질문 10~500자·답변 1~500자, `qa_curious` 신설, 알림 트리거 붙임. 2부 Q&A 를 `CardQa` 모양 + API 7개 + 에러 표로 다시 씀 (`PATCH`·`DELETE /qa/{id}`, `DELETE /qa/{id}/answer`, `POST`·`DELETE /qa/{id}/curious` 신설). 카드 상세 `qa[]` 가 `CardQa` (`type` 뺌, 정렬 바뀜). DB 는 `008_soyun_qa.sql`
+- v0.3.11 (12/27) — `POST /related` 의 0개 결과를 기한 없이 저장하지 않음 (후보 없음은 저장 안 함, LLM 이 다 뺀 것은 1시간). 응답 모양·DB 는 안 바뀜
 - 12/26 (소윤) — 1.7 닉네임 2~10자·중복 금지 (기능명세서 POL-35). 막혔을 때 제약 이름 3개 표. DB 는 `007_soyun_profile_nickname.sql`. 응답 모양을 바꾸진 않고, `/activities/search`·`/pii-check`·`/publish/*` 5개에 응답 모델을 붙여 앱 타입(app-types)에 나오게 함 (하영 12/26 요청)
 - v0.3.10 (12/22 main 에 머지, 11/27 작성) — 알림을 11/24 회의·기능명세서 16장에 맞춤 (이슈 #22). 방해 금지 시간과 아침 묶음 푸시 없앰, `notification_setting.types` 를 6가지 분류로, 내 경험이 닿은 곳(`helpful`·`saved`) 푸시는 18:00, 리마인드는 그 주에 회차 기록이 있으면 건너뜀, 푸시에 `collapseId`·`tag`. DB 는 안 바뀜
 - v0.3.9 (12/22) — FastAPI 기본 입력 검사도 400 `VALIDATION_FAILED` (`details.fields`), `GET /search` 응답 모양 (하영님 요청)

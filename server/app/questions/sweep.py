@@ -5,7 +5,8 @@ import logging
 from datetime import timedelta
 
 from .. import db
-from ..constants import SWEEP_INTERVAL_S, SWEEP_MIN_AGE_S, SWEEP_BATCH_LIMIT
+from ..config import settings
+from ..constants import SWEEP_INTERVAL_S, SWEEP_MIN_AGE_S, SWEEP_BATCH_LIMIT, SWEEP_MAX_AGE_H
 from . import service
 from ..embedding.service import sweep_missing_embeddings
 
@@ -13,15 +14,19 @@ log = logging.getLogger("sweep")
 
 
 async def sweep_missing_question_batches() -> int:
-    """question_batch 가 하나도 없는 경험 → trigger='save' 로 생성 시작. 처리한 개수 반환."""
+    """question_batch 가 하나도 없는 경험 → trigger='save' 로 생성 시작. 처리한 개수 반환.
+       만든 지 SWEEP_MAX_AGE_H 시간 안의 것만. QUESTION_SWEEP=false 면 아무것도 안 한다."""
+    if not settings().question_sweep:
+        return 0
     pool = db.pool()
     async with pool.acquire() as conn:
         rows = await conn.fetch(
             "select e.id, e.user_id from experience e "
             "where not exists (select 1 from question_batch b where b.experience_id = e.id) "
             "  and e.created_at < now() - $1::interval "
+            "  and e.created_at > now() - $3::interval "
             "order by e.created_at limit $2",
-            timedelta(seconds=SWEEP_MIN_AGE_S), SWEEP_BATCH_LIMIT)
+            timedelta(seconds=SWEEP_MIN_AGE_S), SWEEP_BATCH_LIMIT, timedelta(hours=SWEEP_MAX_AGE_H))
         batches = []
         for r in rows:
             batches.append(await service.start_batch(conn, r["id"], r["user_id"], trigger="save"))
