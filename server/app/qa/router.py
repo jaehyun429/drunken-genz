@@ -24,7 +24,7 @@ class EditIn(BaseModel):
     question: str
 
 
-class AnswerIn(BaseModel):
+class QaAnswerIn(BaseModel):    # 이름을 따로 둠: 질문 답(questions 의 AnswerIn)과 겹치면 앱 타입 이름이 app__..__AnswerIn 으로 바뀜
     answer: str
 
 
@@ -60,7 +60,7 @@ async def delete(qa_id: uuid.UUID, me: uuid.UUID = Depends(current_user_id)):
 
 
 @router.post("/qa/{qa_id}/answer", responses={200: {"model": R.CardQa}})
-async def answer(qa_id: uuid.UUID, body: AnswerIn, me: uuid.UUID = Depends(current_user_id)):
+async def answer(qa_id: uuid.UUID, body: QaAnswerIn, me: uuid.UUID = Depends(current_user_id)):
     async with db.pool().acquire() as conn:
         return await service.answer(conn, me, qa_id, body.answer)
 
