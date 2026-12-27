@@ -61,8 +61,8 @@ class CardDetailBody(_Out):
 
 
 class HelpfulReason(_Out):
-    chip: str
-    text: str | None
+    chip: str                        # 라디오 5개 중 하나 (POL-14)
+    text: str | None                 # '기타'일 때만
 
 
 class CardQa(_Out):
@@ -78,7 +78,9 @@ class CardQa(_Out):
     is_mine: bool                             # 내가 남긴 질문
     curious_count: int                        # 나도 궁금해요 수
     i_curious: bool                           # 내가 눌렀는지
-    helpful_reasons: list[HelpfulReason]      # 아직 늘 []
+    i_helpful: bool                           # 내가 이 답변에 👍를 남겼는지 (답변마다 1번)
+    helpful_count: int | None                 # 👍 수. 카드 주인에게만, 남에게는 null
+    helpful_reasons: list[HelpfulReason]      # 받은 이유. 카드 주인에게만, 남에게는 []
 
 
 class CardDetail(_Out):
@@ -246,6 +248,11 @@ class FeedbackOut(_Out):
 class QaDeleted(_Out):
     id: str
     deleted: Literal[True]
+
+
+class QaHelpful(_Out):
+    qa_id: str
+    i_helpful: Literal[True]
 
 
 class QaCurious(_Out):

@@ -35,6 +35,7 @@ _RESPONSE_MODELS = [
     ("DELETE", r"/v1/qa/[0-9a-f-]+/answer", "CardQa"),
     ("POST", r"/v1/qa/[0-9a-f-]+/curious", "QaCurious"),
     ("DELETE", r"/v1/qa/[0-9a-f-]+/curious", "QaCurious"),
+    ("POST", r"/v1/qa/[0-9a-f-]+/helpful", "QaHelpful"),
 ]
 CHECKED_RESPONSES: list[str] = []
 
