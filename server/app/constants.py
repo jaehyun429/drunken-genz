@@ -62,6 +62,8 @@ RELATED_FILTER_CANDIDATES = 100  # filter 가 all 이 아니면 걸러낸 뒤에
 RELATED_REASON_MAX = 60          # "왜 관련 있는지" 한 줄 상한. 넘으면 reason 만 null (카드는 남김). 결정: 명세에 길이 없음
 RELATED_LLM_ATTEMPTS = 2         # /related 는 앱이 기다리는 호출이라 질문 생성(3회)보다 덜 재시도. 실패하면 유사도 순으로 내려주고 캐시 안 함
 RELATED_NOTIFY_RECHECK_LIMIT = 200  # 새 공개 카드 하나당 맞춰볼 notify_on_related 질문 수 상한
+RELATED_EMPTY_TTL_H = 1          # 재정렬(LLM)이 후보를 다 빼서 0개가 된 결과를 믿는 시간. 지나면 다음에 열 때 다시 계산
+                                 # 결정: 명세에 없음 (12/27 하영님 제안 값). 후보가 아예 없어서 0개인 결과는 저장하지 않는다 (LLM 을 안 불러 다시 계산이 싸다)
 
 # 탐색·카드·반응 (API 명세 2부 탐색·카드)
 CARDS_PAGE_SIZE = 20             # GET /cards 한 번에. 명세
