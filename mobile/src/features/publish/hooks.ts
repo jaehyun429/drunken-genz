@@ -5,11 +5,12 @@ import { repos } from '@/api';
 import { invalidate, queryKeys } from '@/api/queryKeys';
 import type { ConfirmInput } from '@/api/repositories';
 
-export function usePublishPreview(experienceId: string | undefined, visibility: 'anonymous' | 'profile') {
+export function usePublishPreview(experienceId: string | undefined, visibility: 'anonymous' | 'profile', enabled = true) {
   return useQuery({
     queryKey: queryKeys.publish.preview(experienceId ?? '', visibility),
     queryFn: () => repos.publish.preview(experienceId!, visibility),
-    enabled: !!experienceId,
+    enabled: enabled && !!experienceId,
+    retry: false,
     // 확정 직전에 늘 새 hash 로 (캐시된 미리보기로 확정하면 STALE)
     staleTime: 0,
   });
@@ -23,7 +24,7 @@ export function usePublishStatus(experienceId: string | undefined) {
   });
 }
 
-// 409 PUBLISH_PREVIEW_STALE 이면 화면이 미리보기를 다시 보여줌 (error.details.preview)
+// 409 PUBLISH_PREVIEW_STALE 이면 화면이 미리보기를 다시 보여줌 (error.details = 새 미리보기 응답 통째, usePublishFlow)
 export function useConfirmPublish() {
   const qc = useQueryClient();
   return useMutation({

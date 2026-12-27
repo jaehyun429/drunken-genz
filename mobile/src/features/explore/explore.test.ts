@@ -1,5 +1,5 @@
 // 탐색 (EXP-01·02, 12/27): 카드 글자, 추천 기록, 질문 바꾸기 칸·담기 20개
-import { beforeAll, describe, expect, it } from '@jest/globals';
+import { beforeAll, describe, expect, it, jest } from '@jest/globals';
 
 import * as fx from '@/api/__fixtures__/db';
 import { toQuestionUpdate } from '@/api/dbMappers';
@@ -69,5 +69,15 @@ describe('메모·해봤어요 답 한 칸 (B-08 임시)', () => {
     expect(splitMemo(both)).toEqual({ note: '생각 메모', tried: '일정부터 모았을 것' });
     expect(joinMemo({ ...splitMemo(both), note: '고친 메모' })).toBe('고친 메모\n[해봤어요] 일정부터 모았을 것');
     expect(joinMemo({ note: '', tried: null })).toBe('');
+  });
+});
+
+describe('공개 409 STALE (PUB-01)', () => {
+  it('details(새 미리보기 응답 통째) → 모델, 모양이 다르면 null', async () => {
+    const { previewFromStale } = jest.requireActual<typeof import('@/features/publish/usePublishFlow')>('@/features/publish/usePublishFlow');
+    const sfx = jest.requireActual<typeof import('@/api/__fixtures__/server')>('@/api/__fixtures__/server');
+    const p = previewFromStale({ ...sfx.publishPreview, preview_hash: 'hash-2' } as unknown as Record<string, unknown>);
+    expect(p?.previewHash).toBe('hash-2');
+    expect(previewFromStale({ preview: {} })).toBeNull();
   });
 });

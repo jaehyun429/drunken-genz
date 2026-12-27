@@ -88,7 +88,7 @@ export type ConfirmInput = {
 export interface PublishRepo {
   // profile + 학교 인증 없음 → 403 PROFILE_VERIFICATION_REQUIRED
   preview(experienceId: string, visibility: 'anonymous' | 'profile'): Promise<PublishPreview>;
-  // 미리보기와 결과가 다르면 409 PUBLISH_PREVIEW_STALE (details.preview 에 새 미리보기)
+  // 미리보기와 결과가 다르면 409 PUBLISH_PREVIEW_STALE (details = 새 미리보기 응답 통째)
   confirm(input: ConfirmInput): Promise<PublishConfirmResult>;
   unpublish(experienceId: string): Promise<UnpublishResult>;
   settings(experienceId: string, acceptQuestions: boolean): Promise<PublishSettingsResult>;

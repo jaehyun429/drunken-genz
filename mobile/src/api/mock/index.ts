@@ -91,7 +91,7 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
   };
 
   const getPublish = (experienceId: string) => {
-    if (experienceId !== 'exp-1' && experienceId !== SPECIAL.staleExperience) throw notFound();
+    if (experienceId === 'exp-other') throw notFound(); // 남의 경험
     publishState[experienceId] ??= {
       hash: fx.publishPreview.preview_hash,
       status: { ...fx.cardMine, experience_id: experienceId, visibility: 'private', published_at: null },
@@ -210,7 +210,8 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
         }
         if (input.previewHash !== state.hash) {
           const preview = { ...clone(fx.publishPreview), preview_hash: state.hash };
-          throw new AppError('PUBLISH_PREVIEW_STALE', 'mock', { status: 409, details: { preview } });
+          // 서버와 같게 details = 새 미리보기 응답 통째 (server/app/publish/router.py confirm)
+          throw new AppError('PUBLISH_PREVIEW_STALE', 'mock', { status: 409, details: preview });
         }
         const publishedAt = '2026-12-22T09:00:00Z';
         state.status = { ...state.status, visibility: input.visibility, published_at: publishedAt, accept_questions: input.acceptQuestions };

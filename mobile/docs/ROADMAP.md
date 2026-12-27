@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.35 · 최종 갱신: 2026-12-27
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.36 · 최종 갱신: 2026-12-27
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -219,6 +219,10 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - 데이터: 질문 읽기·담기·메모·연결은 Supabase 직접 (`repos.myQuestions` getOne·update·savedCount, 담기 20개는 DB 트리거 QUESTION_SAVE_LIMIT). 관련 경험·카드·반응은 **아직 mock** (POST /related 는 서버가 LLM 재정렬 → 💰, real 은 하영 OK 뒤)
   - 확인: 웹 가짜 모드에서 담기→시트→관련 경험 보기, 이미 해봤어요→연결→해봤어요 ✓, 내 경험 바꾸기, 상세보기→카드(배너·반응), 관련 경험 더보기, 관련 경험 없음→담아두기, 새 기록 남기기→기록 위 질문. 에러 0
   - QA-01·02·03 (카드 Q&A 목록·질문 남기기·도움이 된 이유)은 **#44·#45 머지 뒤** (모양이 바뀜 — 위 메모)
+- [x] **T7b** (12/27) 관련 경험·카드·반응·검색 real (`src/api/real/cards.ts`) + 💰 카운터(`src/api/costMeter.ts`, SessionPanel, __DEV__) + B-08 메모/답 나누기(`src/features/explore/memo.ts`). 에뮬레이터 real: 탐색 질문 2개 → POST /related 200 빈 목록 → EXP-01c (공개 카드 0장)
+  - **서버 /related 규칙 (12/27 코드 확인)**: 내 카드·차단 관계는 빠짐(`match_public_cards` user_id <> me + 읽을 때 한 번 더) · 최소 장수 없음, 대신 유사도 0.55 미만은 버림 · 후보가 있을 때만 Claude 재정렬 1번(실패 시 2번까지, 그래도 실패면 유사도 순으로 주고 저장 안 함) · 결과는 질문·filter 별 `related_cache` 에 **기한 없이** 저장, 담긴 카드가 비공개·삭제되면 다시 계산 · ⚠️ **빈 결과도 저장됨** → 나중에 카드가 생겨도 그 질문은 빈 채로 (예외: `notify_on_related` 켠 질문은 새 카드 임베딩 때 다시 맞춰 봄) · 검색어 임베딩이 실패하면 503 AI_UNAVAILABLE. 12/27 지금 서버에서 임베딩 동작 확인(첫 호출 23초)
+- [x] **T8** (12/27) 공개 흐름 real: `/experience/[id]/publish` 로직 `src/features/publish/usePublishFlow.ts` + view `screens/PublishScreen.tsx` (2.9 원칙). 상태 → 미리보기(카드 모습·가림 제안 가리기/그대로·연락처 경고·질문 받기) → 익명으로 공개. 409 STALE 이면 details(새 미리보기 통째)로 바꾸고 다시 확인. 공개 중이면 질문 받기 켜고 끄기·내리기(확인 창)·다시 공개(고친 뒤). 프로필 공개는 베타에서 막힘(학교 인증). Claude 안 부름. 공개 확정 → DB 웹훅(`experience_published_webhook`) → 서버가 임베딩(+1분 sweep)
+  - 에뮬레이터 real: 상태·미리보기 확인. **확정은 하영이 직접**
 - [ ] **T6b** 질문 담기·메모·해봤어요·`notify_on_related` (DB update, 컬럼 권한 db/002) + 더 적어보기 답 화면 `/question/[id]/answer` (`POST /questions/{id}/answer`, 답하면 다시 만들기 +1)
 - [ ] **T6c** 관련 경험 `POST /related` (서버, 웹은 CORS 허용 뒤)
 - [ ] ~~**T6** 질문~~ → T6a·T6b·T6c 로 나눔 (12/27). 원래 줄: `question`·`question_batch` 읽기, 담기·메모, `/questions/regenerate`·`/retry`·`/{id}/answer`, `/related`
@@ -323,6 +327,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-27 | v2.0.36: T7b 관련 경험·카드 real·💰 카운터·B-08 나누기, T8 공개 흐름 real, /related 서버 규칙 메모 |
 | 2026-12-27 | v2.0.35: 카드 상세 `?fromQuestion=` (ROUTING v0.3.13), 2.9 화면 작업 원칙(로직·모양 분리), B-08 소윤에게 답 칸 요청 |
 | 2026-12-27 | v2.0.34: T7a 탐색 프로토타입 모양 (EXP-01·01a~e·02), 명세_차이 B-07~09 |
 | 2026-12-27 | v2.0.33: T5a-3 기록 화면을 지은님 프로토타입 REC-01~07 모양으로, 명세_차이 B-06 |

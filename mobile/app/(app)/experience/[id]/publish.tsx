@@ -1,6 +1,6 @@
-// ROUTING 4장 — 화면 정의는 src/navigation/screens.ts 의 'experiencePublish' · 응답(훅)은 features/publish/screens/PublishStub
-import { PublishStub } from '@/features/publish/screens/PublishStub';
+// ROUTING 4.4 — 화면 정의는 src/navigation/screens.ts 의 'experiencePublish'. 로직 usePublishFlow · view PublishScreen (P2-T8)
+import { PublishScreen } from '@/features/publish/screens/PublishScreen';
 
 export default function Screen() {
-  return <PublishStub />;
+  return <PublishScreen />;
 }
