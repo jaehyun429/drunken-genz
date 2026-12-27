@@ -1,6 +1,9 @@
 // 세션 상태를 글자로 + 로그아웃·개발 계정 로그인 버튼 (ROADMAP P2-T3). 디자인 없음, stub 의 extra 로만 쓴다
 // 이메일·비밀번호는 절대 그리지 않는다 (userId 만)
+import { useState } from 'react';
 import { Button, Text, View } from 'react-native';
+
+import { checkServer, type ServerCheckLine } from '@/api/serverCheck';
 
 import { useSession } from './session';
 
@@ -21,6 +24,32 @@ export function SessionPanel() {
       ) : __DEV__ && !s.loading ? (
         <Button title="개발 계정으로 로그인" onPress={() => void s.devSignIn()} />
       ) : null}
+      {__DEV__ ? <ServerCheck /> : null}
+    </View>
+  );
+}
+
+// 개발용: 서버 주소(EXPO_PUBLIC_API_URL)가 닿는지 — Claude 안 부르는 GET 만 (src/api/serverCheck.ts)
+function ServerCheck() {
+  const [lines, setLines] = useState<ServerCheckLine[] | 'running' | null>(null);
+  return (
+    <View style={{ gap: 2 }}>
+      <Button
+        title="서버 확인 (GET 만)"
+        disabled={lines === 'running'}
+        onPress={() => {
+          setLines('running');
+          void checkServer().then(setLines);
+        }}
+      />
+      {lines === 'running' ? <Text>서버 확인 중…</Text> : null}
+      {Array.isArray(lines)
+        ? lines.map((l) => (
+            <Text key={l.name}>
+              {l.ok ? '✅' : '❌'} {l.name}: {l.detail}
+            </Text>
+          ))
+        : null}
     </View>
   );
 }

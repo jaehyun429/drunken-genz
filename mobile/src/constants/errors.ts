@@ -62,7 +62,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
 // 제약 이름은 db/*.sql 의 것. 이름이 바뀌면 여기만 고친다
 export const DB_CONSTRAINTS: Record<string, { field: string; reason: ValidationReason }> = {
   profile_nickname_length: { field: 'nickname', reason: 'nickname_length' }, // 소윤 db/007 (12/22, 2~10자)
-  profile_nickname_check: { field: 'nickname', reason: 'nickname_length' }, // 007 적용 전 이름 없던 2~12자 제약 (Postgres 가 붙인 이름). 007 적용되면 안 나옴
+  profile_nickname_check: { field: 'nickname', reason: 'nickname_length' }, // 007 적용 후 안 나옴 (12/27 팀 DB 적용). 그 전 이름 없던 2~12자 제약 — 옛 DB 를 볼 때만 남겨 둠
   profile_nickname_no_contact: { field: 'nickname', reason: 'nickname_contact' },
 };
 

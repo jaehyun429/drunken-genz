@@ -511,6 +511,88 @@ export type Database = {
         }
         Relationships: []
       }
+      qa: {
+        Row: {
+          answer: string | null
+          answer_edited_at: string | null
+          answered_at: string | null
+          asker_id: string
+          created_at: string
+          experience_id: string
+          id: string
+          question: string
+          type: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          answer_edited_at?: string | null
+          answered_at?: string | null
+          asker_id: string
+          created_at?: string
+          experience_id: string
+          id?: string
+          question: string
+          type?: string | null
+          updated_at?: string
+        }
+        Update: {
+          answer?: string | null
+          answer_edited_at?: string | null
+          answered_at?: string | null
+          asker_id?: string
+          created_at?: string
+          experience_id?: string
+          id?: string
+          question?: string
+          type?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qa_experience_id_fkey"
+            columns: ["experience_id"]
+            isOneToOne: false
+            referencedRelation: "experience"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qa_experience_id_fkey"
+            columns: ["experience_id"]
+            isOneToOne: false
+            referencedRelation: "experience_public"
+            referencedColumns: ["experience_id"]
+          },
+        ]
+      }
+      qa_curious: {
+        Row: {
+          created_at: string
+          qa_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          qa_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          qa_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qa_curious_qa_id_fkey"
+            columns: ["qa_id"]
+            isOneToOne: false
+            referencedRelation: "qa"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       question: {
         Row: {
           answer: string | null

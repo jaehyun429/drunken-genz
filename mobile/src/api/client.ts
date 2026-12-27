@@ -17,14 +17,9 @@ export type AuthHooks = {
 
 const noAuth: AuthHooks = { getAccessToken: () => null, onUnauthenticated: () => {} };
 
-// 무료 ngrok 은 처음 요청에 안내 HTML 을 줄 수 있다 (이슈 #22). 주소가 ngrok 일 때만 건너뛰기 헤더
-export function isNgrokUrl(baseUrl: string): boolean {
-  try {
-    return /(^|\.)ngrok(-free)?\.(app|dev|io)$/.test(new URL(baseUrl).hostname);
-  } catch {
-    return false;
-  }
-}
+// 무료 ngrok 은 처음 요청에 안내 HTML 을 줄 수 있다 (이슈 #22) → 모든 서버 요청에 건너뛰기 헤더 (12/27 하영).
+// ngrok 이 아닌 서버엔 의미 없는 헤더일 뿐 (서버 CORS 는 allow_headers=["*"])
+export const NGROK_SKIP_HEADER = 'ngrok-skip-browser-warning';
 
 function isJsonResponse(response: Response): boolean {
   return (response.headers.get('content-type') ?? '').includes('json');
@@ -40,13 +35,12 @@ async function readBody(response: Response): Promise<unknown> {
 }
 
 function errorMiddleware(baseUrl: string, getHooks: () => AuthHooks): Middleware {
-  const ngrok = isNgrokUrl(baseUrl);
   return {
     async onRequest({ request }) {
       if (!baseUrl) throw new AppError('NETWORK', 'EXPO_PUBLIC_API_URL 이 비어 있음 (.env.local)');
       const token = await getHooks().getAccessToken();
       if (token) request.headers.set('Authorization', `Bearer ${token}`);
-      if (ngrok) request.headers.set('ngrok-skip-browser-warning', '1');
+      request.headers.set(NGROK_SKIP_HEADER, 'true');
       return request;
     },
     async onResponse({ response }) {
@@ -69,7 +63,8 @@ function errorMiddleware(baseUrl: string, getHooks: () => AuthHooks): Middleware
   };
 }
 
-// baseUrl 은 /v1 앞까지 (예: https://xxx.ngrok-free.app). 경로가 /v1/... 로 시작한다
+// baseUrl 은 /v1 앞까지 (예: https://xxx.ngrok-free.dev/team — 경로가 붙어도 됨). 요청 경로가 /v1/... 로 시작한다
+// 끝의 / 는 openapi-fetch 가 떼므로 // 가 안 생긴다 (AppError.test.ts)
 export function createApiClient(
   baseUrl: string,
   getHooks: () => AuthHooks = () => noAuth,

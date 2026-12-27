@@ -2,7 +2,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import { AppError, fromDbError, fromNetworkError, fromServerResponse, versionConflict } from './AppError';
-import { createApiClient, isNgrokUrl } from './client';
+import { createApiClient } from './client';
 
 describe('fromServerResponse — 서버 에러', () => {
   it('명세 형식은 code·details 그대로', () => {
@@ -99,19 +99,23 @@ describe('createApiClient — 미들웨어', () => {
     return { client, seen, onUnauthenticated };
   }
 
-  it('성공이면 data, JWT 헤더 붙음, ngrok 헤더 없음', async () => {
+  it('성공이면 data, JWT 헤더 + ngrok 건너뛰기 헤더 (ngrok 이 아니어도 늘)', async () => {
     const { client, seen } = setup(() => json(200, { status: 'ok' }));
     const { data } = await client.GET('/v1/health');
     expect(data).toEqual({ status: 'ok' });
     expect(seen[0].headers.get('Authorization')).toBe('Bearer tok');
-    expect(seen[0].headers.get('ngrok-skip-browser-warning')).toBeNull();
+    expect(seen[0].headers.get('ngrok-skip-browser-warning')).toBe('true');
   });
 
-  it('ngrok 주소면 건너뛰기 헤더', async () => {
-    const { client, seen } = setup(() => json(200, {}), 'https://abc.ngrok-free.app');
-    await client.GET('/v1/health');
-    expect(seen[0].headers.get('ngrok-skip-browser-warning')).toBe('1');
-    expect(isNgrokUrl('https://api.example.com')).toBe(false);
+  it.each([
+    ['https://abc.ngrok-free.dev/team', 'https://abc.ngrok-free.dev/team/v1/activities/search?q=%EB%A9%8B'],
+    ['https://abc.ngrok-free.dev/team/', 'https://abc.ngrok-free.dev/team/v1/activities/search?q=%EB%A9%8B'],
+    ['https://api.example.com', 'https://api.example.com/v1/activities/search?q=%EB%A9%8B'],
+  ])('주소 뒤 경로(%s)가 있어도 // 없이 이어 붙음', async (baseUrl, expected) => {
+    const { client, seen } = setup(() => json(200, { items: [] }), baseUrl);
+    await client.GET('/v1/activities/search', { params: { query: { q: '멋' } } });
+    expect(seen[0].url).toBe(expected);
+    expect(seen[0].headers.get('ngrok-skip-browser-warning')).toBe('true');
   });
 
   it('서버 에러는 AppError 로 던짐, 401 이면 onUnauthenticated', async () => {

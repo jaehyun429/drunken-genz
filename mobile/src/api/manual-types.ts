@@ -3,7 +3,9 @@
 //
 // ┌ app-types 가 다시 생성되면 지울 것 ────────────────────────────────────────────────
 // │ (끝남 12/26) 검색 6개 → components['schemas'] 의 SearchOut 등으로 교체 (PR #39)
-// │ 소윤이 server/app/responses.py 에 응답 모델을 넣으면 (TODO(소윤), 지금 응답이 unknown)
+// │ (12/27) 소윤 응답 모델은 server/app/responses.py 에 들어옴 (#41: ActivitySearch·PiiCheck·PublishPreview…)
+// │   그런데 main 의 app-types/server-api.ts 는 12/22(a0749ee) 뒤로 다시 안 뽑혀서 아직 없음
+// │   → 재현·소윤이 server/scripts/gen_app_types.sh 를 돌려 main 에 올리면 아래 9개를 지운다
 // │   - ActivitySearchItemRaw, ActivitySearchResponseRaw   ← GET /activities/search
 // │   - MaskSuggestionRaw, PiiWarningRaw, PublishPreviewRaw ← POST /publish/preview
 // │   - PublishConfirmRaw                                    ← POST /publish/confirm

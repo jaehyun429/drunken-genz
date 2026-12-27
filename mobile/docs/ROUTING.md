@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.9 (2026-12-27, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.10 (2026-12-27, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -43,7 +43,7 @@ URL 규칙: 영어 소문자 kebab-case, 명사, 복수형 안 씀 (`/card/[id]`
 | `EXPO_PUBLIC_DEV_LOGIN_EMAIL`, `EXPO_PUBLIC_DEV_LOGIN_PASSWORD` | 테스트 계정 (`real` 일 때 자동 로그인). `.env.local` 에만, 커밋 금지. **`__DEV__` 에서만 읽음** — `src/auth/devLogin.ts` 한 파일, 다른 곳은 lint 로 막고 `npm run check:secrets` 가 배포용 번들(웹·안드로이드)에 값이 없는지 검사 (P2-T3) |
 
 서버 후보 (배포 주소는 **미정**, 이슈 #43):
-1. **재현 확인용 서버** — 학교 GPU 서버 + ngrok 고정 주소(이슈 #22). `jaehyun/demo-page` 브랜치 코드라 main과 다를 수 있음. 주소는 재현에게
+1. **재현 확인용 서버 (12/27 지금 쓰는 것)** — 재현 맥 + ngrok, 주소 끝에 `/team` 경로가 붙음 (주소는 재현에게, `.env.local` 에만). **재현 맥이 꺼지면 서버도 꺼짐 → 그땐 `NETWORK` 가 정상.** 팀 DB 를 보고 Vault 도 채워져 있어 **기록 저장·수정·regenerate 마다 Claude 호출(비용)** — 하영 OK 없이 real 로 하지 않는다. 웹(localhost)은 서버 CORS 허용이 있어야 함 (12/27 막힘, 재현에게 요청)
 2. **내 맥에서 로컬 서버** — `server/README.md` 대로 (`uvicorn … --port 8080`). 조건:
    - `DATABASE_URL`은 **팀 Supabase** (로컬 Docker DB 쓰면 앱이 직접 읽는 데이터와 갈라짐)
    - LLM은 vLLM 대신 Anthropic OpenAI 호환 주소 + `claude-haiku-5-5` (`LLM_DISABLE_THINKING=0`, `LLM_DETERMINISTIC=0`)
@@ -318,6 +318,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-27 | v0.3.10 0.6: 지금 쓰는 서버 = 재현 맥 + ngrok(`/team` 경로), 꺼지면 NETWORK 정상, 저장·regenerate 는 Claude 비용, 웹은 CORS 허용 필요 |
 | 2026-12-27 | v0.3.9 6장: 세션 확인 중(loading)엔 가드를 정하지 않고 로딩 글자만, 로그아웃 때 들어온 링크는 기억했다가 로그인 뒤 이동 (5장 장치를 일반 링크까지) |
 | 2026-12-27 | v0.3.8 #40 머지 반영: 머리말·5장 기준을 main 으로, 4.4 회차 기록 — 끝난 경험은 추가·수정만 막힘(보기·지우기 됨, 소윤 확인), 8장 배포 위치 이슈 #43·Vault 비어 있음 |
 | 2026-12-26 | v0.3.7 0.5·0.6: `EXPO_PUBLIC_DEV_SESSION=real` 일 때만 진짜 Supabase 로그인, 테스트 계정 변수 이름 `EXPO_PUBLIC_DEV_LOGIN_EMAIL`·`_PASSWORD` |
