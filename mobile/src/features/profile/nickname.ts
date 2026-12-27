@@ -1,4 +1,4 @@
-// 닉네임 앱 쪽 검사 (P2-T3b). 글자 수만 — 연락처 모양은 DB 제약(profile_nickname_no_contact)이 막고 AppError 로 온다
+// 닉네임 앱 쪽 검사 (P2-T3b). 글자 수만 — 연락처 모양·중복은 DB 가 막고 AppError 로 온다 (DB_CONSTRAINTS, NICKNAME_TAKEN)
 import { AppError } from '@/api/AppError';
 import { NICKNAME_MAX, NICKNAME_MIN } from '@/constants/limits';
 
@@ -12,7 +12,7 @@ export function nicknameProblem(input: string): AppError | null {
   const length = [...normalizeNickname(input)].length; // 한글·이모지도 한 글자로
   if (length < NICKNAME_MIN || length > NICKNAME_MAX) {
     return new AppError('VALIDATION_FAILED', `닉네임은 ${NICKNAME_MIN}~${NICKNAME_MAX}자`, {
-      details: { field: 'nickname', min: NICKNAME_MIN, max: NICKNAME_MAX, length },
+      details: { field: 'nickname', reason: 'nickname_length', min: NICKNAME_MIN, max: NICKNAME_MAX, length },
     });
   }
   return null;

@@ -4,8 +4,9 @@
 //   0 / 1 / no-profile → 가짜 세션 (뼈대 1차, mock). Supabase 를 부르지 않는다
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { AppError, fromDbError, isAppError } from '@/api/AppError';
+import { AppError, isAppError } from '@/api/AppError';
 import { setAuthHooks } from '@/api/client';
+import { createMyProfile } from '@/api/real/profile';
 import { getDb, unwrapDbMaybe } from '@/api/supabase';
 
 import { devLoginCredentials } from './devLogin';
@@ -171,11 +172,11 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
       createProfile: async (nickname) => {
         const userId = state.userId;
         if (!state.session || !userId) throw new AppError('UNAUTHENTICATED', '로그인 안 됨');
-        // user_id 는 안 보낸다 — DB 기본값 auth.uid() (명세 1.7). 팀 DB 에 진짜 행이 생긴다
-        const { error } = await getDb().from('profile').insert({ nickname });
-        // 23505 = 이미 있음 (다른 기기에서 먼저 만듦 등) → 실패로 보지 않고 다시 읽는다
-        if (error && error.code !== '23505') throw fromDbError(error);
-        if (!(await hasProfile(userId))) throw new AppError('UNKNOWN', '저장했는데 profile 을 다시 못 읽음');
+        // 팀 DB 에 진짜 행이 생긴다. 23505 를 제약 이름으로 나누는 규칙은 createMyProfile 한 곳 (남이 쓰는 닉네임은 실패)
+        await createMyProfile(
+          { insert: (nick) => getDb().from('profile').insert({ nickname: nick }), exists: () => hasProfile(userId) },
+          nickname,
+        );
         setState((s) => ({ ...s, profile: true, error: null }));
       },
     }),

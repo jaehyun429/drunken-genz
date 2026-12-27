@@ -63,7 +63,10 @@ describe('fromDbError — Supabase 직접 호출', () => {
     expect(fromDbError({ code: '42501', message: 'new row violates row-level security policy' }).code).toBe('FORBIDDEN');
     expect(fromDbError({ code: '23514', message: 'check constraint' }).code).toBe('VALIDATION_FAILED');
     const nick = fromDbError({ code: '23514', message: 'new row for relation "profile" violates check constraint "profile_nickname_no_contact"' });
-    expect(nick.details).toEqual({ dbCode: '23514', constraint: 'profile_nickname_no_contact' });
+    expect(nick.details).toEqual({ dbCode: '23514', constraint: 'profile_nickname_no_contact', field: 'nickname', reason: 'nickname_contact' });
+    // 모르는 제약은 이름만, 회차 기록 재전송 같은 23505 는 그대로 DUPLICATE
+    expect(fromDbError({ code: '23514', message: 'violates check constraint "experience_role_check"' }).details).toEqual({ dbCode: '23514', constraint: 'experience_role_check' });
+    expect(fromDbError({ code: '23505', message: 'duplicate key value violates unique constraint "experience_log_pkey"' }).code).toBe('DUPLICATE');
     expect(fromDbError({ code: '23505', message: 'duplicate key' }).code).toBe('DUPLICATE');
     expect(fromDbError({ code: 'PGRST301', message: '' }).details).toEqual({ dbCode: 'PGRST301' });
   });

@@ -23,9 +23,10 @@ export const ACTIVITY_SEARCH_MAX = 5;
 export const QUESTION_REGEN_PER_WINDOW = 1;
 export const QUESTION_REGEN_WINDOW_HOURS = 24;
 
-// 닉네임: 앞뒤 공백 빼고 2~12자, 전화번호·이메일 모양 금지는 DB 가 막음 (API 명세 1.7, 피그마 PRF-⑨)
+// 닉네임: 앞뒤 공백 빼고 2~10자 + 다른 사람과 같으면 안 됨, 전화번호·이메일 모양 금지 — 전부 DB 가 막음
+// (API 명세 1.7, 12/22 POL-35 로 12 → 10·중복 금지. 소윤 db/007, 명세_차이 B-02)
 export const NICKNAME_MIN = 2;
-export const NICKNAME_MAX = 12;
+export const NICKNAME_MAX = 10;
 
 // 보관소 목록 한 쪽 (ROUTING 4.2 ARC-01 "cursor 20")
 export const ARCHIVE_PAGE_SIZE = 20;

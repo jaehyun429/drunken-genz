@@ -6,11 +6,18 @@ import { Button, Text, TextInput, View } from 'react-native';
 import { isAppError } from '@/api/AppError';
 import { SessionPanel } from '@/auth/SessionPanel';
 import { useSession } from '@/auth/session';
-import { ERROR_MESSAGES } from '@/constants/errors';
+import { ERROR_MESSAGES, VALIDATION_MESSAGES, type ValidationReason } from '@/constants/errors';
 import { NICKNAME_MAX, NICKNAME_MIN } from '@/constants/limits';
 import { ScreenStub } from '@/navigation/ScreenStub';
 
 import { useCreateProfile } from '../hooks';
+
+// 같은 VALIDATION_FAILED 라도 이유(글자 수·연락처 모양)가 있으면 그 문구. 남이 쓰는 닉네임은 NICKNAME_TAKEN 문구
+function messageFor(error: unknown): string {
+  if (!isAppError(error)) return ERROR_MESSAGES.UNKNOWN;
+  const reason = error.details.reason as ValidationReason | undefined;
+  return reason && reason in VALIDATION_MESSAGES ? VALIDATION_MESSAGES[reason] : ERROR_MESSAGES[error.code];
+}
 
 function NicknameForm() {
   const { mode, session } = useSession();
@@ -38,7 +45,7 @@ function NicknameForm() {
       {error ? (
         isAppError(error) ? (
           <Text>
-            에러: {error.code} → 문구 &quot;{ERROR_MESSAGES[error.code]}&quot;
+            에러: {error.code} → 문구 &quot;{messageFor(error)}&quot;
             {Object.keys(error.details).length ? ` · details ${JSON.stringify(error.details)}` : ''}
           </Text>
         ) : (

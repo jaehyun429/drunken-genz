@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.24 · 최종 갱신: 2026-12-26
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.25 · 최종 갱신: 2026-12-26
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -167,7 +167,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - 12/26 완료 (`EXPO_PUBLIC_DEV_SESSION=real` 일 때만). **실제 경로**: 세션 `src/auth/session.tsx`(real: Supabase 세션 + 내 `profile` 행 유무로 가드, 앱을 켤 때 저장된 세션이 없으면 한 번 자동 로그인 — 로그아웃 뒤엔 다시 안 함, 서버 클라이언트 `setAuthHooks` 연결 / 가짜: 지금처럼 + 메모리 로그아웃) · 테스트 계정 `src/auth/devLogin.ts`(`__DEV__` 에서만) · 상태 글자·버튼 `src/auth/SessionPanel.tsx`(welcome·login·onboarding/profile·settings stub, 로그아웃 / 개발 계정으로 로그인) · lint `eslint.config.js`(다른 파일에서 `EXPO_PUBLIC_DEV_LOGIN_*` 금지) · **`npm run check:secrets`** = `scripts/check-secrets.mjs`(배포용 웹·안드로이드 번들에 값·변수 이름이 없는지, `--control` 은 개발용 번들에서 찾아지는지)
   - 확인(웹): 자동 로그인 · 새로고침해도 세션 유지 · 로그아웃 → `/welcome` · 다시 로그인 · check:secrets 통과(웹 70개·안드로이드 28개 파일)
   - **하영 계정(12/26 읽기만): `profile` 행 없음, `experience` 0개** → 자동 로그인 뒤 홈이 아니라 `/onboarding/profile` 로 감 (가드대로). `(app)` 화면(T4 보관소 포함)은 profile 행이 생겨야 열림 → 재현에게 profile·경험 데이터 요청
-- [x] **T3b** (12/26 추가) 온보딩 프로필 만들기 (PRF-⑨) — 재현에게 부탁하는 대신 앱이 원래 하는 길로. 명세 1.7·`docs/앱_붙이는_순서.md` 1번: 앱이 `profile` 직접 insert (서버 API 없음, `user_id` 는 DB 기본값). **실제 경로**: 닉네임 검사 `src/features/profile/nickname.ts`(앞뒤 공백 뺀 2~12자 = `NICKNAME_MIN/MAX`, 연락처 모양은 DB 제약이 막음) · 훅 `useCreateProfile` (`src/features/profile/hooks.ts`) · 세션 `createProfile`(real: insert → `23505` 이미 있음은 다시 읽기 → profile=true 면 가드가 홈으로 / 가짜: 메모리) · stub `src/features/profile/screens/OnboardingProfileStub.tsx` · `fromDbError` 가 제약 이름을 `details.constraint` 로 (예: `profile_nickname_no_contact`). 웹(가짜 `no-profile`) 확인: 짧은 닉네임 → `VALIDATION_FAILED`, 저장 → `/`. **real 저장은 하영이 직접** (팀 DB 에 진짜 행)
+- [x] **T3b** (12/26 추가) 온보딩 프로필 만들기 (PRF-⑨) — 재현에게 부탁하는 대신 앱이 원래 하는 길로. 명세 1.7·`docs/앱_붙이는_순서.md` 1번: 앱이 `profile` 직접 insert (서버 API 없음, `user_id` 는 DB 기본값). **실제 경로**: 닉네임 검사 `src/features/profile/nickname.ts`(앞뒤 공백 뺀 2~10자 = `NICKNAME_MIN/MAX`, 12/22 POL-35 로 12→10. 연락처 모양·중복은 DB 가 막음) · 훅 `useCreateProfile` (`src/features/profile/hooks.ts`) · 세션 `createProfile`(real: `src/api/real/profile.ts` `createMyProfile` — **23505 를 제약 이름으로 나눔: `profile_nickname_unique` → `NICKNAME_TAKEN` 실패, 그 밖(내 행 이미 있음) → 다시 읽어 성공** → profile=true 면 가드가 홈으로 / 가짜: 메모리) · stub `src/features/profile/screens/OnboardingProfileStub.tsx` · `fromDbError` 가 제약 이름을 `details.constraint` 로, 아는 제약은 `details.field`·`reason` 까지 (`DB_CONSTRAINTS`: 글자 수 `profile_nickname_length`·옛 `profile_nickname_check` / 연락처 `profile_nickname_no_contact`, 문구 `VALIDATION_MESSAGES`). 명세 차이 B-02. 웹(가짜 `no-profile`) 확인: 짧은 닉네임 → `VALIDATION_FAILED`, 저장 → `/`. **real 저장은 하영이 직접** (팀 DB 에 진짜 행)
 
 ### M2-2. 관통 한 줄 (walking skeleton) ⭐
 - [ ] **T4** 보관소: `experience` 목록을 실제 Supabase에서 → `/archive` stub에 JSON으로. 경험 하나 눌러 `/experience/[id]`에서 단건 조회
@@ -273,6 +273,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 |---|---|
 | 2026-12-01 | 로드맵 v1 작성 (P0~P7) |
 | 2026-12-19 | v1.1: P0-T0 현황 파악 추가, RULES.md 연결, P2 타입 생성 방식 변경, M2-4 walking skeleton 추가 |
+| 2026-12-27 | v2.0.25: main(#40) merge, T3b 닉네임 2~10자·중복 금지(23505 제약 이름으로 나눔), 명세_차이 B-01·B-02 |
 | 2026-12-26 | v2.0.24: P2-T3b 온보딩 프로필 만들기 (앱이 profile insert), T6 에 batch 없는 상태 메모 |
 | 2026-12-26 | v2.0.23: P2-T3 완료 (진짜 로그인 `DEV_SESSION=real`, 로그아웃 버튼, check:secrets). 하영 계정 profile 없음·경험 0개 |
 | 2026-12-26 | v2.0.22: P2-T2 완료 (Supabase 클라이언트, `DEV_SESSION=real` 해석) |

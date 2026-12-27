@@ -1,5 +1,5 @@
 // 서버·DB·네트워크 에러를 하나의 AppError { code } 로 (ROUTING 6장). 화면은 code 만 본다
-import { isServerErrorCode, type ErrorCode } from '@/constants/errors';
+import { DB_CONSTRAINTS, isServerErrorCode, type ErrorCode } from '@/constants/errors';
 
 export class AppError extends Error {
   readonly code: ErrorCode;
@@ -84,8 +84,14 @@ export function fromDbError(error: DbErrorLike): AppError {
   const code = error.code ?? '';
   const message = error.message ?? '';
   // check·unique 위반이면 어느 제약인지 (예: profile_nickname_no_contact). 같은 VALIDATION_FAILED 라도 화면이 문구를 고를 수 있게
+  // unique 인덱스도 메시지에는 'unique constraint "<인덱스 이름>"' 으로 나온다
   const constraint = /constraint "([^"]+)"/.exec(message)?.[1];
-  const details: Record<string, unknown> = constraint ? { dbCode: code, constraint } : { dbCode: code };
+  const known = constraint ? DB_CONSTRAINTS[constraint] : undefined;
+  const details: Record<string, unknown> = {
+    dbCode: code,
+    ...(constraint ? { constraint } : {}),
+    ...(known ? { field: known.field, reason: known.reason } : {}),
+  };
   // 트리거가 raise exception '<코드>' (P0001): QUESTION_SAVE_LIMIT, FORBIDDEN (db/002_jaehyun_rls.sql)
   if (code === 'P0001') {
     return isServerErrorCode(message) ? new AppError(message, '', { details }) : new AppError('UNKNOWN', message, { details });
@@ -94,7 +100,9 @@ export function fromDbError(error: DbErrorLike): AppError {
   if (code === '42501') return new AppError('FORBIDDEN', message, { details });
   // check 제약 위반: 글자 수·칩 개수·목록 밖 값, profile.nickname
   if (code === '23514') return new AppError('VALIDATION_FAILED', message, { details });
-  // 같은 id 이미 있음: 회차 기록 재전송이면 호출한 쪽이 성공으로 처리
+  // 남이 쓰는 닉네임 (POL-35): 같은 23505 라도 "이미 저장됨"이 아니라 실패
+  if (code === '23505' && constraint === 'profile_nickname_unique') return new AppError('NICKNAME_TAKEN', message, { details: { ...details, field: 'nickname' } });
+  // 같은 id 이미 있음: 회차 기록 재전송·내 profile 행 이미 있음 → 호출한 쪽이 성공으로 처리
   if (code === '23505') return new AppError('DUPLICATE', message, { details });
   return new AppError('UNKNOWN', message, { details });
 }

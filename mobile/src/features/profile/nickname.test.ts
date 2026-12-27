@@ -1,4 +1,4 @@
-// 닉네임 앱 쪽 검사 (P2-T3b). DB 와 같은 기준: 앞뒤 공백 뺀 2~12자
+// 닉네임 앱 쪽 검사 (P2-T3b). DB 와 같은 기준: 앞뒤 공백 뺀 2~10자 (12/22 POL-35)
 import { describe, expect, it } from '@jest/globals';
 
 import { NICKNAME_MAX, NICKNAME_MIN } from '@/constants/limits';
@@ -19,7 +19,12 @@ describe('닉네임', () => {
     expect(nicknameProblem('')?.code).toBe('VALIDATION_FAILED');
   });
 
-  it('연락처 모양은 앱이 안 막음 (DB 제약이 막고 AppError 로 옴)', () => {
-    expect(nicknameProblem('01012345678')).toBeNull();
+  it('10자 — 12/22 변경 (11자는 앱이 먼저 막음)', () => {
+    expect(nicknameProblem('가'.repeat(10))).toBeNull();
+    expect(nicknameProblem('가'.repeat(11))?.details).toMatchObject({ reason: 'nickname_length' });
+  });
+
+  it('연락처 모양·중복은 앱이 안 막음 (DB 가 막고 AppError 로 옴)', () => {
+    expect(nicknameProblem('0101234567')).toBeNull();
   });
 });
