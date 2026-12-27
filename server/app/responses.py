@@ -69,7 +69,8 @@ class CardQa(_Out):
     """카드 Q&A 하나 (소윤, 12/27). 카드 상세 qa[] 와 POST /qa 등이 같은 모양. 질문 유형(type)은 12/22 명세에서 빠짐."""
     id: str
     question: str
-    answer: str | None
+    answer: str | None                        # answer_hidden 이면 null
+    answer_hidden: bool                       # 내가 신고해 검토 중인 답변. true 면 '신고한 답변이에요'
     status: Literal["waiting", "answered"]   # 14일 접기 없음 (12/22)
     created_at: str
     answered_at: str | None                   # 처음 답한 시각
@@ -248,6 +249,22 @@ class FeedbackOut(_Out):
 class QaDeleted(_Out):
     id: str
     deleted: Literal[True]
+
+
+class ReportOut(_Out):
+    qa_id: str
+    target: Literal["question", "answer"]
+    blocked: bool
+
+
+class DeletedReport(_Out):
+    """글 삭제 안내 (QA-05a). 삭제된 내 글만."""
+    report_id: str
+    target: Literal["question", "answer"]
+    content: str                     # 지워진 글
+    reason: str | None               # 삭제 사유 (신고 사유 4개 중)
+    strikes: int                     # 지금 인정된 신고 횟수
+    restricted_until: str | None     # 글쓰기 제한이면 풀리는 시각
 
 
 class QaHelpful(_Out):

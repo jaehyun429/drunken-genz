@@ -104,7 +104,7 @@ async def _dispatch_user(conn: asyncpg.Connection, user_id: uuid.UUID, rows: lis
     messages = []
     for r in wanted:
         nid = str(r["id"])
-        msg = {"body": text.body(r["type"], r["count"], await _activity_name(conn, user_id, r["payload"])),
+        msg = {"body": text.body(r["type"], r["count"], await _activity_name(conn, user_id, r["payload"]), r["payload"]),
                "data": {"notification_id": nid, "type": r["type"], "payload": r["payload"]}, "sound": "default",
                # 같은 알림을 다시 보내면 휴대폰에 떠 있는 것을 바꿔 끼운다 (iOS collapseId, 안드로이드 tag). 지금은 한 번만 보낸다
                "collapseId": nid, "tag": nid}
