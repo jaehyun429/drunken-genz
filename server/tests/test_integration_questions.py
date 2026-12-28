@@ -365,6 +365,35 @@ def test_app_cannot_change_question_text(env):
     assert ok.startswith("UPDATE") and denied
 
 
+def test_app_can_write_done_answer_within_80_chars(env):
+    """'이미 해봤어요' 답 (db/011): 앱이 직접 쓴다. 80자까지, 더 적어보기 질문에는 못 쓴다."""
+    uid, eid = asyncio.run(_seed())
+
+    async def run():
+        conn = await asyncpg.connect(DB)
+        ins = ("insert into question (experience_id, user_id, source_activity_name, type, text, source) "
+               "values ($1, $2, 'x', $3, '원문', '출처') returning id")
+        tried = await conn.fetchval(ins, eid, uid, "try_next")
+        more = await conn.fetchval(ins, eid, uid, "write_more")
+        out = {}
+        async with conn.transaction():
+            await conn.execute("set local role authenticated")
+            await conn.execute("select set_config('request.jwt.claim.sub', $1, true)", str(uid))
+            await conn.execute("update question set done_answer = $2 where id = $1", tried, "가" * 80)
+            out["saved"] = await conn.fetchval("select char_length(done_answer) from question where id = $1", tried)
+            for name, qid, text in (("long", tried, "가" * 81), ("empty", tried, ""), ("write_more", more, "답")):
+                try:
+                    async with conn.transaction():
+                        await conn.execute("update question set done_answer = $2 where id = $1", qid, text)
+                    out[name] = "ok"
+                except asyncpg.CheckViolationError:
+                    out[name] = "check"
+            await conn.execute("update question set done_answer = null where id = $1", tried)
+        await conn.close()
+        return out
+    assert asyncio.run(run()) == {"saved": 80, "long": "check", "empty": "check", "write_more": "check"}
+
+
 def test_sweep_picks_up_missed_webhook(env, monkeypatch):
     """웹훅이 안 왔어도 sweep 이 질문을 만든다. 저장 직후(1분 안)인 건 건너뛴다."""
     client, fake = env
