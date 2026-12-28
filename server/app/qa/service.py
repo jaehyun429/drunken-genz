@@ -26,7 +26,7 @@ _ASKER_BLOCKED = ("exists (select 1 from block b where (b.user_id = $2 and b.blo
 # 도움이 된 이유: 카드 주인과 차단 관계인 사람이 남긴 것은 뺀다. 주인에게만 내보낸다 (_item)
 _REASONS = ("from helpful_reason h where h.qa_id = q.id and not exists (select 1 from block b "
             "  where (b.user_id = e.user_id and b.blocked_id = h.user_id) or (b.user_id = h.user_id and b.blocked_id = e.user_id))")
-_SELECT = ("select q.id, q.asker_id, q.question, q.answer, q.answered_at, q.answer_edited_at, q.created_at, e.user_id as owner_id, "
+_SELECT = ("select q.id, q.experience_id, q.asker_id, q.question, q.answer, q.answered_at, q.answer_edited_at, q.created_at, e.user_id as owner_id, "
            "  (select count(*) from qa_curious c where c.qa_id = q.id) as curious_count, "
            "  exists (select 1 from qa_curious c where c.qa_id = q.id and c.user_id = $2) as i_curious, "
            "  exists (select 1 from helpful_reason h where h.qa_id = q.id and h.user_id = $2) as i_helpful, "
@@ -77,6 +77,21 @@ async def list_for_card(conn: asyncpg.Connection, viewer: uuid.UUID, experience_
     return [_item(r, viewer) for r in rows]
 
 
+async def list_for_activity(conn: asyncpg.Connection, viewer: uuid.UUID, activity_id: uuid.UUID) -> list[dict]:
+    """공식 활동 하나의 공개 카드들에 달린 Q&A (활동 페이지 ACT-01, 재현 12/28). 항목은 CardQa + experience_id.
+       나도 궁금해요 많은 순, 같으면 최신순 (ACT-01-⑤, POL-12). 숨김은 list_for_card 와 같고, 카드 주인과 차단 관계인 카드도 뺀다."""
+    hidden = ("exists (select 1 from report r where r.qa_id = q.id and r.target = 'question' and r.status = 'pending' "
+              "        and (r.reporter_id = $2 or r.reporter_id = e.user_id))")
+    owner_blocked = ("exists (select 1 from block b where (b.user_id = $2 and b.blocked_id = e.user_id) "
+                     "or (b.user_id = e.user_id and b.blocked_id = $2))")
+    rows = await conn.fetch(
+        _SELECT + "join experience_public p on p.experience_id = q.experience_id "
+        "where p.published_snapshot->'official_activity'->>'id' = $1 "
+        f"  and not {_ASKER_BLOCKED} and not {owner_blocked} and not {hidden} "
+        "order by curious_count desc, q.created_at desc, q.id", str(activity_id), viewer)
+    return [{**_item(r, viewer), "experience_id": str(r["experience_id"])} for r in rows]
+
+
 async def _one(conn: asyncpg.Connection, viewer: uuid.UUID, qa_id: uuid.UUID) -> dict:
     return _item(await conn.fetchrow(_SELECT + "where q.id = $1", qa_id, viewer), viewer)
 
@@ -110,7 +125,7 @@ def _text(s: str | None, field: str, lo: int, hi: int) -> str:
 
 async def _check_write(conn: asyncpg.Connection, viewer: uuid.UUID) -> None:
     """글쓰기 제한 중이면 새 질문·답변을 막음 (POL-16). 기한이 지났으면 0회부터 다시 (12/22).
-       ponytail: 7일이 지난 순간 '제한 해제' 알림은 안 감 (운영자 해제 때만). 재현 스케줄러에 붙이면 됨"""
+       7일이 지난 순간의 '제한 해제' 알림은 1분 작업이 보냄 (notifications.service.lift_expired_restrictions, 12/28)"""
     await conn.execute("update write_restriction set strikes = 0, restricted_until = null, updated_at = now() "
                        "where user_id = $1 and restricted_until <= now()", viewer)
     until = await conn.fetchval("select restricted_until from write_restriction where user_id = $1 and restricted_until > now()",

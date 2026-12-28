@@ -15,7 +15,7 @@ import uuid
 import asyncpg
 
 from ..cards.public import BLOCKED_SQL, has_qa_table, qa_count_sql, snapshot_of, to_public_card
-from ..constants import (SEARCH_EXPERIENCE_COUNT_MIN, SEARCH_PAGE_SIZE, SEARCH_PREVIEW_PER_GROUP,
+from ..constants import (SEARCH_SUGGEST_MAX, SEARCH_SUGGEST_SIMILARITY, SEARCH_EXPERIENCE_COUNT_MIN, SEARCH_PAGE_SIZE, SEARCH_PREVIEW_PER_GROUP,
                          SEARCH_QUERY_MAX_CHARS, SEARCH_QUERY_MIN_CHARS)
 from ..errors import AppError
 from . import match
@@ -87,6 +87,31 @@ async def _activities(conn: asyncpg.Connection, key: str, initials: bool) -> lis
     return out
 
 
+# 결과가 하나도 없을 때 글자가 비슷한 공식 활동 (EXP-03b-② '혹시 이 활동인가요?', 최대 3개). 초성 검색에는 안 쓴다
+_SUGGEST = r"""
+select a.id, a.name, a.organizer, a.genre, a.type,
+       (select count(*) from experience_public e
+         where e.published_snapshot->'official_activity'->>'id' = a.id::text) as experience_count,
+       greatest(similarity(activity_search_text(a.name, a.aliases), $1),
+                word_similarity($1, activity_search_text(a.name, a.aliases))) as sim
+from official_activity a
+where a.status = 'verified'
+order by sim desc, a.name limit $2
+"""
+
+
+async def _suggestions(conn: asyncpg.Connection, key: str) -> list[dict]:
+    rows = await conn.fetch(_SUGGEST, key, SEARCH_SUGGEST_MAX)
+    out = []
+    for r in rows:
+        if r["sim"] < SEARCH_SUGGEST_SIMILARITY:
+            continue
+        n = int(r["experience_count"])
+        out.append({"id": str(r["id"]), "name": r["name"], "organizer": r["organizer"], "genre": r["genre"], "type": r["type"],
+                    "experience_count": n if n >= SEARCH_EXPERIENCE_COUNT_MIN else None, "matches": []})
+    return out
+
+
 # ---------- 내용 일치 ----------
 
 # 후보 거르기용 글자: 검색하는 칸을 한 줄로 이어 띄어쓰기를 빼고 소문자로. 역할은 넓힌 직책(role_broad)도 넣는다
@@ -125,33 +150,41 @@ async def _content(conn: asyncpg.Connection, viewer: uuid.UUID, key: str, initia
 async def _qa(conn: asyncpg.Connection, viewer: uuid.UUID, key: str, initials: bool) -> list[dict]:
     """공개 카드에 달린 Q&A 의 질문·답변 문장에서 찾는다 (EXP-03a-④). 질문자는 익명이라 asker_id 는 안 준다.
        내 카드의 Q&A, 카드 주인이나 질문자가 나와 차단 관계인 것은 뺀다.
-       TODO(소윤): qa 가 아직 임시 테이블이다. 숨긴 Q&A·접힌(no_answer) Q&A 를 검색에서 뺄지는 실제 테이블이 생기면"""
+       검토 중인 신고는 카드 상세(qa.service.list_for_card)와 같게: 내가 신고했거나 카드 주인이 신고한 질문은 뺀다.
+       내가 신고한 답변은 글을 비우고 answer_hidden 을 켠다 (답변 글자로는 안 걸린다) (QA-05-③, 12/28)"""
     if not await has_qa_table(conn):
         return []
+    # report 는 소윤 테이블(010). 없는 DB(확인용 페이지 등)에서는 숨길 것이 없다
+    reports = await conn.fetchval("select to_regclass('report') is not null")
+    q_hidden = ("exists (select 1 from report r where r.qa_id = q.id and r.target = 'question' and r.status = 'pending' "
+                "        and (r.reporter_id = $2 or r.reporter_id = p.user_id))") if reports else "false"
+    a_hidden = ("exists (select 1 from report r where r.qa_id = q.id and r.target = 'answer' and r.status = 'pending' "
+                "        and r.reporter_id = $2)") if reports else "false"
     norm = "lower(regexp_replace(coalesce(q.question, '') || ' ' || coalesce(q.answer, ''), '\\s', '', 'g'))"
     text = f"hangul_initials({norm})" if initials else norm
     rows = await conn.fetch(
         "select q.id, q.question, q.answer, q.answered_at, q.asker_id, q.created_at, "
-        "       p.experience_id, p.user_id, p.published_snapshot "
+        f"       p.experience_id, p.user_id, p.published_snapshot, {a_hidden} as answer_hidden "
         "from qa q join experience_public p on p.experience_id = q.experience_id "
         f"where p.user_id <> $2 and not {BLOCKED_SQL} and p.published_at is not null "
         "  and not exists (select 1 from block b where (b.user_id = $2 and b.blocked_id = q.asker_id) "
         "                                        or (b.user_id = q.asker_id and b.blocked_id = $2)) "
-        f"  and strpos({text}, $1) > 0 "
+        f"  and not {q_hidden} and strpos({text}, $1) > 0 "
         "order by q.created_at desc, q.id", key, viewer)
     out = []
     for r in rows:
         snap = snapshot_of(r)
         if snap is None:
             continue
+        answer = None if r["answer_hidden"] else r["answer"]
         hits = (match.text_matches("question", r["question"], key, initials)
-                + match.text_matches("answer", r["answer"], key, initials))
+                + match.text_matches("answer", answer, key, initials))
         if not hits:
             continue
         out.append({
             "id": str(r["id"]), "experience_id": str(r["experience_id"]),
             "activity_name": snap.get("activity_name"),     # 어느 활동의 경험인지 (EXP-03a-④)
-            "question": r["question"], "answer": r["answer"],
+            "question": r["question"], "answer": answer, "answer_hidden": r["answer_hidden"],
             "status": "answered" if r["answer"] is not None else "waiting",
             "is_mine": r["asker_id"] == viewer,
             "matches": hits,
@@ -178,7 +211,7 @@ async def search(conn: asyncpg.Connection, viewer: uuid.UUID, q: str, group: str
     empty = {"items": [], "total": 0, "next_cursor": None}
     want = GROUPS[1:] if group == "all" else (group,)
     if len(key) < SEARCH_QUERY_MIN_CHARS:      # 앱은 2글자부터 부르지만, 와도 에러 대신 빈 결과
-        return {g: (empty if g in want else None) for g in GROUPS[1:]}
+        return {**{g: (empty if g in want else None) for g in GROUPS[1:]}, "suggestions": []}
 
     size = SEARCH_PREVIEW_PER_GROUP if group == "all" else SEARCH_PAGE_SIZE
     out: dict = {}
@@ -196,4 +229,7 @@ async def search(conn: asyncpg.Connection, viewer: uuid.UUID, q: str, group: str
         if group == "all":
             page["next_cursor"] = None     # 전체 보기의 '더보기'는 group 을 바꿔 처음부터 부른다
         out[g] = page
+    out["suggestions"] = []
+    if group == "all" and not initials and all(out[g]["total"] == 0 for g in GROUPS[1:]):
+        out["suggestions"] = await _suggestions(conn, key)
     return out

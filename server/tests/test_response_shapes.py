@@ -7,9 +7,13 @@ def test_my_endpoints_declare_response_models():
     want = {("/v1/cards", "get"): "CardList", ("/v1/cards/{experience_id}", "get"): "CardDetail",
             ("/v1/reactions", "post"): "ReactionOut", ("/v1/related", "post"): "RelatedOut",
             ("/v1/analysis", "post"): "AnalysisOut", ("/v1/analysis/feedback", "post"): "FeedbackOut",
+            ("/v1/analysis/criteria/retry", "post"): "CriteriaOut", ("/v1/analysis/criteria/feedback", "post"): "CriteriaOut",
+            ("/v1/activities/by-genre", "get"): "ActivityListOut",
             ("/v1/questions/{question_id}/answer", "post"): "AnswerOut",
             ("/v1/questions/regenerate", "post"): "BatchStarted", ("/v1/questions/retry", "post"): "BatchStarted",
             ("/v1/search", "get"): "SearchOut",
+            ("/v1/activities/saved", "get"): "SavedActivitiesOut", ("/v1/activities/{activity_id}/page", "get"): "ActivityPageOut",
+            ("/v1/activities/{activity_id}/save", "put"): "ActivitySaveOut", ("/v1/activities/{activity_id}/save", "delete"): "ActivitySaveOut",
             # 소윤
             ("/v1/activities/search", "get"): "ActivitySearch",
             ("/v1/pii-check", "post"): "PiiCheck",

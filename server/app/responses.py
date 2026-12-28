@@ -90,6 +90,63 @@ class CardDetail(_Out):
     qa: list[CardQa]
     my_reaction: str | None
     my_reaction_note: str | None
+    helpful_reactions: int | None = None      # 내 카드일 때만: '도움이 됐어요' 반응 수 (EXP-02-⑥ 12/10). 남의 카드는 null
+
+
+class ActivityQa(CardQa):
+    experience_id: str                        # 어느 카드에 달린 Q&A 인지
+
+
+class ActivityInfo(_Out):
+    id: str
+    name: str
+    organizer: str | None
+    genre: str | None
+    type: str | None
+    experience_count: int | None              # 공개된 기록 수. 5개 미만이면 null
+
+
+class ActivityReviewPage(_Out):
+    items: list[PublicCard]
+    total: int
+    next_cursor: str | None
+
+
+class ActivityQaPage(_Out):
+    items: list[ActivityQa]
+    total: int
+    next_cursor: str | None
+
+
+class ActivityPageOut(_Out):
+    """활동 페이지 (ACT-01). group 으로 한 묶음만 부르면 다른 묶음은 null."""
+    activity: ActivityInfo
+    few: bool                                 # 공개 경험이 적음 → ACT-01a '알려드릴까요?'
+    saved: bool                               # 내가 담았는지 (POL-28)
+    notify: bool                              # 새 경험 알림을 켰는지
+    reviews: ActivityReviewPage | None        # few 면 null (POL-18: 경험이 적은 활동은 모아 보여주지 않음)
+    qa: ActivityQaPage | None
+    similar: list[ActivityInfo] = []          # few 일 때 같은 분야의 공식 활동 (ACT-01a-③)
+
+
+class ActivityListOut(_Out):
+    """분야로 둘러보기 (EXP-03-⑥)."""
+    items: list[ActivityInfo]
+
+
+class ActivitySaveOut(_Out):
+    activity_id: str
+    saved: bool
+    notify: bool
+
+
+class SavedActivity(ActivityInfo):
+    notify: bool
+    saved_at: str
+
+
+class SavedActivitiesOut(_Out):
+    items: list[SavedActivity]
 
 
 class ReactionOut(_Out):
@@ -145,6 +202,7 @@ class SearchQa(_Out):
     status: Literal["answered", "waiting"]
     is_mine: bool
     matches: list[SearchMatch]
+    answer_hidden: bool = False        # 내가 신고해 검토 중인 답변. true 면 answer 는 null
 
 
 class SearchActivityPage(_Out):
@@ -170,6 +228,7 @@ class SearchOut(_Out):
     activities: SearchActivityPage | None
     content: SearchContentPage | None
     qa: SearchQaPage | None
+    suggestions: list[SearchActivity] = []    # 세 묶음이 다 비었을 때 글자가 비슷한 공식 활동 최대 3개 (EXP-03b-②)
 
 
 # ---------- 질문 ----------
@@ -225,6 +284,15 @@ class Pattern(_Out):
 class Criteria(_Out):
     private: str | None
     public: str | None
+    retry_left: int = 0        # 오늘 '아니에요 → 새 문장'을 더 받을 수 있는 횟수 (하루 3회, 한국 시간)
+    feedback: Literal["yes", "edit", "later"] | None = None   # 응답 (ANA-01-④). 아니에요는 /analysis/criteria/retry
+    edited_private: str | None = None     # '수정할게요'로 고친 문장. 화면에는 이것을 먼저 보여 준다
+    edited_public: str | None = None
+    reask: bool = False        # '아직 모르겠어요' 뒤 근거가 늘었음 → 다시 묻기 (15장)
+
+
+class CriteriaOut(_Out):
+    criteria: Criteria
 
 
 class AnalysisOut(_Out):

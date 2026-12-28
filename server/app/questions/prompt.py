@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import re
 from .schemas import ExperienceInput, OtherExperience, WRITE_MORE_SLOT_NAMES
-from ..constants import QUESTION_PROMPT, QUESTION_REASK_PROMPT, QUESTION_TEXT_MAX, QUESTION_DECISION_CHIPS
+from ..constants import DID_CHIPS_BY_GENRE, DID_CHIPS_COMMON, QUESTION_PROMPT, QUESTION_REASK_PROMPT, QUESTION_TEXT_MAX, QUESTION_DECISION_CHIPS
 from ..llm.client import load_prompt
 
 _WS = re.compile(r"\s+")
@@ -21,6 +21,35 @@ def is_decision(chip: str) -> bool:
     return _WS.sub("", chip or "") in _DECISIONS
 
 
+UNPICKED_LABEL = "같은 분야에서 아직 고르지 않은 한 일"
+
+
+def _key(s: str | None) -> str:
+    return re.sub(r"[\s·]", "", s or "")
+
+
+def unpicked_did(e: ExperienceInput) -> list[str]:
+    """같은 분야의 한 일 칩 가운데 이 기록에서 안 고른 것 (PRD 7.2 재료 2). 해볼 것의 재료.
+       고른 칩과 글자가 겹치는 것("기획" 을 골랐으면 "기획하기"), 직접 쓴 글(한 줄·보강글)에 이미 나온 것은 뺀다."""
+    genre = _norm(e.genre)
+    if genre not in DID_CHIPS_BY_GENRE and genre != "기타":
+        return []
+    picked = [_key(c) for c in e.did_chips + e.custom_chips if _key(c)]
+    written = _key(" ".join(str(x) for x in [e.one_liner, *e.did_notes.values(), *e.situation_notes.values()] if x))
+    out = []
+    for chip in DID_CHIPS_COMMON + DID_CHIPS_BY_GENRE.get(genre, ()):
+        k = _key(chip)
+        if any(k in p or p in k for p in picked) or k in written:
+            continue
+        out.append(chip)
+    return out
+
+
+def uses_unpicked() -> bool:
+    """지금 프롬프트가 고르지 않은 한 일을 재료로 쓰는 판인지 (v8 부터). 예전 판에는 그 줄을 넣지 않는다."""
+    return UNPICKED_LABEL in load_prompt(QUESTION_PROMPT)[1]
+
+
 def record_text(e: ExperienceInput) -> str:
     """사람이 읽는 꼴. 프롬프트에 그대로 들어간다. 사진·공식활동 id 같은 건 안 넣는다."""
     status = "진행 중" if e.status == "in_progress" else "끝남"
@@ -35,6 +64,9 @@ def record_text(e: ExperienceInput) -> str:
     for k, v in e.did_notes.items():
         if _norm(v):
             lines.append(f"  - {_norm(k)}: {_norm(v)}")
+    unpicked = unpicked_did(e) if uses_unpicked() else []
+    if unpicked:
+        lines.append(f"{UNPICKED_LABEL}: " + ", ".join(unpicked))
     cond = []
     for k, v in e.conditions.items():
         vals = v if isinstance(v, list) else [v]
@@ -91,6 +123,8 @@ def record_fragments(e: ExperienceInput) -> list[str]:
     for lg in e.logs:
         out += lg.situation_chips + [lg.one_liner]
     out += [a.answer for a in e.answers]
+    if uses_unpicked():
+        out += unpicked_did(e)       # 고르지 않은 한 일 칩도 출처가 될 수 있다 (v8)
     return [_norm(x) for x in out if _norm(x)]
 
 

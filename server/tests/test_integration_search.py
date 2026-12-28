@@ -189,3 +189,45 @@ def test_short_query_is_empty_and_bad_params_are_400(env):
                    {"q": "창업", "group": "content", "cursor": "!!"}, {"q": "가" * 41}):
         r = client.get("/v1/search", headers=h(me), params=params)
         assert r.status_code == 400 and r.json()["error"]["code"] == "VALIDATION_FAILED", params
+
+
+def _report(reporter, qid, target, writer):
+    run(_sql("insert into report (reporter_id, qa_id, target, writer_id, content, reason) values ($1,$2,$3,$4,'글','홍보·광고')",
+             reporter, qid, target, writer))
+
+
+def test_qa_group_hides_what_i_reported_like_card_detail(env):
+    """검토 중인 신고: 내가 신고한 질문·카드 주인이 신고한 질문은 빠지고, 내가 신고한 답변은 글이 비워진다 (QA-05-③)."""
+    client, _ = env
+    t = tok(); me = user(); other = user(); asker = user()
+    e, owner = card(activity_name=f"캠프{t}")
+    ins = "insert into qa (experience_id, asker_id, question, answer) values ($1,$2,$3,$4) returning id"
+    mine = run(_sql(ins, e, asker, f"{t} 내가 신고할 질문이에요", None, fetch="val"))
+    by_owner = run(_sql(ins, e, asker, f"{t} 주인이 신고할 질문이에요", None, fetch="val"))
+    ans = run(_sql(ins, e, asker, f"{t} 답변이 신고될 질문이에요", f"{t} 신고될 답변이에요", fetch="val"))
+    only_ans = run(_sql(ins, e, asker, "답변으로만 걸리는 질문이에요", f"{t} 신고될 답변이에요", fetch="val"))
+    ids = lambda who: {i["id"]: i for i in search(client, who, t, group="qa")["qa"]["items"]}
+    assert set(ids(me)) == {str(mine), str(by_owner), str(ans), str(only_ans)}
+    _report(me, mine, "question", asker); _report(owner, by_owner, "question", asker)
+    _report(me, ans, "answer", owner); _report(me, only_ans, "answer", owner)
+    got = ids(me)
+    assert set(got) == {str(ans)}, "신고한 질문 둘은 빠지고, 답변 글자로만 걸리던 것도 빠진다"
+    assert got[str(ans)]["answer"] is None and got[str(ans)]["answer_hidden"] is True and got[str(ans)]["status"] == "answered"
+    assert all(m["field"] == "question" for m in got[str(ans)]["matches"])
+    seen = ids(other)                                              # 남에게는 주인이 신고한 질문만 안 보인다
+    assert set(seen) == {str(mine), str(ans), str(only_ans)} and seen[str(ans)]["answer_hidden"] is False
+    run(_sql("update report set status = 'restored' where qa_id = $1", mine))
+    assert str(mine) in ids(me), "검토가 끝나 되살아난 글은 다시 보인다"
+
+
+def test_no_result_suggests_official_activities_with_similar_letters(env):
+    """결과가 하나도 없으면 글자가 비슷한 공식 활동 최대 3개 (EXP-03b-② '혹시 이 활동인가요?')."""
+    client, _ = env
+    t = tok(); me = user()
+    aid = activity(f"멋쟁이사자처럼{t}")
+    got = search(client, me, f"멋쟁이사자처름{t}")                      # 한 글자 틀림
+    assert all(got[g]["total"] == 0 for g in ("activities", "content", "qa"))
+    assert 1 <= len(got["suggestions"]) <= 3 and got["suggestions"][0]["id"] == str(aid) and got["suggestions"][0]["matches"] == []
+    assert search(client, me, f"멋쟁이사자처럼{t}")["suggestions"] == [], "결과가 있으면 안 준다"
+    assert search(client, me, f"멋쟁이사자처름{t}", group="activities")["suggestions"] == [], "한 묶음만 볼 때는 안 준다"
+    assert search(client, me, "뷁쉙퉳꿻뛣쀍")["suggestions"] == [], "닮은 것이 없으면 빈 목록"

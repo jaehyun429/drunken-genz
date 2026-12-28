@@ -143,6 +143,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/activities/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saved
+         * @description 내가 담은 활동 (보관소 '담은 활동').
+         */
+        get: operations["saved_v1_activities_saved_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/activities/by-genre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * By Genre
+         * @description 분야로 둘러보기 (EXP-03-⑥): 그 분야의 공식 활동. 공개 경험이 많은 순.
+         */
+        get: operations["by_genre_v1_activities_by_genre_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/activities/{activity_id}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page
+         * @description 활동 페이지 (ACT-01). group 없으면 후기·Q&A 2개씩, reviews / qa 면 그 묶음만 20개씩.
+         */
+        get: operations["page_v1_activities__activity_id__page_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/activities/{activity_id}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save
+         * @description 활동 담기 (POL-28). 다시 보내면 notify 만 바뀐다.
+         */
+        put: operations["save_v1_activities__activity_id__save_put"];
+        post?: never;
+        /** Unsave */
+        delete: operations["unsave_v1_activities__activity_id__save_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/activities/search": {
         parameters: {
             query?: never;
@@ -456,6 +537,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analysis/criteria/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Criteria Feedback
+         * @description 선택 기준 문장에 맞아요 / 수정할게요 / 아직 모르겠어요 (ANA-01-④). 응답한 문장은 다시 분석해도 남는다.
+         */
+        post: operations["criteria_feedback_v1_analysis_criteria_feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analysis/criteria/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Criteria Retry
+         * @description 선택 기준 문장에 '아니에요' → 새 문장. 하루 3회 (넘으면 429 ANALYSIS_CRITERIA_LIMIT).
+         */
+        post: operations["criteria_retry_v1_analysis_criteria_retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/cards": {
         parameters: {
             query?: never;
@@ -557,6 +678,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivityInfo */
+        ActivityInfo: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Organizer */
+            organizer: string | null;
+            /** Genre */
+            genre: string | null;
+            /** Type */
+            type: string | null;
+            /** Experience Count */
+            experience_count: number | null;
+        };
         /** ActivityItem */
         ActivityItem: {
             /** Id */
@@ -573,6 +709,99 @@ export interface components {
             type: string | null;
             /** Has Orgs */
             has_orgs: boolean;
+        };
+        /**
+         * ActivityListOut
+         * @description 분야로 둘러보기 (EXP-03-⑥).
+         */
+        ActivityListOut: {
+            /** Items */
+            items: components["schemas"]["ActivityInfo"][];
+        };
+        /**
+         * ActivityPageOut
+         * @description 활동 페이지 (ACT-01). group 으로 한 묶음만 부르면 다른 묶음은 null.
+         */
+        ActivityPageOut: {
+            activity: components["schemas"]["ActivityInfo"];
+            /** Few */
+            few: boolean;
+            /** Saved */
+            saved: boolean;
+            /** Notify */
+            notify: boolean;
+            reviews: components["schemas"]["ActivityReviewPage"] | null;
+            qa: components["schemas"]["ActivityQaPage"] | null;
+            /**
+             * Similar
+             * @default []
+             */
+            similar: components["schemas"]["ActivityInfo"][];
+        };
+        /** ActivityQa */
+        ActivityQa: {
+            /** Id */
+            id: string;
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string | null;
+            /** Answer Hidden */
+            answer_hidden: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "answered";
+            /** Created At */
+            created_at: string;
+            /** Answered At */
+            answered_at: string | null;
+            /** Answer Edited */
+            answer_edited: boolean;
+            /** Asker Nickname */
+            asker_nickname: string;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Curious Count */
+            curious_count: number;
+            /** I Curious */
+            i_curious: boolean;
+            /** I Helpful */
+            i_helpful: boolean;
+            /** Helpful Count */
+            helpful_count: number;
+            /** Helpful Reasons */
+            helpful_reasons: components["schemas"]["HelpfulReason"][];
+            /** Experience Id */
+            experience_id: string;
+        };
+        /** ActivityQaPage */
+        ActivityQaPage: {
+            /** Items */
+            items: components["schemas"]["ActivityQa"][];
+            /** Total */
+            total: number;
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ActivityReviewPage */
+        ActivityReviewPage: {
+            /** Items */
+            items: components["schemas"]["PublicCard"][];
+            /** Total */
+            total: number;
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ActivitySaveOut */
+        ActivitySaveOut: {
+            /** Activity Id */
+            activity_id: string;
+            /** Saved */
+            saved: boolean;
+            /** Notify */
+            notify: boolean;
         };
         /** ActivitySearch */
         ActivitySearch: {
@@ -651,6 +880,8 @@ export interface components {
             my_reaction: string | null;
             /** My Reaction Note */
             my_reaction_note: string | null;
+            /** Helpful Reactions */
+            helpful_reactions?: number | null;
         };
         /** CardDetailBody */
         CardDetailBody: {
@@ -763,6 +994,35 @@ export interface components {
             private: string | null;
             /** Public */
             public: string | null;
+            /**
+             * Retry Left
+             * @default 0
+             */
+            retry_left: number;
+            /** Feedback */
+            feedback?: ("yes" | "edit" | "later") | null;
+            /** Edited Private */
+            edited_private?: string | null;
+            /** Edited Public */
+            edited_public?: string | null;
+            /**
+             * Reask
+             * @default false
+             */
+            reask: boolean;
+        };
+        /** CriteriaFeedbackIn */
+        CriteriaFeedbackIn: {
+            /** Feedback */
+            feedback: string;
+            /** Edited Private */
+            edited_private?: string | null;
+            /** Edited Public */
+            edited_public?: string | null;
+        };
+        /** CriteriaOut */
+        CriteriaOut: {
+            criteria: components["schemas"]["Criteria"];
         };
         /**
          * DeletedReport
@@ -1203,6 +1463,38 @@ export interface components {
             /** Blocked */
             blocked: boolean;
         };
+        /** SaveIn */
+        SaveIn: {
+            /**
+             * Notify
+             * @default false
+             */
+            notify: boolean;
+        };
+        /** SavedActivitiesOut */
+        SavedActivitiesOut: {
+            /** Items */
+            items: components["schemas"]["SavedActivity"][];
+        };
+        /** SavedActivity */
+        SavedActivity: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Organizer */
+            organizer: string | null;
+            /** Genre */
+            genre: string | null;
+            /** Type */
+            type: string | null;
+            /** Experience Count */
+            experience_count: number | null;
+            /** Notify */
+            notify: boolean;
+            /** Saved At */
+            saved_at: string;
+        };
         /**
          * SavedQuestion
          * @description question 테이블 컬럼 이름 그대로.
@@ -1300,6 +1592,11 @@ export interface components {
             activities: components["schemas"]["SearchActivityPage"] | null;
             content: components["schemas"]["SearchContentPage"] | null;
             qa: components["schemas"]["SearchQaPage"] | null;
+            /**
+             * Suggestions
+             * @default []
+             */
+            suggestions: components["schemas"]["SearchActivity"][];
         };
         /** SearchQa */
         SearchQa: {
@@ -1322,6 +1619,11 @@ export interface components {
             is_mine: boolean;
             /** Matches */
             matches: components["schemas"]["SearchMatch"][];
+            /**
+             * Answer Hidden
+             * @default false
+             */
+            answer_hidden: boolean;
         };
         /** SearchQaPage */
         SearchQaPage: {
@@ -1604,6 +1906,176 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RelatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saved_v1_activities_saved_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedActivitiesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    by_genre_v1_activities_by_genre_get: {
+        parameters: {
+            query: {
+                genre: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_v1_activities__activity_id__page_get: {
+        parameters: {
+            query?: {
+                group?: string | null;
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_v1_activities__activity_id__save_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SaveIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivitySaveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unsave_v1_activities__activity_id__save_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivitySaveOut"];
                 };
             };
             /** @description Validation Error */
@@ -2294,6 +2766,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedbackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criteria_feedback_v1_analysis_criteria_feedback_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriteriaFeedbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CriteriaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criteria_retry_v1_analysis_criteria_retry_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CriteriaOut"];
                 };
             };
             /** @description Validation Error */

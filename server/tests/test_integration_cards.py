@@ -172,6 +172,8 @@ def test_reaction_is_replaced_and_validated(env):
     assert d["my_reaction"] == "다른 상황이었어" and d["my_reaction_note"] == "저는 팀으로 했어요"
     assert client.get(f"/v1/cards/{eid}", headers=h(owner)).json()["my_reaction"] is None   # 작성자에게는 안 보임
 
+    for chip in ("도움이 됐어요", "관련성이 부족해요"):          # 프로토타입 12/10 의 새 칩 (db/011)
+        assert post(me, chip=chip).json()["chip"] == chip
     for body, field in (({"chip": "별로였어"}, "chip"), ({"chip": "나도 그랬어", "note": "가" * 81}, "note")):
         r = post(me, **body)
         assert r.status_code == 400 and r.json()["error"]["details"]["field"] == field, r.text

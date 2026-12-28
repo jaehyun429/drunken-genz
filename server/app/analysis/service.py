@@ -4,14 +4,18 @@
 from __future__ import annotations
 import logging
 import uuid
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 import asyncpg
 
+from ..constants import ANALYSIS_CRITERIA_MIN_PATTERNS, ANALYSIS_CRITERIA_RETRY_PER_DAY
 from ..constants import (ANALYSIS_EDIT_MAX, ANALYSIS_INPUT_MAX_RECORDS, ANALYSIS_MIN_RECORDS, ANALYSIS_PATTERN_MAX,
                          ANALYSIS_RESURFACE_MIN_RECORDS, ANALYSIS_RESURFACE_NEW_EVIDENCE, PATTERN_MIN_EVIDENCE,
                          QUESTION_SAVE_MAX)
 from ..errors import AppError
 from ..llm.client import LLMConnectionError, LLMModelError
+from .criteria import find_criteria
 from .generate import find_patterns
 from .prompt import experience_text, log_text, records_hash
 from .schemas import Record
@@ -36,10 +40,24 @@ async def load_records(conn: asyncpg.Connection, user_id: uuid.UUID) -> list[Rec
     by_exp: dict[uuid.UUID, list[asyncpg.Record]] = {}
     for lg in logs:
         by_exp.setdefault(lg["experience_id"], []).append(lg)
+    # 본인이 답한 질문 (POL-07): 더 적어보기 답은 그 기록에, '이미 해봤어요'로 이은 질문은 이어 둔 기록에 붙인다 (POL-11).
+    # qa·reaction 은 읽지 않는다. done_answer 칸(011)이 없는 DB 에서도 돌게 jsonb 로 꺼낸다
+    qs = await conn.fetch(
+        "select q.experience_id, q.linked_experience_id, q.type, q.text, q.answer, to_jsonb(q)->>'done_answer' as done_answer "
+        "from question q where q.user_id = $1 and ((q.type = 'write_more' and q.answer is not null) or q.linked_experience_id is not null) "
+        "order by q.created_at, q.id", user_id)
+    answers: dict[uuid.UUID, list] = {}
+    done: dict[uuid.UUID, list] = {}
+    for q in qs:
+        if q["type"] == "write_more":
+            if q["experience_id"]:
+                answers.setdefault(q["experience_id"], []).append((q["text"], q["answer"]))
+        elif q["linked_experience_id"]:
+            done.setdefault(q["linked_experience_id"], []).append((q["text"], q["done_answer"]))
     out: list[Record] = []
     for i, e in enumerate(exps, 1):
         out.append(Record(key=f"e{i}", experience_id=str(e["id"]), activity_name=e["activity_name"],
-                          text=experience_text(e), created_at=e["created_at"]))
+                          text=experience_text(e, answers.get(e["id"]), done.get(e["id"])), created_at=e["created_at"]))
         for j, lg in enumerate(by_exp.get(e["id"], []), 1):
             out.append(Record(key=f"e{i}.l{j}", experience_id=str(e["id"]), activity_name=e["activity_name"],
                               text=log_text(e["activity_name"], lg), log_id=str(lg["id"]), log_date=str(lg["log_date"]),
@@ -133,16 +151,107 @@ async def analyze(conn: asyncpg.Connection, user_id: uuid.UUID, force: bool) -> 
             run = await conn.fetchrow("select * from analysis_run where user_id = $1", user_id)
         rows = await conn.fetch("select * from analysis_pattern where user_id = $1 and not hidden", user_id)
         patterns = _visible(rows, records)
-        return {"locked": False, "record_count": len(records), "patterns": patterns, "criteria": _criteria(run["criteria"]),
+        stored = run["criteria"] if isinstance(run["criteria"], dict) else {}
+        if stored.get("basis") != run["input_hash"]:
+            # 분석이 새로 계산된 뒤 처음 읽을 때 한 번 만든다. 실패해도 분석은 그대로 준다 (다음 분석 업데이트나 '새 문장'에서 다시)
+            stored = await _refresh_criteria(conn, user_id, patterns, stored, run["input_hash"])
+        return {"locked": False, "record_count": len(records), "patterns": patterns, "criteria": _criteria(stored),
                 "saved_questions": saved, "last_updated": run["last_updated"].isoformat(),
                 "has_new_records": run["input_hash"] != h,
                 "reask_count": sum(1 for p in patterns if p["reask"])}   # 홈 '다시 확인할 패턴이 N개 있어요'
 
 
+# ---------- 선택 기준 문장 (ANA-01-④) ----------
+# analysis_run.criteria (jsonb) 에 둔다: private, public, basis(만들 때의 input_hash), rejected(아니에요 한 문장들), retries(새로 받은 시각들),
+# feedback(yes/edit/later), edited_private, edited_public, feedback_evidence(응답할 때 패턴 근거 수 합), reask
+# 응답 (ANA-01-④, 15장): 맞아요·수정할게요 한 문장은 다시 분석해도 남긴다 (보관소 '내 분석'). 아직 모르겠어요는 문장을 두고
+# 근거가 늘면 reask. 아니에요는 retry_criteria (새 문장)
+# TODO(기획): 뜻·말투·길이·만드는 조건은 12/28 임시값 (analysis/criteria.py, constants.ANALYSIS_CRITERIA_*)
+
+_KST = ZoneInfo("Asia/Seoul")
+
+
+def _retries_today(stored: dict, now: datetime | None = None) -> int:
+    today = (now or datetime.now(timezone.utc)).astimezone(_KST).date()
+    n = 0
+    for t in stored.get("retries") or []:
+        try:
+            n += datetime.fromisoformat(t).astimezone(_KST).date() == today
+        except (TypeError, ValueError):
+            pass
+    return n
+
+
 def _criteria(stored) -> dict:
-    # TODO(기획): criteria.private / criteria.public 이 무엇인지 명세·CLAUDE 어디에도 없다. 정해질 때까지 만들지 않고 null 로 준다
     stored = stored if isinstance(stored, dict) else {}
-    return {"private": stored.get("private"), "public": stored.get("public")}
+    return {"private": stored.get("private"), "public": stored.get("public"),
+            "retry_left": max(0, ANALYSIS_CRITERIA_RETRY_PER_DAY - _retries_today(stored)),
+            "feedback": stored.get("feedback"), "edited_private": stored.get("edited_private"),
+            "edited_public": stored.get("edited_public"), "reask": bool(stored.get("reask"))}
+
+
+_NO_FEEDBACK = {"feedback": None, "edited_private": None, "edited_public": None, "feedback_evidence": None, "reask": False}
+CRITERIA_FEEDBACK = ("yes", "edit", "later")
+
+
+def _evidence_total(patterns: list[dict]) -> int:
+    return sum(len(p["evidence"]) for p in patterns)
+
+
+def _criteria_input(patterns: list[dict]) -> list[tuple[str, bool]]:
+    """모델에 보낼 (패턴 문장, 맞아요 여부). 사용자가 고친 문장이 아니라 원래 문장을 보낸다."""
+    return [(p["text"], p["feedback"] in ("yes", "edit")) for p in patterns]
+
+
+async def _refresh_criteria(conn: asyncpg.Connection, user_id: uuid.UUID, patterns: list[dict], stored: dict, basis: str) -> dict:
+    """보이는 패턴으로 선택 기준 문장을 새로 만든다. 패턴이 모자라거나 모델이 못 찾으면 둘 다 null.
+       모델이 실패해도 예외를 올리지 않는다 (분석 응답은 나가야 한다). 실패한 것도 basis 를 적어 읽을 때마다 다시 부르지 않는다."""
+    if stored.get("private") and stored.get("feedback") in CRITERIA_FEEDBACK:
+        # 응답한 문장은 남긴다. 아직 모르겠어요는 근거가 늘었으면 다시 묻는다 (15장: 패턴 카드와 같이)
+        new = {**stored, "basis": basis}
+        if stored["feedback"] == "later":
+            new["reask"] = _evidence_total(patterns) > int(stored.get("feedback_evidence") or 0)
+        await conn.execute("update analysis_run set criteria = $2::jsonb where user_id = $1", user_id, new)
+        return new
+    new = {**stored, **_NO_FEEDBACK, "private": None, "public": None, "basis": basis}
+    if len(patterns) >= ANALYSIS_CRITERIA_MIN_PATTERNS:
+        try:
+            c = await find_criteria(_criteria_input(patterns), list(stored.get("rejected") or []))
+            new["private"], new["public"] = c.private, c.public
+        except (LLMConnectionError, LLMModelError) as err:
+            log.warning("선택 기준 문장 실패 (%s)", type(err).__name__)
+    await conn.execute("update analysis_run set criteria = $2::jsonb where user_id = $1", user_id, new)
+    return new
+
+
+async def retry_criteria(conn: asyncpg.Connection, user_id: uuid.UUID) -> dict:
+    """선택 기준 문장에 '아니에요' → 새 문장 (15장: 하루 3회). 지금 문장은 다시 안 나오게 막는 목록에 넣는다.
+       새 문장을 못 찾으면 둘 다 null 로 두고 횟수는 센다. 모델이 실패하면 503 이고 세지 않는다."""
+    async with conn.transaction():
+        await conn.execute("select pg_advisory_xact_lock(hashtextextended($1, 0))", f"analysis:{user_id}")
+        run = await conn.fetchrow("select * from analysis_run where user_id = $1", user_id)
+        if run is None:
+            raise AppError("NOT_FOUND", "분석이 아직 없음")
+        stored = run["criteria"] if isinstance(run["criteria"], dict) else {}
+        if _retries_today(stored) >= ANALYSIS_CRITERIA_RETRY_PER_DAY:
+            raise AppError("ANALYSIS_CRITERIA_LIMIT", f"새 문장은 하루 {ANALYSIS_CRITERIA_RETRY_PER_DAY}회",
+                           {"limit": ANALYSIS_CRITERIA_RETRY_PER_DAY})
+        records = await load_records(conn, user_id)
+        rows = await conn.fetch("select * from analysis_pattern where user_id = $1 and not hidden", user_id)
+        patterns = _visible(rows, records)
+        rejected = list(stored.get("rejected") or []) + [t for t in (stored.get("private"), stored.get("public")) if t]
+        new = {**stored, **_NO_FEEDBACK, "private": None, "public": None, "rejected": rejected,
+               "retries": (stored.get("retries") or [])[-20:] + [datetime.now(timezone.utc).isoformat()]}
+        if len(patterns) >= ANALYSIS_CRITERIA_MIN_PATTERNS:
+            try:
+                c = await find_criteria(_criteria_input(patterns), rejected)
+            except (LLMConnectionError, LLMModelError) as err:
+                log.warning("선택 기준 문장 실패 (%s)", type(err).__name__)
+                raise AppError("AI_UNAVAILABLE", "새 문장을 만들지 못함",
+                               {"reason": "connection" if isinstance(err, LLMConnectionError) else "model"}) from err
+            new["private"], new["public"] = c.private, c.public
+        await conn.execute("update analysis_run set criteria = $2::jsonb where user_id = $1", user_id, new)
+        return {"criteria": _criteria(new)}
 
 
 async def _recompute(conn: asyncpg.Connection, user_id: uuid.UUID, records: list[Record], h: str) -> None:
@@ -216,6 +325,36 @@ async def _recompute(conn: asyncpg.Connection, user_id: uuid.UUID, records: list
         "on conflict (user_id) do update set record_count = excluded.record_count, input_hash = excluded.input_hash, "
         " model = coalesce(excluded.model, analysis_run.model), last_updated = now()",
         user_id, len(records), h, outcome.model)
+
+
+async def set_criteria_feedback(conn: asyncpg.Connection, user_id: uuid.UUID, feedback: str,
+                                edited_private: str | None, edited_public: str | None) -> dict:
+    """선택 기준 문장에 맞아요 / 수정할게요 / 아직 모르겠어요 (ANA-01-④). 아니에요는 retry_criteria.
+       수정은 두 문장 가운데 보낸 것만 바꾼다. 길이는 패턴 문장 수정과 같은 60자 (ANA-01b-①)."""
+    if feedback not in CRITERIA_FEEDBACK:
+        raise AppError("VALIDATION_FAILED", "feedback 값이 아님", {"field": "feedback", "allowed": list(CRITERIA_FEEDBACK)})
+    edits = {}
+    if feedback == "edit":
+        for field, raw in (("edited_private", edited_private), ("edited_public", edited_public)):
+            if raw is None:
+                continue
+            text = " ".join(raw.split())
+            if not text or len(text) > ANALYSIS_EDIT_MAX:
+                raise AppError("VALIDATION_FAILED", f"고친 문장은 1~{ANALYSIS_EDIT_MAX}자", {"field": field, "max": ANALYSIS_EDIT_MAX})
+            edits[field] = text
+        if not edits:
+            raise AppError("VALIDATION_FAILED", "고친 문장이 없음", {"field": "edited_private"})
+    async with conn.transaction():
+        await conn.execute("select pg_advisory_xact_lock(hashtextextended($1, 0))", f"analysis:{user_id}")
+        run = await conn.fetchrow("select * from analysis_run where user_id = $1", user_id)
+        stored = run["criteria"] if run is not None and isinstance(run["criteria"], dict) else {}
+        if not stored.get("private"):
+            raise AppError("NOT_FOUND", "선택 기준 문장이 아직 없음")
+        records = await load_records(conn, user_id)
+        rows = await conn.fetch("select * from analysis_pattern where user_id = $1 and not hidden", user_id)
+        new = {**stored, "feedback": feedback, "reask": False, "feedback_evidence": _evidence_total(_visible(rows, records)), **edits}
+        await conn.execute("update analysis_run set criteria = $2::jsonb where user_id = $1", user_id, new)
+        return {"criteria": _criteria(new)}
 
 
 # ---------- 피드백 ----------

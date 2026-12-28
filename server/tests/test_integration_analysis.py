@@ -27,6 +27,20 @@ class FakeLLM:
         return LLMResult(data={"patterns": self.answer, "existing": self.existing}, model="fake", prompt_tokens=1, completion_tokens=1, attempts=1)
 
 
+class FakeCriteria:
+    """선택 기준 문장 모델. 기본은 '못 찾음'(빈 글)이라 다른 테스트에 영향이 없다."""
+    def __init__(self):
+        self.calls, self.users, self.answer, self.fail = 0, [], {"private": "", "public": ""}, False
+
+    async def __call__(self, system, user, schema, **kw):
+        from app.llm.client import LLMConnectionError, LLMResult
+        self.calls += 1
+        self.users.append(user)
+        if self.fail:
+            raise LLMConnectionError("가짜 연결 실패")
+        return LLMResult(data=dict(self.answer), model="fake", prompt_tokens=1, completion_tokens=1, attempts=1)
+
+
 @pytest.fixture
 def env(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", DB)
@@ -36,6 +50,9 @@ def env(monkeypatch):
     fake = FakeLLM()
     import app.analysis.generate as gen
     monkeypatch.setattr(gen, "complete_json", fake)
+    import app.analysis.criteria as crit
+    fake.criteria = FakeCriteria()
+    monkeypatch.setattr(crit, "complete_json", fake.criteria)
     from app.main import app
     with TestClient(app) as client:
         yield client, fake
@@ -344,9 +361,117 @@ def test_only_my_records_go_to_the_model_and_saved_questions_come_back(env):
     assert "매니저 역할" not in fake.users[0], "담은 질문은 v1 입력에 넣지 않는다"
     assert [q["id"] for q in body["saved_questions"]] == [str(qid)]
     assert body["saved_questions"][0]["text"] == "매니저 역할을 해보는 것은 어떨까요?"
-    assert body["criteria"] == {"private": None, "public": None}
+    assert body["criteria"] == {"private": None, "public": None, "retry_left": 3, **NO_FB}
 
 
 def test_requires_auth(env):
     client, _ = env
     assert client.post("/v1/analysis").status_code == 401
+
+
+C_ONE = {"private": "손님을 직접 만나는 일을 여러 번 골랐어요.", "public": "사람을 직접 만나는 일을 골라 왔어요."}
+C_TWO = {"private": "오프라인으로 하는 일을 여러 번 골랐어요.", "public": "현장에서 하는 일을 골라 왔어요."}
+NO_FB = {"feedback": None, "edited_private": None, "edited_public": None, "reask": False}   # 응답 전
+
+
+def test_criteria_is_made_once_per_analysis_from_my_pattern_sentences(env):
+    """선택 기준 문장 (ANA-01-④): 분석이 계산된 뒤 한 번 만들고, 다시 읽을 때는 모델을 안 부른다."""
+    client, fake = env
+    uid = new_user(); three(uid)
+    fake.criteria.answer = C_ONE
+    body = call(client, uid).json()
+    assert body["criteria"] == {**C_ONE, "retry_left": 3, **NO_FB} and fake.criteria.calls == 1
+    assert P_TIRED["text"] in fake.criteria.users[0] and P_OFFLINE["text"] in fake.criteria.users[0]
+    assert "한 줄" not in fake.criteria.users[0], "기록 원문이 아니라 패턴 문장만 보낸다"
+    assert call(client, uid).json()["criteria"]["private"] == C_ONE["private"] and fake.criteria.calls == 1
+    add_exp(uid, "새 활동", 1); fake.criteria.answer = C_TWO                 # 기록이 바뀌어 다시 분석하면 새로 만든다
+    assert call(client, uid, force=True).json()["criteria"]["private"] == C_TWO["private"] and fake.criteria.calls == 2
+
+
+def test_criteria_needs_two_patterns_and_survives_model_failure_and_bad_sentences(env):
+    client, fake = env
+    uid = new_user(); three(uid)
+    fake.answer = [P_TIRED]; fake.criteria.answer = C_ONE
+    assert call(client, uid).json()["criteria"]["private"] is None and fake.criteria.calls == 0, "패턴 하나로는 안 만든다"
+    uid2 = new_user(); three(uid2)
+    fake.answer = [P_TIRED, P_OFFLINE]; fake.criteria.fail = True
+    r = call(client, uid2)
+    assert r.status_code == 200 and len(r.json()["patterns"]) == 2 and r.json()["criteria"]["private"] is None, "실패해도 분석은 나간다"
+    assert call(client, uid2).status_code == 200 and fake.criteria.calls == 1, "읽을 때마다 다시 부르지 않는다"
+    uid3 = new_user(); three(uid3)
+    fake.criteria.fail = False
+    fake.criteria.answer = {"private": "손님을 잘 대하는 강점이 있어요.", "public": C_ONE["public"]}
+    assert call(client, uid3).json()["criteria"] == {"private": None, "public": None, "retry_left": 3, **NO_FB}, "평가하는 말은 버리고 공개용만 내지 않는다"
+    uid4 = new_user(); three(uid4)
+    fake.criteria.answer = {"private": C_ONE["private"], "public": "가" * 59 + "요."}
+    assert call(client, uid4).json()["criteria"] == {"private": C_ONE["private"], "public": None, "retry_left": 3, **NO_FB}, "60자 넘는 공개용만 비운다"
+
+
+def test_criteria_retry_gives_a_new_sentence_three_times_a_day(env):
+    client, fake = env
+    uid = new_user(); three(uid)
+    retry = lambda: client.post("/v1/analysis/criteria/retry", headers=auth(uid))
+    assert retry().status_code == 404, "분석 전에는 없다"
+    fake.criteria.answer = C_ONE
+    call(client, uid)
+    fake.criteria.answer = C_TWO
+    r = retry()
+    assert r.status_code == 200 and r.json() == {"criteria": {**C_TWO, "retry_left": 2, **NO_FB}}
+    assert C_ONE["private"] in fake.criteria.users[-1].split("## 만들지 않을 문장")[1], "아니에요 한 문장을 막는 목록으로 보낸다"
+    fake.criteria.answer = C_ONE                                           # 막은 문장을 모델이 또 내면 버린다
+    assert retry().json() == {"criteria": {"private": None, "public": None, "retry_left": 1, **NO_FB}}
+    fake.criteria.fail = True
+    r = retry()
+    assert r.status_code == 503 and r.json()["error"]["code"] == "AI_UNAVAILABLE"
+    assert call(client, uid).json()["criteria"]["retry_left"] == 1, "모델 실패는 세지 않는다"
+    fake.criteria.fail = False; fake.criteria.answer = C_TWO
+    assert retry().json()["criteria"]["retry_left"] == 0
+    r = retry()
+    assert r.status_code == 429 and r.json()["error"]["code"] == "ANALYSIS_CRITERIA_LIMIT" and r.json()["error"]["details"] == {"limit": 3}
+
+
+def test_criteria_feedback_keeps_the_sentence_and_later_asks_again_when_evidence_grows(env):
+    """선택 기준 문장의 응답 (ANA-01-④, 15장): 맞아요·수정할게요는 다시 분석해도 남고, 아직 모르겠어요는 근거가 늘면 다시 묻는다."""
+    client, fake = env
+    uid = new_user(); three(uid)
+    fb = lambda **body: client.post("/v1/analysis/criteria/feedback", headers=auth(uid), json=body)
+    assert fb(feedback="yes").status_code == 404, "문장이 없으면 응답할 것이 없다"
+    fake.criteria.answer = C_ONE
+    call(client, uid)
+    assert fb(feedback="no").status_code == 400 and fb(feedback="edit").status_code == 400
+    assert fb(feedback="edit", edited_private="가" * 61).status_code == 400
+    r = fb(feedback="later")
+    assert r.status_code == 200 and r.json()["criteria"] == {**C_ONE, "retry_left": 3, **NO_FB, "feedback": "later"}
+    add_exp(uid, "새 활동", 1)
+    fake.answer = [P_TIRED, {**P_OFFLINE, "evidence": ["e1", "e2", "e3", "e4"]}]; fake.criteria.answer = C_TWO
+    got = call(client, uid, force=True).json()["criteria"]
+    assert got["private"] == C_ONE["private"] and got["reask"] is True and fake.criteria.calls == 1, "문장은 그대로 두고 다시 묻는다"
+    r = fb(feedback="edit", edited_private="  사람을 만나는 자리를   골라 왔어요. ")
+    assert r.json()["criteria"] == {**C_ONE, "retry_left": 3, **NO_FB, "feedback": "edit", "edited_private": "사람을 만나는 자리를 골라 왔어요."}
+    add_exp(uid, "또 새 활동", 0)
+    got = call(client, uid, force=True).json()["criteria"]
+    assert got["feedback"] == "edit" and got["private"] == C_ONE["private"] and got["reask"] is False and fake.criteria.calls == 1
+    r = client.post("/v1/analysis/criteria/retry", headers=auth(uid))                # 아니에요 → 새 문장, 응답은 지워진다
+    assert r.json()["criteria"] == {**C_TWO, "retry_left": 2, **NO_FB}
+
+
+def test_my_answers_and_done_links_go_into_the_analysis_input(env):
+    """더 적어보기 답과 '이미 해봤어요'로 이은 질문은 분석이 읽는다 (POL-07 답한 질문, POL-11, 14.1). 남의 것은 안 읽는다."""
+    client, fake = env
+    uid = new_user(); e1, e2, e3 = three(uid)
+    other = new_user(); o1 = add_exp(other, "남의 활동", 5)
+    q = ("insert into question (user_id, experience_id, source_activity_name, type, axis, text, source, answer, answered_at, "
+         " linked_experience_id) values ($1,$2,'활동',$3,$4,$5,$6,$7::text, case when $7::text is null then null else now() end,$8) returning id")
+    db(lambda c: c.execute(q, uid, e1, "write_more", "gap_result", "그 뒤로 어떻게 됐나요?", "결과·배움", "단골이 늘었다", None))
+    db(lambda c: c.execute(q, uid, e1, "write_more", "gap_action", "왜 그렇게 했나요?", "내가 한 일·이유", None, None))
+    done = db(lambda c: c.fetchval(q, uid, e1, "try_next", "role", "다음엔 매니저 역할에 지원해보면 어떨까요?", "직원", None, e3))
+    db(lambda c: c.execute("update question set done_answer = '축제에서 조장을 맡아 봤다' where id = $1", done))
+    db(lambda c: c.execute(q, other, o1, "write_more", "gap_result", "남의 질문", "결과·배움", "남의 답", None))
+    assert call(client, uid).status_code == 200
+    sent = fake.users[0]
+    first, third = sent.split("[e2]")[0], sent.split("[e3]")[1]
+    assert "더 적어본 것:" in first and "  - 그 뒤로 어떻게 됐나요? → 단골이 늘었다" in first and "왜 그렇게 했나요?" not in sent
+    assert "  - 다음엔 매니저 역할에 지원해보면 어떨까요? → 축제에서 조장을 맡아 봤다" in third, "이어 둔 기록 쪽에 붙는다"
+    assert "남의 답" not in sent
+    db(lambda c: c.execute(q, uid, e2, "write_more", "gap_result", "그 뒤로 어떻게 됐나요?", "결과·배움", "야간이 익숙해졌다", None))
+    assert call(client, uid).json()["has_new_records"] is True, "답을 남기면 분석 업데이트가 뜬다"

@@ -178,6 +178,40 @@ async def daily_related(now: datetime | None = None) -> int:
     return made
 
 
+async def daily_saved_activity(now: datetime | None = None) -> int:
+    """담아 둔 활동(알림 켬)에 새 공개 경험이 생겼으면 activity_new 알림을 만든다 (ACT-01a). 만든 알림 수 반환.
+       daily_related 와 같이 한국 시간 9시대에만 일한다. 마지막으로 알린 뒤(없으면 담은 뒤)에 공개된 카드만 센다.
+       내 카드, 차단 관계인 사람의 카드는 세지 않는다. saved_activity 는 db/012 라 없는 DB 에서는 아무것도 안 한다."""
+    now = now or _now()
+    if now.astimezone(KST).hour != RELATED_NOTIFY_HOUR:
+        return 0
+    made = 0
+    async with db.pool().acquire() as conn:
+        if not await conn.fetchval("select to_regclass('saved_activity') is not null"):
+            return 0
+        async with conn.transaction():
+            rows = await conn.fetch(
+                "select s.user_id, s.activity_id, a.name, count(*) as n "
+                "from saved_activity s join official_activity a on a.id = s.activity_id and a.status = 'verified' "
+                "join experience_public p on p.published_snapshot->'official_activity'->>'id' = s.activity_id::text "
+                "where s.notify and p.user_id <> s.user_id and p.published_at > coalesce(s.notified_at, s.created_at) "
+                "  and p.published_at <= $1 "
+                "  and not exists (select 1 from block b where (b.user_id = s.user_id and b.blocked_id = p.user_id) "
+                "                                         or (b.user_id = p.user_id and b.blocked_id = s.user_id)) "
+                "group by s.user_id, s.activity_id, a.name", now)
+            for r in rows:
+                nid = await add(conn, r["user_id"], "activity_new",
+                                {"activity_id": str(r["activity_id"]), "activity_name": r["name"]},
+                                group_key("activity_new", r["activity_id"], now), bump=False)
+                await conn.execute("update notification set count = $2 where id = $1", nid, r["n"])
+                await conn.execute("update saved_activity set notified_at = $3 where user_id = $1 and activity_id = $2",
+                                   r["user_id"], r["activity_id"], now)
+                made += 1
+    if made:
+        log.info("담은 활동 새 경험 알림 %d건", made)
+    return made
+
+
 # ---------- 리마인드 ----------
 
 def reminder_due(cfg, now: datetime) -> datetime | None:
@@ -231,6 +265,22 @@ async def reminders(now: datetime | None = None) -> int:
 
 
 # ---------- 정리 ----------
+
+async def lift_expired_restrictions() -> int:
+    """글쓰기 제한 7일이 끝난 사람의 제한을 풀고 '다시 쓸 수 있어요' 알림을 만든다 (POL-16, 소윤 12/27 요청).
+       푸는 것은 qa.service._check_write 와 같다 (0회부터 다시). 그쪽이 먼저 풀면(끝난 뒤 1분 안에 글을 쓴 경우) 알림은 안 간다.
+       write_restriction 은 소윤 테이블(010)이라 없는 DB 에서는 아무것도 안 한다."""
+    async with db.pool().acquire() as conn:
+        if not await conn.fetchval("select to_regclass('write_restriction') is not null"):
+            return 0
+        async with conn.transaction():
+            users = await conn.fetch(
+                "update write_restriction set strikes = 0, restricted_until = null, updated_at = now() "
+                "where restricted_until <= now() returning user_id")
+            for u in users:
+                await add(conn, u["user_id"], "restriction_lifted", {})
+    return len(users)
+
 
 async def purge_old() -> int:
     """30일 지난 알림 삭제. Supabase 에서는 pg_cron 이 하지만 pg_cron 이 없는 곳에서도 지워지게 서버도 한다."""
