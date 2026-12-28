@@ -6,6 +6,8 @@ import type { paths } from '@server-api';
 
 import { AppError, fromNetworkError, fromServerResponse } from './AppError';
 import { costLabelFor, countCost } from './costMeter';
+import { createTimedFetch, withTimeout } from './timedFetch';
+import { RELATED_TIMEOUT_MS, SERVER_TIMEOUT_MS, TOKEN_TIMEOUT_MS } from '@/constants/limits';
 
 export type ApiClient = Client<paths>;
 
@@ -39,7 +41,8 @@ function errorMiddleware(baseUrl: string, getHooks: () => AuthHooks): Middleware
   return {
     async onRequest({ request }) {
       if (!baseUrl) throw new AppError('NETWORK', 'EXPO_PUBLIC_API_URL 이 비어 있음 (.env.local)');
-      const token = await getHooks().getAccessToken();
+      // 토큰 가져오기(만료면 갱신 요청)가 멈추면 요청 전체가 끝없이 기다림 → 10초 제한. 401 이 아니라 NETWORK (로그아웃시키지 않음)
+      const token = await withTimeout(getHooks().getAccessToken(), TOKEN_TIMEOUT_MS, '로그인 토큰 확인');
       if (token) request.headers.set('Authorization', `Bearer ${token}`);
       request.headers.set(NGROK_SKIP_HEADER, 'true');
       const cost = costLabelFor(request.method, request.url);
@@ -68,6 +71,11 @@ function errorMiddleware(baseUrl: string, getHooks: () => AuthHooks): Middleware
 
 // baseUrl 은 /v1 앞까지 (예: https://xxx.ngrok-free.dev/team — 경로가 붙어도 됨). 요청 경로가 /v1/... 로 시작한다
 // 끝의 / 는 openapi-fetch 가 떼므로 // 가 안 생긴다 (AppError.test.ts)
+// 주소별 시간 제한: 관련 경험만 길게
+export function serverTimeoutFor(url: string): number {
+  return /\/v1\/related(\?|$)/.test(url) ? RELATED_TIMEOUT_MS : SERVER_TIMEOUT_MS;
+}
+
 export function createApiClient(
   baseUrl: string,
   getHooks: () => AuthHooks = () => noAuth,
@@ -76,7 +84,8 @@ export function createApiClient(
   // 주소가 비면 Request 를 만들다 TypeError 가 나서 미들웨어까지 못 온다 → 자리 주소를 넣고 onRequest 에서 막는다
   const client = createClient<paths>({
     baseUrl: baseUrl || 'http://api-url-missing.invalid',
-    ...(fetchImpl ? { fetch: fetchImpl } : {}),
+    // 모든 서버 요청에 시간 제한 (관련 경험 60초, 나머지 15초) — 진짜로 끊고 NETWORK(details.timeout)
+    fetch: createTimedFetch(() => fetchImpl ?? globalThis.fetch, serverTimeoutFor) as typeof fetch,
   });
   client.use(errorMiddleware(baseUrl, getHooks));
   return client;

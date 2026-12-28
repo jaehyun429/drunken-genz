@@ -21,9 +21,14 @@ export const ACTIVITY_SEARCH_MAX = 5;
 
 // 관련 경험 한 번에 받는 개수 — 서버 기본값과 같게 (server/app/constants.py RELATED_MAX)
 export const RELATED_PAGE_SIZE = 10;
-// 관련 경험은 서버가 임베딩 + Claude 재정렬을 해서 느림 (12/27 첫 호출 23초). 다른 서버 요청은 앱 타임아웃 없음 (OS 기본)
+// 관련 경험은 서버가 임베딩 + Claude 재정렬을 해서 느림 (12/27 첫 호출 23초) → 다른 요청(SERVER_TIMEOUT_MS)보다 길게
 // 60초 넘으면 끊고 에러(다시 시도) — 빈 결과와 헷갈리지 않게. 서버는 끊겨도 계산을 끝내 캐시하므로 다시 시도는 빠름
 export const RELATED_TIMEOUT_MS = 60_000;
+// 그 밖의 서버 요청·Supabase 요청 시간 제한 (12/28 — 앱을 오래 켜 둔 뒤 끝없이 멈추던 문제). 넘으면 에러 + 다시 시도
+export const SERVER_TIMEOUT_MS = 15_000;
+export const DB_TIMEOUT_MS = 15_000;
+// 서버 요청 전에 로그인 토큰을 가져오는 단계 (getSession — 만료됐으면 갱신 요청까지)
+export const TOKEN_TIMEOUT_MS = 10_000;
 // 이만큼 넘게 기다리면 "조금 오래 걸리고 있어요". TODO(기획): 문구·기준
 export const RELATED_SLOW_NOTICE_MS = 8_000;
 
