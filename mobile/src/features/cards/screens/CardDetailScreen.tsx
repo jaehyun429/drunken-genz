@@ -7,7 +7,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isAppError } from '@/api';
-import { REACTION_CHIPS } from '@/constants/choices';
+import { REACTION_CHIPS, REACTION_HELPFUL } from '@/constants/choices';
 import { CHIP_NOTE_MAX } from '@/constants/limits';
 import { useMyQuestion } from '@/features/question/hooks';
 import type { CardDetail } from '@/models';
@@ -124,7 +124,7 @@ function CardBody({ id, d, fromQuestion }: { id: string; d: CardDetail; fromQues
           </Box>
         ) : null}
 
-        {card.isMine ? null : <Reactions id={id} d={d} />}
+        {card.isMine ? null : <Reactions id={id} d={d} isMine={card.isMine} />}
 
         {/* Q&A (QA-01): 목록만 간단히. 익명 닉네임·나도 궁금해요·👍 화면은 회의 뒤 (ROADMAP) */}
         <View style={{ gap: 8 }}>
@@ -173,13 +173,18 @@ function TagGroup({ title, chips }: { title: string; chips: string[] }) {
   );
 }
 
-// 반응 (EXP-02-⑥) — 작성자에게는 안 보임. 칩은 서버 글자(REACTION_CHIPS, 명세_차이 B-07). 고르면 "어떤 점이 달랐나요?"(선택)
-function Reactions({ id, d }: { id: string; d: CardDetail }) {
+// 반응 (EXP-02-⑥) — 도움이 됐어요 / 관련성이 부족해요 → "어떤 점이 달랐나요?"(선택). 작성자에게는 '도움이 됐어요' 수만
+function Reactions({ id, d, isMine }: { id: string; d: CardDetail; isMine: boolean }) {
   const react = useReact(id);
   const [chip, setChip] = useState<string | null>(d.myReaction?.chip ?? null);
   const [note, setNote] = useState(d.myReaction?.note ?? '');
   const [infoOpen, setInfoOpen] = useState(false);
   const sent = d.myReaction && d.myReaction.chip === chip && (d.myReaction.note ?? '') === note;
+  if (isMine)
+    // 내 카드: 반응 칩 대신 받은 긍정 반응 수 (부정 반응은 작성자에게 안 보임)
+    return <Text style={{ color: WIRE.sub }}>{REACTION_HELPFUL} {d.helpfulReactions ?? 0}</Text>;
+  // 옛 칩(나도 그랬어 등)으로 남긴 반응은 고른 칩 없이 글로만 보여 줌 — 새로 고르면 바뀜
+  const legacy = d.myReaction && !(REACTION_CHIPS as readonly string[]).includes(d.myReaction.chip) && chip === d.myReaction.chip;
   return (
     <View style={{ gap: 8 }}>
       <Pressable accessibilityRole="button" accessibilityLabel="반응 안내" onPress={() => setInfoOpen((o) => !o)}>
@@ -190,12 +195,13 @@ function Reactions({ id, d }: { id: string; d: CardDetail }) {
           <Text style={{ color: WIRE.white }}>{REACTION_INFO}</Text>
         </View>
       ) : null}
+      {legacy ? <Text style={{ fontSize: 13, color: WIRE.sub }}>예전에 남긴 반응 · {d.myReaction!.chip}</Text> : null}
       <ChipWrap>
         {REACTION_CHIPS.map((c) => (
           <Chip key={c} label={c} selected={chip === c} onPress={() => setChip(c)} />
         ))}
       </ChipWrap>
-      {chip ? (
+      {chip && !legacy ? (
         <>
           <Field value={note} onChangeText={setNote} placeholder="어떤 점이 달랐나요? (선택)" maxLength={CHIP_NOTE_MAX} />
           <View style={{ flexDirection: 'row' }}>

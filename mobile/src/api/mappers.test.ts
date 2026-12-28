@@ -98,6 +98,13 @@ describe('모르는 enum 값 → unknown (응답 호환 규칙)', () => {
   });
 });
 
+describe('카드 반응 (EXP-02-⑥)', () => {
+  it('내 카드면 도움이 됐어요 수, 남의 카드면 null', () => {
+    expect(toCardDetail({ ...fx.cardDetail, helpful_reactions: 3 }).helpfulReactions).toBe(3);
+    expect(toCardDetail({ ...fx.cardDetail, helpful_reactions: null }).helpfulReactions).toBeNull();
+  });
+});
+
 describe('질문·분석', () => {
   it('분석: 패턴·근거·담은 질문', () => {
     const a = toAnalysis(fx.analysisOut);

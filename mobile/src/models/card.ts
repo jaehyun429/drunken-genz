@@ -76,6 +76,8 @@ export type CardDetail = {
   qa: CardQa[];
   // 내가 남긴 반응. 없으면 null (반응은 작성자에게 안 보임)
   myReaction: { chip: string; note: string | null } | null;
+  // 내 카드일 때만: '도움이 됐어요' 받은 수 (#55, 작성자에게는 긍정 반응만 — EXP-02-⑥). 남의 카드면 null
+  helpfulReactions: number | null;
 };
 
 // 질문에 붙는 남의 경험 + 왜 붙었는지 (reason 은 null 일 수 있음)

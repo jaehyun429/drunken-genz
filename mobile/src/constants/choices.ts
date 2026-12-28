@@ -83,6 +83,8 @@ export const CONDITION_VALUES: Record<ConditionKey, readonly string[]> = {
 export const ONE_LINER_TEMPLATES = ['~할 때 ~해서 좋았어', '~했지만 ~했어', '다음엔 ~해보고 싶어'] as const;
 export type OneLinerTemplate = (typeof ONE_LINER_TEMPLATES)[number];
 
-// 반응 (남의 카드, EXP-02-⑥). DB·서버가 이 글자만 받는다 (server/app/constants.py REACTION_CHIPS, db/006 check)
-// 지은님 프로토타입(12/10)은 "도움이 됐어요 / 관련성이 부족해요" — 서버와 다름 (명세_차이 B-07). 바뀌면 서버·DB 먼저
-export const REACTION_CHIPS = ['나도 그랬어', '나는 반대였어', '다른 상황이었어'] as const;
+// 반응 (남의 카드, EXP-02-⑥, 기능명세서 12/28): 도움이 됐어요 / 관련성이 부족해요
+// 서버·DB(#51 db/011)는 옛 세 개("나도 그랬어"·"나는 반대였어"·"다른 상황이었어")도 받지만 앱은 명세 두 개만 보냄 (명세_차이 B-07)
+export const REACTION_CHIPS = ['도움이 됐어요', '관련성이 부족해요'] as const;
+// 작성자에게 개수로 보이는 긍정 반응 (server constants REACTION_HELPFUL)
+export const REACTION_HELPFUL = '도움이 됐어요';

@@ -117,6 +117,7 @@ export function toCardDetail(raw: S['CardDetail']): CardDetail {
     },
     qa: raw.qa.map(toCardQa),
     myReaction: raw.my_reaction ? { chip: raw.my_reaction, note: raw.my_reaction_note ?? null } : null,
+    helpfulReactions: raw.helpful_reactions ?? null,
   };
 }
 
