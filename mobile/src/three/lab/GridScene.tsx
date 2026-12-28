@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 
 import { THREE, useFrame, useThree } from '../r3f';
-import type { LabAssets } from './assets';
+import type { BlockAssets } from '../assets';
 import type { Shape } from '../layouts/tower';
 import { PAINT_COLORS } from '../theme';
 import type { Rgb } from './color';
@@ -32,7 +32,7 @@ function cellPosition({ row, column }: Cell, view: ViewAngle): [number, number, 
 }
 
 type Props = {
-  assets: LabAssets;
+  assets: BlockAssets;
   tuning: Tuning;
   glossy: boolean;
   view: ViewAngle;

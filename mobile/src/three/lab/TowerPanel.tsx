@@ -5,13 +5,13 @@ import { Button, Text, View } from 'react-native';
 import { assignBlocks } from '../display';
 import { towerLayout } from '../layouts/tower';
 import { Canvas } from '../r3f';
-import type { LabAssets } from './assets';
+import type { BlockAssets } from '../assets';
 import { MAX_COUNT, type Tuning } from './constants';
 import type { Stats } from './parts';
 import { presetInputs, TOWER_PRESETS, type TowerPreset } from './presets';
 import { TowerScene } from './TowerScene';
 
-type Props = { assets: LabAssets; tuning: Tuning; glossy: boolean; onStats: (stats: Stats) => void };
+type Props = { assets: BlockAssets; tuning: Tuning; glossy: boolean; onStats: (stats: Stats) => void };
 
 export function TowerPanel({ assets, tuning, glossy, onStats }: Props) {
   const [count, setCount] = useState(5);

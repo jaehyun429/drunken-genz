@@ -3,16 +3,17 @@
 import { useEffect, useState } from 'react';
 import { Button, Text, View } from 'react-native';
 
-import { loadLabAssets, type LabAssets } from './assets';
+import { loadBlockAssets, type BlockAssets } from '../assets';
+import { AppPreview } from './AppPreview';
 import { DEFAULT_GLOSSY, DEFAULT_TUNING, TUNING_CONTROLS, type Tuning, type ViewAngle } from './constants';
 import { GridPanel } from './GridPanel';
 import type { Stats } from './parts';
 import { TowerPanel } from './TowerPanel';
 
 export function Lab3d() {
-  const [assets, setAssets] = useState<LabAssets | null>(null);
+  const [assets, setAssets] = useState<BlockAssets | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<'tower' | 'grid'>('tower');
+  const [mode, setMode] = useState<'app' | 'tower' | 'grid'>('app');
   const [tuning, setTuning] = useState<Tuning>(DEFAULT_TUNING);
   const [glossy, setGlossy] = useState(DEFAULT_GLOSSY);
   const [view, setView] = useState<ViewAngle>('front');
@@ -20,7 +21,7 @@ export function Lab3d() {
 
   useEffect(() => {
     let alive = true;
-    loadLabAssets().then(
+    loadBlockAssets().then(
       (loaded) => alive && setAssets(loaded),
       (reason) => alive && setError(String(reason)),
     );
@@ -35,7 +36,9 @@ export function Lab3d() {
   return (
     <View testID="lab3d" style={{ gap: 8, backgroundColor: 'white' }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
-        <Button title={mode === 'tower' ? '색 격자 보기' : '탑 보기'} onPress={() => setMode(mode === 'tower' ? 'grid' : 'tower')} />
+        <Button title="앱 화면 보기" disabled={mode === 'app'} onPress={() => setMode('app')} />
+        <Button title="탑 보기" disabled={mode === 'tower'} onPress={() => setMode('tower')} />
+        <Button title="색 격자 보기" disabled={mode === 'grid'} onPress={() => setMode('grid')} />
         {TUNING_CONTROLS.map(({ key, label, step, min, max }) => (
           <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Button title="−" accessibilityLabel={`${key} 내리기`} onPress={() => nudge(key, -step, min, max)} />
@@ -52,6 +55,7 @@ export function Lab3d() {
       <Text testID="hud">draw {stats?.calls ?? '-'} · tris {stats?.triangles ?? '-'} · fps {stats?.fps ?? '-'}</Text>
       {error ? <Text>불러오기 실패: {error}</Text> : null}
       {!assets && !error ? <Text>불러오는 중</Text> : null}
+      {mode === 'app' ? <AppPreview onStats={setStats} /> : null}
       {assets && mode === 'tower' ? <TowerPanel assets={assets} tuning={tuning} glossy={glossy} onStats={setStats} /> : null}
       {assets && mode === 'grid' ? <GridPanel assets={assets} tuning={tuning} glossy={glossy} view={view} onStats={setStats} /> : null}
     </View>

@@ -1,18 +1,11 @@
-// 3D 실험실 상수. 굳으면 P5 에서 theme.ts 등으로 옮긴다
+// 3D 실험실에서만 쓰는 상수. 앱에도 쓰는 값은 ../tuning.ts
 import type { Shape } from '../layouts/tower';
+import type { Tuning } from '../tuning';
+
+export * from '../tuning';
 
 export const SHAPES: readonly Shape[] = ['roof', 'block', 'pillar', 'beam', 'arch'];
 
-// 원본 GLB 재질 값 (paint 는 광택을 켰을 때만 쓴다)
-export const ROUGHNESS = { paint: 0.76, wood: 0.51 } as const;
-
-// scripts/optimize-models.mjs 의 PAINT_MEAN 과 같은 값 (지금 구워진 paint.jpg 의 평균 밝기)
-export const BAKED_PAINT_MEAN = 0.93;
-
-export type Tuning = { paintMean: number; hemi: number; key: number; fill: number };
-
-// 무광 페인트에서 블록 정면이 HEX 에 가장 가까운 값. SPEC 4.2 는 주광 2.2 (v1.2 때 이 값으로 갱신)
-export const DEFAULT_TUNING: Tuning = { paintMean: BAKED_PAINT_MEAN, hemi: 1.7, key: 3.2, fill: 0.5 };
 // TODO(디자인): D-16 무광 확정. 광택은 비교용으로만 남긴다
 export const DEFAULT_GLOSSY = false;
 
@@ -22,16 +15,6 @@ export const TUNING_CONTROLS: { key: keyof Tuning; label: string; step: number; 
   { key: 'key', label: '주광 (Directional)', step: 0.1, min: 0, max: 6 },
   { key: 'fill', label: '보조광 (Directional)', step: 0.1, min: 0, max: 3 },
 ];
-
-// SPEC 4.2 조명 색·방향, 배경
-export const LIGHTS = {
-  hemiSky: '#ffffff',
-  hemiGround: '#a7b2d4',
-  keyPosition: [-2.5, 6, 8],
-  fillPosition: [4, 2, -3],
-  fillColor: '#dfe6ff',
-} as const;
-export const BACKGROUND = { top: '#F3F5F9', bottom: '#A9BBDF' } as const;
 
 export type ViewAngle = 'front' | 'angled';
 // 카메라 방향. 정면도 SPEC 4.3 처럼 조금 위에서 본다 (거리 × 0.14)
@@ -54,5 +37,3 @@ export const FRONT_PATCH: Record<Shape, { y: number; z: number; halfW: number; h
 // 탑 장면. 카메라 방식은 SPEC 4.3 (FOV 30°, 탑이 화면 높이의 60%, 높이 = 거리 × 0.14)
 export const TOWER_CAMERA = { fov: 30, fill: 0.6, margin: 1.4, minWidth: 4.4, rise: 0.14 } as const;
 export const MAX_COUNT = 15;
-// 바닥 블롭 그림자
-export const SHADOW = { color: '#4A5678', opacity: 0.35, width: 6.4, depth: 4.2 } as const;

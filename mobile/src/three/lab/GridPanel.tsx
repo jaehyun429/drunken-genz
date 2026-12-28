@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 
 import { Canvas } from '../r3f';
 import { PAINT_COLORS } from '../theme';
-import type { LabAssets } from './assets';
+import type { BlockAssets } from '../assets';
 import { deltaE, hexToRgb, rgbToHex } from './color';
 import { GRID, type Tuning, type ViewAngle } from './constants';
 import { CELLS, GridScene, WOOD_ROW, type Reading } from './GridScene';
@@ -13,7 +13,7 @@ import type { Stats } from './parts';
 // 색칩: 블록 바로 오른쪽 아래. 모양별 절반 폭
 const HALF_WIDTH = { roof: 1.41, block: 1, pillar: 0.8, beam: 2, arch: 2 } as const;
 
-type Props = { assets: LabAssets; tuning: Tuning; glossy: boolean; view: ViewAngle; onStats: (stats: Stats) => void };
+type Props = { assets: BlockAssets; tuning: Tuning; glossy: boolean; view: ViewAngle; onStats: (stats: Stats) => void };
 
 export function GridPanel({ assets, tuning, glossy, view, onStats }: Props) {
   const [reading, setReading] = useState<Reading | null>(null);

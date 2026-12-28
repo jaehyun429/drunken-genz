@@ -1,30 +1,30 @@
-// GLB 에서 형태만 꺼내고 텍스처는 따로 읽는다. 재질은 GridScene 이 만든다 (GLB 재질은 안 씀)
+// GLB 에서 형태만 꺼내고 텍스처는 따로 읽는다. 재질은 코드가 만든다 (GLB 재질은 안 씀)
 /* eslint-disable @typescript-eslint/no-require-imports -- 에셋 파일은 require 로 불러야 Metro 가 묶는다 */
 import { Asset } from 'expo-asset';
 
-import { GLTFLoader, THREE } from '../r3f';
-import type { Shape } from '../layouts/tower';
+import { GLTFLoader, THREE } from './r3f';
+import type { Shape } from './layouts/tower';
 
 const PAINTED: Record<Shape, number> = {
-  roof: require('../../../assets/three/models/roof.glb'),
-  block: require('../../../assets/three/models/painted-block.glb'),
-  pillar: require('../../../assets/three/models/painted-pillar.glb'),
-  beam: require('../../../assets/three/models/painted-beam.glb'),
-  arch: require('../../../assets/three/models/painted-arch.glb'),
+  roof: require('../../assets/three/models/roof.glb'),
+  block: require('../../assets/three/models/painted-block.glb'),
+  pillar: require('../../assets/three/models/painted-pillar.glb'),
+  beam: require('../../assets/three/models/painted-beam.glb'),
+  arch: require('../../assets/three/models/painted-arch.glb'),
 };
 // roof 는 나무 버전이 없다 (roof 는 경험이 아니라 미완성 상태가 없음)
 const WOOD: Partial<Record<Shape, number>> = {
-  block: require('../../../assets/three/models/wood-block.glb'),
-  pillar: require('../../../assets/three/models/wood-pillar.glb'),
-  beam: require('../../../assets/three/models/wood-beam.glb'),
+  block: require('../../assets/three/models/wood-block.glb'),
+  pillar: require('../../assets/three/models/wood-pillar.glb'),
+  beam: require('../../assets/three/models/wood-beam.glb'),
   // TODO(디자인): wood-arch 재수령 — 지금은 painted-arch 와 같은 형태
-  arch: require('../../../assets/three/models/wood-arch.glb'),
+  arch: require('../../assets/three/models/wood-arch.glb'),
 };
-const PAINT_TEXTURE: number = require('../../../assets/three/textures/paint.jpg');
-const WOOD_TEXTURE: number = require('../../../assets/three/textures/wood.jpg');
+const PAINT_TEXTURE: number = require('../../assets/three/textures/paint.jpg');
+const WOOD_TEXTURE: number = require('../../assets/three/textures/wood.jpg');
 
 type Geometries = Partial<Record<Shape, THREE.BufferGeometry>>;
-export type LabAssets = {
+export type BlockAssets = {
   painted: Geometries;
   wood: Geometries;
   paintMap: THREE.Texture;
@@ -60,7 +60,7 @@ async function loadTexture(module: number) {
   return texture;
 }
 
-export async function loadLabAssets(): Promise<LabAssets> {
+export async function loadBlockAssets(): Promise<BlockAssets> {
   const [painted, wood, paintMap, woodMap] = await Promise.all([
     loadGeometries(PAINTED),
     loadGeometries(WOOD),
