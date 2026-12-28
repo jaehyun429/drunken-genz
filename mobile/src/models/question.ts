@@ -28,6 +28,20 @@ export const PATTERN_FEEDBACKS = ['yes', 'edit', 'no', 'later'] as const;
 export type PatternFeedback = (typeof PATTERN_FEEDBACKS)[number];
 export const PATTERN_REASKS = ['more_evidence', 'repeated'] as const;
 export type PatternReask = (typeof PATTERN_REASKS)[number];
+// 선택 기준 문장 응답. '아니에요'는 응답이 아니라 새 문장 받기 (POST /analysis/criteria/retry)
+export const CRITERIA_FEEDBACKS = ['yes', 'edit', 'later'] as const;
+export type CriteriaFeedback = (typeof CRITERIA_FEEDBACKS)[number];
+
+// 선택 기준 문장 (ANA-01-④, 12/28 서버 임시 기준). 문장이 없으면 private·public 둘 다 null
+export type Criteria = {
+  private: string | null; // 나만 보기용
+  public: string | null; // 공개용 (내보내기에 쓰임)
+  retryLeft: number; // 오늘 새 문장을 더 받을 수 있는 횟수
+  feedback: OrUnknown<CriteriaFeedback> | null;
+  editedPrivate: string | null; // 고친 문장 — 화면은 이걸 먼저
+  editedPublic: string | null;
+  reask: boolean; // '아직 모르겠어요' 뒤 근거가 늘었음 → 다시 물음
+};
 
 export type Pattern = {
   id: string;
@@ -46,7 +60,7 @@ export type Analysis = {
   locked: boolean;
   recordCount: number;
   patterns: Pattern[];
-  criteria: { private: string | null; public: string | null };
+  criteria: Criteria;
   savedQuestions: SavedQuestion[];
   lastUpdated: string | null;
   hasNewRecords: boolean;

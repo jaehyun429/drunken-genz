@@ -197,19 +197,45 @@ export const analysisOut = {
     {
       id: 'pattern-1',
       text: '일정이 밀리면 먼저 범위를 줄이는 편이에요',
-      evidence: [{ experience_id: 'exp-1', activity_name: '동아리 홍보', log_id: null, log_date: null }],
+      evidence: [
+        { experience_id: 'exp-1', activity_name: '동아리 홍보', log_id: null, log_date: null },
+        { experience_id: 'exp-2', activity_name: '학과 축제 스태프', log_id: 'log-1', log_date: '2026-12-10' },
+      ],
       feedback: null,
       edited_text: null,
       reask: null,
       reask_new_count: null,
     },
+    {
+      id: 'pattern-2',
+      text: '처음 보는 사람에게 먼저 말을 거는 역할을 맡아요',
+      evidence: [
+        { experience_id: 'exp-2', activity_name: '학과 축제 스태프', log_id: null, log_date: null },
+        { experience_id: 'exp-3', activity_name: '카페 아르바이트', log_id: null, log_date: null },
+      ],
+      feedback: null,
+      edited_text: null,
+      reask: 'repeated',
+      reask_new_count: 2,
+    },
   ],
-  criteria: { private: null, public: null },
+  criteria: {
+    private: '직접 사람을 만나 반응을 보는 자리를 먼저 고르는 편이에요.',
+    public: '사람들의 반응을 바로 볼 수 있는지를 보고 활동을 골라요.',
+    retry_left: 3,
+    feedback: null,
+    edited_private: null,
+    edited_public: null,
+    reask: false,
+  },
   saved_questions: [savedQuestion],
   last_updated: '2026-12-20T09:00:00Z',
   has_new_records: false,
-  reask_count: 0,
+  reask_count: 1,
 } satisfies S['AnalysisOut'];
+
+// '아니에요 → 새 문장' 뒤 (mock)
+export const criteriaRetried = { private: '마감이 분명한 일을 맡을 때 더 오래 버티는 편이에요.', public: '마감과 맡은 몫이 분명한지를 보고 활동을 골라요.' };
 
 export const analysisLocked = {
   ...analysisOut,
@@ -218,6 +244,8 @@ export const analysisLocked = {
   patterns: [],
   saved_questions: [],
   last_updated: null,
+  criteria: { private: null, public: null, retry_left: 0, feedback: null, edited_private: null, edited_public: null, reask: false },
+  reask_count: 0,
 } satisfies S['AnalysisOut'];
 
 export const answerOut = { id: 'wm-1', answered_at: '2026-12-21T09:00:00Z' } satisfies S['AnswerOut'];
@@ -307,11 +335,13 @@ export const searchAll = {
         status: 'waiting',
         is_mine: false,
         matches: [{ field: 'question', key: null, text: '예비 창업자랑 같이 했나요?', start: 0, end: 5 }],
+        answer_hidden: false,
       },
     ],
     total: 1,
     next_cursor: null,
   },
+  suggestions: [],
 } satisfies S['SearchOut'];
 
 // ── 서버 미구현 7개 (소윤, 손으로 쓴 타입) ──

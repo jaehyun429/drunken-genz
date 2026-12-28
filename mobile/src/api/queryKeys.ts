@@ -62,7 +62,6 @@ export const invalidate = {
       qc.invalidateQueries({ queryKey: ['cards', 'list'] }),
     ]),
   // 분석 피드백 → 분석
-  afterPatternFeedback: (qc: QueryClient) => qc.invalidateQueries({ queryKey: queryKeys.analysis }),
   // 공개 확정·내리기·설정 → 그 기록의 공개 상태 + 카드 전부(내 카드가 목록·상세에 보이거나 사라짐)
   // + 보관소(내 경험의 visibility·published_at 이 바뀜, P2-T4)
   afterPublish: (qc: QueryClient, experienceId: string) =>

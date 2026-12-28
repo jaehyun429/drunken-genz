@@ -133,6 +133,7 @@ export const questionRowBase = {
   memo: null,
   answer: null,
   answered_at: null,
+  done_answer: null,
   is_done: false,
   done_dismissed: false,
   done_experience_id: null,

@@ -12,6 +12,8 @@ import type {
   ExperienceInput,
   MyExperience,
   Analysis,
+  Criteria,
+  CriteriaFeedback,
   AnswerResult,
   BatchStarted,
   Card,
@@ -84,6 +86,10 @@ export interface QuestionRepo {
 export interface AnalysisRepo {
   get(options?: { force?: boolean }): Promise<Analysis>;
   feedback(input: { patternId: string; feedback: PatternFeedback; editedText?: string | null }): Promise<Pattern>;
+  // 선택 기준 문장: 맞아요·수정할게요·아직 모르겠어요 (edit 는 보낸 문장만 바뀜). Claude 안 부름
+  criteriaFeedback(input: { feedback: CriteriaFeedback; editedPrivate?: string | null; editedPublic?: string | null }): Promise<Criteria>;
+  // '아니에요' → 새 문장 (💰 Claude, 하루 3회 → ANALYSIS_CRITERIA_LIMIT)
+  criteriaRetry(): Promise<Criteria>;
 }
 
 // ── 서버에 있는 것 (소윤, 응답 타입은 손으로) ──

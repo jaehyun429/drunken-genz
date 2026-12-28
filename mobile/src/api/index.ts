@@ -7,6 +7,7 @@ import { SESSION_MODE } from '@/auth/sessionMode';
 
 import { createMockRepos } from './mock';
 import { createRealActivityRepo } from './real/activities';
+import { createRealAnalysisRepo } from './real/analysis';
 import { createRealArchiveRepo } from './real/archive';
 import { createRealCardRepo } from './real/cards';
 import { createRealLogRepo } from './real/logs';
@@ -26,7 +27,7 @@ export const repos: Repos = {
   myQuestions: SESSION_MODE.kind === 'real' ? createRealMyQuestionsRepo() : mock.myQuestions, // P2-T6: 질문 목록 읽기 (Claude 안 부름)
   // P2-T6: 💰 regenerate·retry 는 Claude 호출. real 세션이면 서버로 (서버 주소 EXPO_PUBLIC_API_URL)
   questions: SESSION_MODE.kind === 'real' ? createRealQuestionRepo() : mock.questions,
-  analysis: mock.analysis, // TODO(P2-T9): real — /analysis·/analysis/feedback
+  analysis: real ? createRealAnalysisRepo() : mock.analysis, // 서버 /analysis·/feedback·/criteria/* (12/28 main #53·#54·#58). 💰 처음·다시 분석·새 문장
   publish: real ? createRealPublishRepo() : mock.publish, // 서버 /publish/* (12/27). Claude 안 부름
   activities: SESSION_MODE.kind === 'real' ? createRealActivityRepo() : mock.activities, // GET /activities/search (Claude 안 부름)
   pii: real ? createRealPiiRepo() : mock.pii, // POST /pii-check (정규식, Claude 안 부름)

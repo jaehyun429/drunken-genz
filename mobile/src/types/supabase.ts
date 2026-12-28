@@ -296,6 +296,42 @@ export type Database = {
           },
         ]
       }
+      helpful_reason: {
+        Row: {
+          chip: string
+          created_at: string
+          id: string
+          qa_id: string
+          text: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chip: string
+          created_at?: string
+          id?: string
+          qa_id: string
+          text?: string | null
+          user_id: string
+        }
+        Update: {
+          chip?: string
+          created_at?: string
+          id?: string
+          qa_id?: string
+          text?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "helpful_reason_qa_id_fkey"
+            columns: ["qa_id"]
+            isOneToOne: false
+            referencedRelation: "qa"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification: {
         Row: {
           count: number
@@ -599,6 +635,7 @@ export type Database = {
           answered_at: string | null
           axis: string | null
           created_at: string
+          done_answer: string | null
           done_dismissed: boolean
           done_experience_id: string | null
           experience_id: string | null
@@ -623,6 +660,7 @@ export type Database = {
           answered_at?: string | null
           axis?: string | null
           created_at?: string
+          done_answer?: string | null
           done_dismissed?: boolean
           done_experience_id?: string | null
           experience_id?: string | null
@@ -646,6 +684,7 @@ export type Database = {
           answered_at?: string | null
           axis?: string | null
           created_at?: string
+          done_answer?: string | null
           done_dismissed?: boolean
           done_experience_id?: string | null
           experience_id?: string | null
@@ -858,8 +897,134 @@ export type Database = {
           },
         ]
       }
+      report: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          note: string | null
+          qa_id: string
+          reason: string
+          reporter_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          resolved_reason: string | null
+          status: string
+          target: string
+          writer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          qa_id: string
+          reason: string
+          reporter_id: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolved_reason?: string | null
+          status?: string
+          target: string
+          writer_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          qa_id?: string
+          reason?: string
+          reporter_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolved_reason?: string | null
+          status?: string
+          target?: string
+          writer_id?: string
+        }
+        Relationships: []
+      }
+      saved_activity: {
+        Row: {
+          activity_id: string
+          created_at: string
+          notified_at: string | null
+          notify: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          created_at?: string
+          notified_at?: string | null
+          notify?: boolean
+          user_id: string
+        }
+        Update: {
+          activity_id?: string
+          created_at?: string
+          notified_at?: string | null
+          notify?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_activity_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "official_activity"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      write_restriction: {
+        Row: {
+          lifted_at: string | null
+          lifted_by: string | null
+          restricted_until: string | null
+          strikes: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          lifted_at?: string | null
+          lifted_by?: string | null
+          restricted_until?: string | null
+          strikes?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          lifted_at?: string | null
+          lifted_by?: string | null
+          restricted_until?: string | null
+          strikes?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
+      admin_report_queue: {
+        Row: {
+          activity_name: string | null
+          content: string | null
+          created_at: string | null
+          note: string | null
+          qa_exists: boolean | null
+          qa_id: string | null
+          reason: string | null
+          report_id: string | null
+          same_reports: number | null
+          target: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       experience_public: {
         Row: {
           accept_questions: boolean | null
@@ -898,6 +1063,18 @@ export type Database = {
     Functions: {
       activity_search_text: {
         Args: { aliases: string[]; name: string }
+        Returns: string
+      }
+      admin_delete_report: {
+        Args: { p_by: string; p_reason: string; p_report: string }
+        Returns: string
+      }
+      admin_lift_restriction: {
+        Args: { p_by: string; p_user: string }
+        Returns: string
+      }
+      admin_restore_report: {
+        Args: { p_by: string; p_report: string }
         Returns: string
       }
       contact_like: { Args: { s: string }; Returns: boolean }

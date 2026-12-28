@@ -1,9 +1,9 @@
 // 에러 코드 한 곳 (CLAUDE.md 14장, ROUTING 6장). 화면은 code 만 보고 문구를 고른다
 // 에러가 서버에서 왔는지 DB 에서 왔는지는 화면이 모른다 — src/api 가 둘 다 AppError { code } 로 바꿔 올린다
 
-import { NICKNAME_MAX, NICKNAME_MIN, QA_DAILY_MAX, QA_PER_CARD_MAX, QUESTION_SAVE_MAX } from './limits';
+import { ANALYSIS_CRITERIA_RETRY_PER_DAY, NICKNAME_MAX, NICKNAME_MIN, QA_DAILY_MAX, QA_PER_CARD_MAX, QUESTION_SAVE_MAX } from './limits';
 
-// 서버 코드: API 명세 0번 = server/app/errors.py ERROR_HTTP 와 같은 14개. 서버에 추가되면 여기도 추가
+// 서버 코드: API 명세 0번 = server/app/errors.py ERROR_HTTP 와 같은 16개 (12/28 main: ANALYSIS_CRITERIA_LIMIT·WRITE_RESTRICTED). 서버에 추가되면 여기도 추가
 export const SERVER_ERROR_CODES = [
   'UNAUTHENTICATED',
   'FORBIDDEN',
@@ -13,10 +13,12 @@ export const SERVER_ERROR_CODES = [
   'PUBLISH_PREVIEW_STALE',
   'QUESTION_REGEN_LIMIT',
   'QUESTION_SAVE_LIMIT',
+  'ANALYSIS_CRITERIA_LIMIT',
   'QA_DAILY_LIMIT',
   'QA_PER_CARD_LIMIT',
   'HELPFUL_ALREADY_SENT',
   'PROFILE_VERIFICATION_REQUIRED',
+  'WRITE_RESTRICTED',
   'AI_UNAVAILABLE',
   'INTERNAL',
 ] as const;
@@ -58,6 +60,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   PUBLISH_PREVIEW_STALE: '공개 내용이 바뀌었어요. 미리보기를 다시 확인해 주세요',
   QUESTION_REGEN_LIMIT: '질문은 조금 뒤에 다시 만들 수 있어요',
   QUESTION_SAVE_LIMIT: `질문은 ${QUESTION_SAVE_MAX}개까지 담을 수 있어요`,
+  ANALYSIS_CRITERIA_LIMIT: `새 문장은 하루 ${ANALYSIS_CRITERIA_RETRY_PER_DAY}번까지 받을 수 있어요`,
+  WRITE_RESTRICTED: '신고가 쌓여 잠시 글을 쓸 수 없어요',
   QA_DAILY_LIMIT: `질문은 하루 ${QA_DAILY_MAX}개까지 남길 수 있어요`,
   QA_PER_CARD_LIMIT: `이 경험에는 질문을 ${QA_PER_CARD_MAX}개까지 남길 수 있어요`,
   HELPFUL_ALREADY_SENT: '이미 도움이 된 이유를 보냈어요',

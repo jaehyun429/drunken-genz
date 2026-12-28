@@ -1,6 +1,7 @@
 // mock 저장소 (ROADMAP P2-T11). __fixtures__ 응답을 mappers 에 통과시켜 돌려준다 → real 로 바꿔도 모델이 같다
 // 쓰기는 이 객체의 메모리에만 (새로고침하면 사라짐). 규칙 에러도 흉내 낸다 (config.ts MOCK_SPECIAL_ID)
 import {
+  ANALYSIS_CRITERIA_RETRY_PER_DAY,
   ACTIVITY_SEARCH_MAX,
   ACTIVITY_SEARCH_MIN_CHARS,
   QA_DAILY_MAX,
@@ -17,6 +18,7 @@ import * as fx from '../__fixtures__/server';
 import {
   toActivitySearch,
   toAnalysis,
+  toCriteria,
   toAnswerResult,
   toCardDetail,
   toCardPage,
@@ -79,6 +81,7 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
   let qaAskedToday = 0;
   const helpfulSentCards = new Set<string>();
   const patterns: S['Pattern'][] = clone(fx.analysisOut.patterns);
+  const criteria: S['Criteria'] = clone(fx.analysisOut.criteria);
   // 공개 상태 (기록별)
   const publishState: Record<string, { hash: string; status: S['CardDetail']['card'] & { visibility: string } }> = {};
 
@@ -138,7 +141,7 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
         await mockDelay();
         if (compact(q).length < 2) {
           const empty = { items: [], total: 0, next_cursor: null };
-          return toSearchResult({ activities: empty, content: empty, qa: empty });
+          return toSearchResult({ activities: empty, content: empty, qa: empty, suggestions: [] });
         }
         const all = clone(fx.searchAll);
         if (group === 'all') return toSearchResult(all);
@@ -146,6 +149,7 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
           activities: group === 'activities' ? all.activities : null,
           content: group === 'content' ? all.content : null,
           qa: group === 'qa' ? all.qa : null,
+          suggestions: [],
         });
       },
     },
@@ -180,7 +184,26 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
     analysis: {
       async get() {
         await mockDelay();
-        return toAnalysis({ ...clone(fx.analysisOut), patterns: clone(patterns) });
+        return toAnalysis({ ...clone(fx.analysisOut), patterns: clone(patterns), criteria: clone(criteria) });
+      },
+      async criteriaFeedback({ feedback, editedPrivate = null, editedPublic = null }) {
+        await mockDelay();
+        if (criteria.private == null && criteria.public == null) throw notFound(); // 문장이 아직 없음
+        criteria.feedback = feedback;
+        criteria.reask = false;
+        if (feedback === 'edit') {
+          if (editedPrivate != null) criteria.edited_private = editedPrivate;
+          if (editedPublic != null) criteria.edited_public = editedPublic;
+        }
+        return toCriteria(clone(criteria));
+      },
+      async criteriaRetry() {
+        await mockDelay();
+        if (criteria.retry_left <= 0) throw new AppError('ANALYSIS_CRITERIA_LIMIT', 'mock', { status: 429, details: { limit: ANALYSIS_CRITERIA_RETRY_PER_DAY } });
+        criteria.retry_left -= 1;
+        // 응답과 고친 문장은 지워짐 (API 명세 /criteria/retry)
+        Object.assign(criteria, { private: fx.criteriaRetried.private, public: fx.criteriaRetried.public, feedback: null, edited_private: null, edited_public: null, reask: false });
+        return toCriteria(clone(criteria));
       },
       async feedback({ patternId, feedback, editedText = null }) {
         await mockDelay();

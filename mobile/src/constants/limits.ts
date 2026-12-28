@@ -11,6 +11,12 @@ export const QUESTION_SAVE_MAX = 20; // 질문 담기
 // 더 적어보기 답 한 줄 (db/003 question_answer_check 1~80자, server constants QUESTION_ANSWER_MAX)
 export const QUESTION_ANSWER_MAX = 80;
 export const QA_DAILY_MAX = 5; // Q&A 하루
+
+// 분석 (ANA-01, 기능명세서 15장 · server constants ANALYSIS_*)
+export const ANALYSIS_MIN_RECORDS = 3; // 경험 + 회차 기록이 이만큼 안 되면 잠김 (서버가 locked 로 알려 줌, 안내 글자용)
+export const ANALYSIS_PATTERNS_SHOWN = 3; // 처음 보이는 패턴 수. 서버는 최대 5개, 더보기로 나머지
+export const ANALYSIS_EDIT_MAX = 60; // "수정할게요"로 고친 패턴·선택 기준 문장 (ANA-01b-①)
+export const ANALYSIS_CRITERIA_RETRY_PER_DAY = 3; // 선택 기준 문장 '아니에요 → 새 문장' 하루 (한국 시간)
 export const QA_PER_CARD_MAX = 3; // Q&A 카드당
 
 // Q&A 질문 글자 수 (CLAUDE.md 7장 "10~100자")
@@ -26,6 +32,8 @@ export const RELATED_PAGE_SIZE = 10;
 // 관련 경험은 서버가 임베딩 + Claude 재정렬을 해서 느림 (12/27 첫 호출 23초) → 다른 요청(SERVER_TIMEOUT_MS)보다 길게
 // 60초 넘으면 끊고 에러(다시 시도) — 빈 결과와 헷갈리지 않게. 서버는 끊겨도 계산을 끝내 캐시하므로 다시 시도는 빠름
 export const RELATED_TIMEOUT_MS = 60_000;
+// 분석·선택 기준 새 문장도 서버가 그 자리에서 Claude 를 불러 계산 (처음·다시 분석 때) → 관련 경험과 같은 60초
+export const ANALYSIS_TIMEOUT_MS = 60_000;
 // 그 밖의 서버 요청·Supabase 요청 시간 제한 (12/28 — 앱을 오래 켜 둔 뒤 끝없이 멈추던 문제). 넘으면 에러 + 다시 시도
 export const SERVER_TIMEOUT_MS = 15_000;
 export const DB_TIMEOUT_MS = 15_000;

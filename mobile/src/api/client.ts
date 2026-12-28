@@ -7,7 +7,7 @@ import type { paths } from '@server-api';
 import { AppError, fromNetworkError, fromServerResponse } from './AppError';
 import { costLabelFor, countCost } from './costMeter';
 import { createTimedFetch, withTimeout } from './timedFetch';
-import { RELATED_TIMEOUT_MS, SERVER_TIMEOUT_MS, TOKEN_TIMEOUT_MS } from '@/constants/limits';
+import { ANALYSIS_TIMEOUT_MS, RELATED_TIMEOUT_MS, SERVER_TIMEOUT_MS, TOKEN_TIMEOUT_MS } from '@/constants/limits';
 
 export type ApiClient = Client<paths>;
 
@@ -73,7 +73,10 @@ function errorMiddleware(baseUrl: string, getHooks: () => AuthHooks): Middleware
 // 끝의 / 는 openapi-fetch 가 떼므로 // 가 안 생긴다 (AppError.test.ts)
 // 주소별 시간 제한: 관련 경험만 길게
 export function serverTimeoutFor(url: string): number {
-  return /\/v1\/related(\?|$)/.test(url) ? RELATED_TIMEOUT_MS : SERVER_TIMEOUT_MS;
+  if (/\/v1\/related(\?|$)/.test(url)) return RELATED_TIMEOUT_MS;
+  // 분석·새 문장은 서버가 그 자리에서 Claude 계산 (응답만 바꾸는 feedback 은 보통 시간)
+  if (/\/v1\/analysis(\/criteria\/retry)?(\?|$)/.test(url)) return ANALYSIS_TIMEOUT_MS;
+  return SERVER_TIMEOUT_MS;
 }
 
 export function createApiClient(

@@ -3,6 +3,7 @@
 import type { components } from '@server-api';
 
 import {
+  CRITERIA_FEEDBACKS,
   PATTERN_FEEDBACKS,
   PATTERN_REASKS,
   PII_TYPES,
@@ -12,6 +13,7 @@ import {
   pickEnum,
   type ActivitySearchItem,
   type Analysis,
+  type Criteria,
   type AnswerResult,
   type BatchStarted,
   type Card,
@@ -162,12 +164,24 @@ function toPattern(raw: S['Pattern']): Pattern {
   };
 }
 
+export function toCriteria(raw: S['Criteria']): Criteria {
+  return {
+    private: raw.private ?? null,
+    public: raw.public ?? null,
+    retryLeft: raw.retry_left ?? 0,
+    feedback: raw.feedback == null ? null : pickEnum(raw.feedback, CRITERIA_FEEDBACKS, 'Criteria.feedback'),
+    editedPrivate: raw.edited_private ?? null,
+    editedPublic: raw.edited_public ?? null,
+    reask: raw.reask ?? false,
+  };
+}
+
 export function toAnalysis(raw: S['AnalysisOut']): Analysis {
   return {
     locked: raw.locked,
     recordCount: raw.record_count,
     patterns: raw.patterns.map(toPattern),
-    criteria: { private: raw.criteria.private ?? null, public: raw.criteria.public ?? null },
+    criteria: toCriteria(raw.criteria),
     savedQuestions: raw.saved_questions.map(toSavedQuestion),
     lastUpdated: raw.last_updated,
     hasNewRecords: raw.has_new_records,

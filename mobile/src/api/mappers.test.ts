@@ -7,6 +7,7 @@ import * as fx from './__fixtures__/server';
 import {
   toActivitySearch,
   toAnalysis,
+  toCriteria,
   toBatchStarted,
   toCard,
   toCardDetail,
@@ -104,6 +105,15 @@ describe('질문·분석', () => {
     expect(a.patterns[0].feedback).toBeNull();
     expect(a.savedQuestions[0].type).toBe('try_next');
     expect(toAnalysis(fx.analysisLocked).locked).toBe(true);
+  });
+
+  it('분석: 선택 기준 문장 (12/28 #54·#58)', () => {
+    const c = toAnalysis(fx.analysisOut).criteria;
+    expect(c).toMatchObject({ retryLeft: 3, feedback: null, editedPrivate: null, reask: false });
+    expect(c.private).toMatch(/요\.$/);
+    expect(toCriteria({ ...fx.analysisOut.criteria, feedback: 'maybe' as never }).feedback).toBe('unknown');
+    // 옛 서버 응답(기본값 칸이 없음)도 받음
+    expect(toCriteria({ private: null, public: null } as never)).toMatchObject({ retryLeft: 0, reask: false, feedback: null });
   });
 
   it('다시 만들기 → 준비 중', () => {
