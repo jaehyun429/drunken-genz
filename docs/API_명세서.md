@@ -428,6 +428,7 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 - `select admin_delete_report('신고id', '홍보·광고', '이름')` — 같은 글의 검토 중 신고를 다 닫고 글을 지움 (답변이면 도움 이유도. 신고 뒤 지우고 새로 쓴 답변은 남김). 쓴 사람이 먼저 지웠어도 신고를 닫고 1회 셈. 쓴 사람 인정된 신고 +1 (같은 글은 1회), 3회면 7일 제한. 알림: 신고한 사람 `report_deleted`, 쓴 사람 `content_deleted` (+`write_restricted`)
 - `select admin_restore_report('신고id', '이름')` — 다시 보임, 신고한 사람 `report_restored`
 - `select admin_lift_restriction('사용자id', '이름')` — 0회로, `restriction_lifted`
+- 7일이 지나 제한이 끝나면 서버의 1분 작업이 0회로 풀고 `restriction_lifted` 알림을 만듦 `[v0.3.12]` (재현 12/28). 끝난 뒤 1분 안에 본인이 먼저 글을 쓰면 그때 풀리고 알림은 안 감
 
 ### 1.13 Storage
 
@@ -588,7 +589,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
                                "experience_count": 12 | null, "matches": [ Match ] } ], "total": 2, "next_cursor": null } | null,
   "content":    { "items": [ { "card": PublicCard, "matches": [ Match ] } ], "total": 3, "next_cursor": null } | null,
   "qa":         { "items": [ { "id": "uuid", "experience_id": "uuid", "activity_name": "...", "question": "...", "answer": "..." | null,
-                               "status": "waiting" | "answered", "is_mine": false, "matches": [ Match ] } ], "total": 1, "next_cursor": null } | null
+                               "status": "waiting" | "answered", "is_mine": false, "answer_hidden": false, "matches": [ Match ] } ], "total": 1, "next_cursor": null } | null
 }
 ```
 `Match` = `{ "field": "one_liner", "key": null, "text": "예비 창업자로서 …", "start": 0, "end": 5 }` — 걸린 곳. 앱이 `text` 의 `start`~`end` 를 굵게 칠한다.
@@ -601,7 +602,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - 찾는 곳은 **공개 스냅샷**(가림 처리가 끝난 값)뿐이다. 역할은 흐린 뒤 카드에 보이는 값으로 찾는다 — 넓힌 직책이 보이는 카드는 원래 직책으로 안 걸린다. 기간·장소·학교명·감정 칩·AI 태그는 찾지 않는다
 - 내 카드, 나와 차단 관계인 사람의 카드·Q&A 질문자는 뺀다 (`/cards` 와 같음). `experience_count` 는 공개된 기록만 세고 5개 미만이면 null (앱: '경험이 아직 적어요')
 - 명세의 '역할 수'는 주지 않는다 — 역할이 자유 입력이라 묶는 기준이 없다 (`TODO(기획)`, 19.1 역할 정규화)
-- Q&A 는 `qa` 가 아직 임시 테이블이라 `status` 는 답 유무로만. 숨긴·접힌 Q&A 를 뺄지는 소윤 Q&A 가 들어오면 (`TODO(소윤)`)
+- Q&A 의 `status` 는 답 유무로만. 검토 중인 신고는 카드 상세와 같게 숨긴다 `[v0.3.12]`: 내가 신고한 질문과 카드 주인이 신고한 질문은 결과에서 빠지고, 내가 신고한 답변은 `answer` 가 null, `answer_hidden` 이 true 로 온다 (그 답변의 글자로는 안 걸림). 검토가 끝나 되살아나면 다시 보인다
 - 잘못된 `group`·`cursor`, `group=all` 에 `cursor` → 400 `VALIDATION_FAILED` (`details.field`). 검색어는 서버 로그에 남기지 않는다
 - 최근 검색어는 앱이 기기에 저장한다 (POL-29). 서버 API 없음
 
@@ -858,6 +859,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
+- v0.3.12 (12/28, 재현) — `GET /search` 의 Q&A 가 검토 중인 신고를 카드 상세처럼 숨김, 항목에 `answer_hidden` 추가. 글쓰기 제한 7일이 끝나면 `restriction_lifted` 알림 (1분 작업). DB 는 안 바뀜
 - 12/27 (소윤) — 신고·차단·글쓰기 제한 구현. 0번 `WRITE_RESTRICTED`. 1.4 알림 종류 6개(분류 `moderation`). 1.12 `report`·`write_restriction`·운영자 SQL 함수. `POST /reports` 모양 바꿈(`target_type`·`target_id` → `qa_id`·`target`), `GET /reports/{id}` 신설. `CardQa.answer_hidden`. DB 는 `010_soyun_report.sql`
 - 12/27 (소윤) — 도움이 된 이유 구현. 1.10 `helpful_reason` 을 답변(`qa_id`) 단위 1인 1회로, 칩 5개(12/10 라디오)·'기타'만 글, `experience_id`·`hidden_by_owner` 뺌. `POST /qa/{id}/helpful` 응답·에러. `CardQa` 에 `i_helpful`·`helpful_count`(모두), `helpful_reasons` 는 주인만. 답변 삭제 시 이유도 지움. DB 는 `009_soyun_helpful.sql`
 - 12/27 (소윤) — 카드 Q&A 실제 구현 (기능명세서 12/22, 피그마 QA-04 12/17). 1.9 `qa` 에서 `type`·`status` 빼고 `answer_edited_at`·`updated_at`, 질문 10~500자·답변 1~500자, `qa_curious` 신설, 알림 트리거 붙임. 2부 Q&A 를 `CardQa` 모양 + API 7개 + 에러 표로 다시 씀 (`PATCH`·`DELETE /qa/{id}`, `DELETE /qa/{id}/answer`, `POST`·`DELETE /qa/{id}/curious` 신설). 카드 상세 `qa[]` 가 `CardQa` (`type` 뺌, 정렬 바뀜). DB 는 `008_soyun_qa.sql`

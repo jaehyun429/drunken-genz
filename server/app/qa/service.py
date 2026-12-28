@@ -110,7 +110,7 @@ def _text(s: str | None, field: str, lo: int, hi: int) -> str:
 
 async def _check_write(conn: asyncpg.Connection, viewer: uuid.UUID) -> None:
     """글쓰기 제한 중이면 새 질문·답변을 막음 (POL-16). 기한이 지났으면 0회부터 다시 (12/22).
-       ponytail: 7일이 지난 순간 '제한 해제' 알림은 안 감 (운영자 해제 때만). 재현 스케줄러에 붙이면 됨"""
+       7일이 지난 순간의 '제한 해제' 알림은 1분 작업이 보냄 (notifications.service.lift_expired_restrictions, 12/28)"""
     await conn.execute("update write_restriction set strikes = 0, restricted_until = null, updated_at = now() "
                        "where user_id = $1 and restricted_until <= now()", viewer)
     until = await conn.fetchval("select restricted_until from write_restriction where user_id = $1 and restricted_until > now()",

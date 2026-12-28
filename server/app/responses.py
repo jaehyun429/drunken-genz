@@ -145,6 +145,7 @@ class SearchQa(_Out):
     status: Literal["answered", "waiting"]
     is_mine: bool
     matches: list[SearchMatch]
+    answer_hidden: bool = False        # 내가 신고해 검토 중인 답변. true 면 answer 는 null
 
 
 class SearchActivityPage(_Out):

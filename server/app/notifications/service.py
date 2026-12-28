@@ -232,6 +232,22 @@ async def reminders(now: datetime | None = None) -> int:
 
 # ---------- 정리 ----------
 
+async def lift_expired_restrictions() -> int:
+    """글쓰기 제한 7일이 끝난 사람의 제한을 풀고 '다시 쓸 수 있어요' 알림을 만든다 (POL-16, 소윤 12/27 요청).
+       푸는 것은 qa.service._check_write 와 같다 (0회부터 다시). 그쪽이 먼저 풀면(끝난 뒤 1분 안에 글을 쓴 경우) 알림은 안 간다.
+       write_restriction 은 소윤 테이블(010)이라 없는 DB 에서는 아무것도 안 한다."""
+    async with db.pool().acquire() as conn:
+        if not await conn.fetchval("select to_regclass('write_restriction') is not null"):
+            return 0
+        async with conn.transaction():
+            users = await conn.fetch(
+                "update write_restriction set strikes = 0, restricted_until = null, updated_at = now() "
+                "where restricted_until <= now() returning user_id")
+            for u in users:
+                await add(conn, u["user_id"], "restriction_lifted", {})
+    return len(users)
+
+
 async def purge_old() -> int:
     """30일 지난 알림 삭제. Supabase 에서는 pg_cron 이 하지만 pg_cron 이 없는 곳에서도 지워지게 서버도 한다."""
     async with db.pool().acquire() as conn:
