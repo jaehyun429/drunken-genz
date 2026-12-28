@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.43 · 최종 갱신: 2026-12-28
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.44 · 최종 갱신: 2026-12-28
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -235,6 +235,15 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - TODO(기획): 작성 중 보관 명세 30일(POL-02) vs 지금 7일(CLAUDE.md 6장)
 - [x] **REC-08·09·09a** (12/28 하영 요청) 기록 확인(정리 확인) 화면: 버블을 눌러 끄고 켜고 맞아요 때 저장, 더 적어보기 답, 원문, 수정할게요·건너뛰기 (`useRecordReview`·`RecordReviewScreen`, AI 는 `/summarize` 없어 고른 버블만). 진행 중 활동 상세: 흐름 요약 자리·회차 목록·+ 오늘 기록·끝으로 바꾸기 (`useActivityLogs`). 회차 기록 추가 DB 기준 (`useLogNew`·`LogNewScreen`, 저장소 `repos.logs`). 에뮬레이터 real 읽기만 확인, 저장은 안 누름. 자세한 것 `docs/spec/REC_점검.md` "12/28 오후 갱신"
 - [x] **ARC-01 3D 블록 탑** (12/28, 3D 세션 L3 합침) `feat/3d-lab` 1bda288 을 merge, `docs/lab3d-handoff/ArchiveScreen.patch` 적용. 기본 3D, `?view=list` 로 리스트. `BLOCKS_SUPPORTED` 가 false 인 폰(지금 native 전부, expo-gl 전)은 늘 리스트. 나무 블록 = 폰 임시저장 + 진행 중 (TODO(디자인) D-10). 카드 버튼: 완성 → 경험 상세, 미완성 → 임시저장은 `/record`, 진행 중은 `/record/activity?editId=`. 앱은 `@/three`·`features/archive/blocks` 만 import, `src/three` 는 3D 세션 담당. 목록이 20개씩이라 탑도 불러온 20개까지만. 리스트 카드 ⋯·질문 링크를 카드 Pressable 밖으로 (웹 button 중첩 경고). 웹 real 확인: 6개 쌓임 → 길게 누르기 → 카드 → 이어서 작성하기 → 리스트 전환
+- [ ] **폰 3D (expo-gl)** (회의 뒤, 12/28 계획만 — 아직 설치·빌드 안 함)
+  - 패키지: `npx expo install expo-gl` → SDK 58 표(`expo/bundledNativeModules.json`)와 공식 문서 권장 **`~58.0.4`**. `expo-asset ~58.0.21` 은 이미 있음. r3f 9.8.2 peer = `expo-gl >=11`, `expo-asset >=8.4`, `expo-file-system >=11`(모두 optional), `react >=19 <19.4`(우리 19.3 ✅), `react-native >=0.78`(0.88 ✅) → `expo-file-system` 도 `npx expo install` 로 SDK 58 버전(`~58.0.18`). 근거: docs.expo.dev gl-view (v58.0.0), r3f 설치 문서 React Native 절
+  - 코드: `src/three/r3f.native.ts` 에서 `@react-three/fiber/native` (r3f 문서: native 는 이 경로로), `BlockScene.native.tsx` 를 웹 BlockScene 과 같은 props 로. metro `assetExts` 에 png·jpg·glb 는 이미 기본+glb ✅. GLB 안 텍스처는 RN 에서 사라지는 문제 → 지금처럼 형태 GLB·텍스처 PNG 분리 유지 (SPEC 8장). **3D 세션 담당 (`src/three`)** — 앱 쪽은 `ArchiveScreen` 의 리스트 전환만
+  - 개발 빌드 **다시 만들어야 함**: expo-gl 은 네이티브 모듈인데 12/20 개발 빌드엔 없음 (Expo Go 엔 들어 있지만 우리는 개발 빌드). `npm run android:build` (JDK 17). 예상: gradle 캐시가 있어 5~15분 (실측 아님, 첫 빌드 기준 추정). 빌드 뒤 에뮬레이터에 다시 설치
+  - 에뮬레이터: **`-gpu host` 필수로 본다** — 소프트웨어 렌더링(swiftshader)이면 GL 은 떠도 fps 숫자가 무의미 (SPEC 5장). r3f 문서는 iOS 시뮬레이터 GL 이 불안정하다고 경고 → iOS 는 실기기(iOS 16+)로. 성능 숫자는 실기기로만 (SPEC D7)
+  - **GL 실패 → 리스트 자동 전환: 지금 구조로는 안 됨.** `BLOCKS_SUPPORTED` 는 플랫폼별 상수라 "이 기기에서 실제로 GL 이 떴는지"를 모름. expo-gl 문서에 실패 콜백(onError)이 없음 (`onContextCreate` 만). 필요한 것: ① BlockScene props 에 `onUnavailable()` 추가 — 에러 경계(렌더 에러)·`onCreated` 가 N초 안에 안 오면(타임아웃)·`gl instanceof WebGL2RenderingContext` 아니면 부름 ② ArchiveScreen 은 `blocksFailed` 상태로 `view='list'` + 토글 숨김 (주소 `?view=` 는 그대로, ROUTING 안 바뀜) ③ 같은 실행 안에서는 다시 시도 안 함
+  - 성능 재기: 이미 있는 `onStats`(`gl.info.render.calls`·`triangles`·fps, `src/three/parts.tsx` useStats) 를 개발 모드 HUD 로 폰에서도 띄움 → SPEC 5장 예산 draw call ≤ 7·삼각형 ≤ 20k·fps 60 목표/30 하한. 경험 8/20개(첫 쪽)로 재고, 기기·출시연도와 함께 SPEC D7 표에. 에뮬레이터 `-gpu host` 숫자는 참고만, 판단은 실기기
+  - 완료 기준: 개발 빌드 에뮬레이터에서 탑·길게 누르기·카드 / GL 을 일부러 실패시키면(예: 개발 플래그) 리스트로 / draw call ≤ 7
+- [ ] 메모: **탑 전용 조회** (나중 후보) — 지금 탑은 보관소 목록 첫 쪽(cursor 20개)을 그대로 써서 **20개까지만 쌓임**. 경험이 20개 넘으면 탑에 다 안 나옴 → `experience` 에서 `id·genre·status·activity_name` 만 전부 읽는 가벼운 조회(내 데이터라 앱 직접, CLAUDE.md 3장) 후보. 개수가 아주 많을 때 탑 모양·성능(SPEC 5장)은 3D 세션과 같이 정함. TODO(기획): 탑에 몇 개까지 보여줄지
 - [ ] **T6b** 질문 담기·메모·해봤어요·`notify_on_related` (DB update, 컬럼 권한 db/002) + 더 적어보기 답 화면 `/question/[id]/answer` (`POST /questions/{id}/answer`, 답하면 다시 만들기 +1)
 - [ ] **T6c** 관련 경험 `POST /related` (서버, 웹은 CORS 허용 뒤)
 - [ ] ~~**T6** 질문~~ → T6a·T6b·T6c 로 나눔 (12/27). 원래 줄: `question`·`question_batch` 읽기, 담기·메모, `/questions/regenerate`·`/retry`·`/{id}/answer`, `/related`
@@ -339,6 +348,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-28 | v2.0.44: "폰 3D (expo-gl)" Task 계획, 탑 전용 조회 메모 |
 | 2026-12-28 | v2.0.43: feat/3d-lab 합침, ARC-01 3D 블록 탑(웹만, `?view=block|list`)·⋯ 카드 밖으로 |
 | 2026-12-28 | v2.0.42: REC-08 기록 확인·REC-09 진행 중 상세·REC-09a 회차 기록 추가 |
 | 2026-12-28 | v2.0.41: ARC-01·02 내 경험·담은 질문·경험 상세·⋯ 메뉴(삭제 포함), 수정 모드 저장 버튼 모든 단계 |
