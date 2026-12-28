@@ -4,6 +4,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { repos } from '@/api';
 import { queryKeys } from '@/api/queryKeys';
 import { useSession } from '@/auth/session';
+import type { ExperienceLogInput } from '@/models';
 
 // 최신순 20개씩. 로그인 안 됐으면 부르지 않음
 export function useMyExperiences() {
@@ -61,5 +62,26 @@ export function useAllMyQuestions() {
     queryKey: queryKeys.myQuestions.listAll(userId ?? ''),
     queryFn: () => repos.myQuestions.listAll({ userId: userId! }),
     enabled: !!userId,
+  });
+}
+
+// 회차 기록 목록 (REC-09-②). 최신순
+export function useExperienceLogs(experienceId: string | undefined) {
+  const { userId } = useSession();
+  return useQuery({
+    queryKey: queryKeys.logs.forExperience(userId ?? '', experienceId ?? ''),
+    queryFn: () => repos.logs.listMine({ userId: userId!, experienceId: experienceId! }),
+    enabled: !!userId && !!experienceId,
+  });
+}
+
+// 회차 기록 저장 (REC-09a-⑥). id 는 화면이 열릴 때 만든 것 — 다시 눌러도 같은 id 라 중복 없음. 다시 시도 0번
+export function useCreateLog(experienceId: string) {
+  const { userId } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: string; input: ExperienceLogInput }) => repos.logs.createMine({ userId: userId!, experienceId, ...input }),
+    retry: 0,
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.logs.all }),
   });
 }

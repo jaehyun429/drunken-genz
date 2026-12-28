@@ -62,3 +62,16 @@ export type ExperienceInput = {
   emotionChips: string[];
   oneLiner: string; // 비면 null
 };
+
+// 회차 기록 (experience_log, 진행 중 활동, REC-09·09a). id 는 앱이 만듦 (다시 보내도 중복 안 생김)
+export type ExperienceLog = {
+  id: string;
+  experienceId: string;
+  logDate: string; // "YYYY-MM-DD"
+  situationChips: string[];
+  emotionChips: string[];
+  oneLiner: string | null;
+  createdAt: string;
+};
+
+export type ExperienceLogInput = { logDate: string; situationChips: string[]; emotionChips: string[]; oneLiner: string };

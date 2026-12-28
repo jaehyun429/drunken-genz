@@ -4,6 +4,8 @@
 // Supabase 직접 경로(내 경험·질문 목록·알림함·내 프로필·회차 기록)는 초대가 오면 P2-T1 Supabase 절반과 같이 추가
 import type {
   ExperienceQuestions,
+  ExperienceLog,
+  ExperienceLogInput,
   MyQuestion,
   QuestionPatch,
   ActivitySearchItem,
@@ -64,6 +66,13 @@ export interface MyQuestionsRepo {
 }
 
 // 서버 (재현). regenerate·retry 는 Claude 를 부름 (💰)
+// 회차 기록 (Supabase 직접 experience_log, REC-09·09a). 쓰기는 진행 중 경험만 (RLS) — 끝난 경험이면 FORBIDDEN
+export interface LogRepo {
+  listMine(params: { userId: string; experienceId: string }): Promise<ExperienceLog[]>;
+  // id 는 화면이 열릴 때 앱이 만든 UUID. 다시 보내서 23505(이미 있음)면 성공으로 본다
+  createMine(params: { userId: string; id: string; experienceId: string; input: ExperienceLogInput }): Promise<void>;
+}
+
 export interface QuestionRepo {
   // 429 QUESTION_REGEN_LIMIT (details.limit·window_hours)
   regenerate(experienceId: string): Promise<BatchStarted>;
@@ -154,6 +163,7 @@ export type Repos = {
   cards: CardRepo;
   questions: QuestionRepo;
   myQuestions: MyQuestionsRepo;
+  logs: LogRepo;
   analysis: AnalysisRepo;
   publish: PublishRepo;
   activities: ActivityRepo;

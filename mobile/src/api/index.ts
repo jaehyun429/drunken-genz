@@ -9,6 +9,7 @@ import { createMockRepos } from './mock';
 import { createRealActivityRepo } from './real/activities';
 import { createRealArchiveRepo } from './real/archive';
 import { createRealCardRepo } from './real/cards';
+import { createRealLogRepo } from './real/logs';
 import { createRealMyQuestionsRepo } from './real/myQuestions';
 import { createRealPiiRepo } from './real/pii';
 import { createRealPublishRepo } from './real/publish';
@@ -21,6 +22,7 @@ const real = SESSION_MODE.kind === 'real';
 export const repos: Repos = {
   archive: SESSION_MODE.kind === 'real' ? createRealArchiveRepo() : mock.archive, // P2-T4: 내 경험 읽기만
   cards: real ? createRealCardRepo() : mock.cards, // 서버 /cards·/related(💰 LLM 재정렬)·/reactions·/search (12/27)
+  logs: real ? createRealLogRepo() : mock.logs, // 회차 기록 Supabase 직접 (REC-09·09a)
   myQuestions: SESSION_MODE.kind === 'real' ? createRealMyQuestionsRepo() : mock.myQuestions, // P2-T6: 질문 목록 읽기 (Claude 안 부름)
   // P2-T6: 💰 regenerate·retry 는 Claude 호출. real 세션이면 서버로 (서버 주소 EXPO_PUBLIC_API_URL)
   questions: SESSION_MODE.kind === 'real' ? createRealQuestionRepo() : mock.questions,

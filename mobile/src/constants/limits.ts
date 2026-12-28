@@ -8,6 +8,8 @@ export const DRAFT_REMINDER_DAYS = 2;
 
 // 서버·DB 가 막는 개수 (API 명세 0번 에러 표, CLAUDE.md 7장). 에러 문구와 화면 안내가 같이 쓴다
 export const QUESTION_SAVE_MAX = 20; // 질문 담기
+// 더 적어보기 답 한 줄 (db/003 question_answer_check 1~80자, server constants QUESTION_ANSWER_MAX)
+export const QUESTION_ANSWER_MAX = 80;
 export const QA_DAILY_MAX = 5; // Q&A 하루
 export const QA_PER_CARD_MAX = 3; // Q&A 카드당
 
@@ -31,6 +33,12 @@ export const DB_TIMEOUT_MS = 15_000;
 export const TOKEN_TIMEOUT_MS = 10_000;
 // 이만큼 넘게 기다리면 "조금 오래 걸리고 있어요". TODO(기획): 문구·기준
 export const RELATED_SLOW_NOTICE_MS = 8_000;
+
+// 회차 기록 (REC-09a, experience_log — db/000_soyun_record.sql 183~185). 명세(한 일 3·상황 2·감정 2)와 다름 → 명세_차이 B-14
+export const LOG_SITUATION_MIN = 1; // situation_chips cardinality between 1 and 2
+export const LOG_SITUATION_MAX = 2;
+export const LOG_EMOTION_COUNT = 1; // emotion_chips cardinality = 1 (11/16 피그마 기준)
+export const LOG_ONE_LINER_MAX = 100;
 
 // 직접 입력 칩 한 개 길이 — 기능정의서 REC-04a-① 2~12자 (12/28). DB 검사 없음 (명세_차이 B-17)
 export const CUSTOM_CHIP_MIN = 2;

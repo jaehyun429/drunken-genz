@@ -13,6 +13,8 @@ import {
   type MyQuestion,
   type QuestionBatch,
   type QuestionPatch,
+  type ExperienceLog,
+  type ExperienceLogInput,
 } from '@/models';
 import type { Json, Tables, TablesInsert, TablesUpdate } from '@/types/supabase';
 
@@ -190,5 +192,32 @@ export function toExperienceWrite(input: ExperienceInput): ExperienceWrite {
     situation_notes: notesFor(situation, input.situationNotes),
     emotion_chips: chips(input.emotionChips),
     one_liner: blankToNull(input.oneLiner),
+  };
+}
+
+export type ExperienceLogRow = Tables<'experience_log'>;
+
+export function toExperienceLog(row: ExperienceLogRow): ExperienceLog {
+  return {
+    id: row.id,
+    experienceId: row.experience_id,
+    logDate: row.log_date,
+    situationChips: row.situation_chips,
+    emotionChips: row.emotion_chips,
+    oneLiner: row.one_liner,
+    createdAt: row.created_at,
+  };
+}
+
+// 회차 기록 쓰기 칸 — grant insert (id, experience_id, user_id, log_date, situation_chips, emotion_chips, one_liner, extras) (db/000:202)
+export function toLogWrite(id: string, experienceId: string, input: ExperienceLogInput): TablesInsert<'experience_log'> {
+  const chipsOf = (v: string[]) => [...new Set(v.map((c) => c.trim()).filter(Boolean))];
+  return {
+    id,
+    experience_id: experienceId,
+    log_date: input.logDate,
+    situation_chips: chipsOf(input.situationChips),
+    emotion_chips: chipsOf(input.emotionChips),
+    one_liner: input.oneLiner.trim() ? input.oneLiner.trim() : null,
   };
 }

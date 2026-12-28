@@ -18,6 +18,11 @@ export const queryKeys = {
     savedCount: (userId: string) => ['myQuestions', userId, 'savedCount'] as const,
     listAll: (userId: string) => ['myQuestions', userId, 'listAll'] as const,
   },
+  // 회차 기록 (Supabase 직접, REC-09)
+  logs: {
+    all: ['logs'] as const,
+    forExperience: (userId: string, experienceId: string) => ['logs', userId, experienceId] as const,
+  },
   cards: {
     all: ['cards'] as const,
     list: (params: CardListParams = {}) => ['cards', 'list', params] as const,

@@ -9,9 +9,10 @@ import { isAppError } from '@/api';
 import { CONDITION_KEYS, CONDITION_LABELS } from '@/constants/choices';
 import { periodOf } from '@/features/explore/parts';
 import type { MyExperience } from '@/models';
-import { Box, Hint, LinkText, ScreenHeader, SubLabel, TagBar, WIRE, WireButton } from '@/ui/wire';
+import { Box, Field, Hint, LinkText, ScreenHeader, SubLabel, TagBar, WIRE, WireButton } from '@/ui/wire';
 
 import { useAllMyQuestions, useMyExperience } from '../hooks';
+import { useActivityLogs } from '../useActivityLogs';
 import { VISIBILITY_LABEL } from '../useArchive';
 import { useExperienceMenu } from '../useExperienceMenu';
 
@@ -96,10 +97,10 @@ function Body({ e, items }: { e: MyExperience; items: ReturnType<ReturnType<type
       </Box>
       <View style={{ gap: 12 }}>
         <LinkText title="공개 설정 ›" onPress={() => act('publish')} />
-        {e.status === 'in_progress' ? <LinkText title="추가 기록 (회차) ›" onPress={() => act('log')} /> : null}
         <LinkText title="내보내기 ›" onPress={() => act('export')} />
       </View>
-      {/* TODO(T5c·소윤): 진행 중이면 회차 목록·흐름 요약(REC-09) */}
+      {/* REC-09 진행 중 활동: 흐름 요약·회차 목록·오늘 기록·끝으로 바꾸기. 끝난 활동도 남은 회차는 보기만 */}
+      <ActivityPart e={e} />
     </>
   );
 }
@@ -110,6 +111,63 @@ function Group({ title, chips }: { title: string; chips: string[] }) {
     <View style={{ gap: 4 }}>
       <SubLabel>{title}</SubLabel>
       <Text style={{ color: WIRE.ink }}>{chips.join(' · ')}</Text>
+    </View>
+  );
+}
+
+function ActivityPart({ e }: { e: MyExperience }) {
+  const a = useActivityLogs(e);
+  const inProgress = e.status === 'in_progress';
+  if (!inProgress && !a.items.length) return null;
+  return (
+    <View style={{ gap: 12 }}>
+      {inProgress ? (
+        <Box soft>
+          <SubLabel>흐름 요약</SubLabel>
+          {/* TODO(소윤): /flow-summary 가 생기면 회차 2개 이상일 때 요약 문장 */}
+          <Text style={{ color: WIRE.ink }}>{a.flowText}</Text>
+        </Box>
+      ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={{ flex: 1, fontSize: 16, fontWeight: '700', color: WIRE.ink }}>회차 기록 {a.items.length}</Text>
+        {inProgress ? (
+          <View style={{ flexDirection: 'row' }}>
+            <WireButton title="+ 오늘 기록" kind="secondary" onPress={() => router.push({ pathname: '/experience/[id]/log/new', params: { id: e.id } } as unknown as Href)} />
+          </View>
+        ) : null}
+      </View>
+      {a.logs.isPending ? <Text>불러오는 중…</Text> : null}
+      {a.logs.isError ? <Hint>회차 기록을 못 불러왔어요</Hint> : null}
+      {a.items.map(({ log, title }) => (
+        // TODO(ROUTING): 회차 수정 주소가 없음 (REC-09a "값이 채워진 상태로 열기") — 정해지면 눌러서 수정
+        <Box key={log.id}>
+          <Text style={{ fontSize: 13, color: WIRE.sub }}>{title}</Text>
+          {log.oneLiner ? <Text style={{ color: WIRE.ink }}>{log.oneLiner}</Text> : null}
+          <TagBar tags={[...log.situationChips, ...log.emotionChips]} />
+        </Box>
+      ))}
+      {inProgress ? (
+        <>
+          <Box soft>
+            <Text style={{ color: WIRE.ink }}>매주 기록 알림 받기</Text>
+            {/* TODO(ROADMAP 회의 뒤 1순위): 받기 → 요일·시간 → 푸시 권한 → notification_setting.reminders */}
+            <Text style={{ fontSize: 13, color: WIRE.sub }}>알림 권한 작업 뒤에 열려요</Text>
+          </Box>
+          {a.endOpen ? (
+            <Box>
+              <Text style={{ fontWeight: '600', color: WIRE.ink }}>이 활동을 끝으로 바꿀까요?</Text>
+              <Field value={a.endMonth.replace('-', '.')} onChangeText={a.setEndMonth} placeholder="끝난 달 (2026.12)" keyboardType="numbers-and-punctuation" />
+              {a.endError ? <Hint>{a.endError}</Hint> : null}
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <WireButton title="취소" kind="secondary" onPress={() => a.setEndOpen(false)} />
+                <WireButton title={a.ending ? '바꾸는 중…' : '끝으로 바꾸기'} disabled={a.ending} onPress={a.end} />
+              </View>
+            </Box>
+          ) : (
+            <WireButton title="이 활동을 끝으로 바꾸기" kind="secondary" onPress={() => a.setEndOpen(true)} />
+          )}
+        </>
+      ) : null}
     </View>
   );
 }

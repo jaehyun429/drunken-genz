@@ -239,6 +239,23 @@
 | REC-09a-⑤ | ❌ | 앱 + `experience` update | 화면 없음. 끝으로 바꾸기는 REC-09-⑤ | "결과·배움 한 번 묻기" 를 어디에 저장할지 없음(`one_liner`? 회차 `one_liner`?) | 지은·앱 |
 | REC-09a-⑥ | ❌ | Supabase `experience_log` insert/update | 화면 없음(T5c). 정리 확인 없이 돌아가기·수정은 앱만으로 가능 | 흐름 요약 갱신은 서버(`/flow-summary`) 없음 | 앱·소윤 |
 
+### 12/28 오후 갱신 (REC-08·09·09a 화면 연결 — 위 표는 1단계 점검 당시 값)
+| ID | 지금 | 근거 |
+|---|---|---|
+| REC-08-① | 🔶 (AI 빼고 ✅) | `/experience/[id]/summarize` = `RecordReviewScreen` + `useRecordReview`: 한 일·조건 4축·상황·감정을 목록 순서대로, 고른 것은 켜진 채 → 눌러서 끄고 켬(개수 제한 안내), 맞아요 때 바뀌었으면 기록 수정(Supabase update). AI 칩('자동')은 `/summarize` 없음 → "AI 준비 중" 안내 |
+| REC-08-② | ✅ | 이 기록의 더 적어보기 질문(답 안 한 것, 최대 2) + 입력칸 → 맞아요 때 `POST /v1/questions/{id}/answer`. 질문 생성 전이면 "질문을 준비하고 있어요". 에뮬레이터 real: 질문 2개 보임 (답 저장은 안 누름) |
+| REC-08-③ | ✅ | 내가 쓴 한 줄·보강 원문 |
+| REC-08-④ | ✅ | 맞아요 → 경험 상세 / 수정할게요 → 수정 모드 / 건너뛰기 |
+| REC-09-① | ⛔ (안내만 ✅) | 경험 상세(진행 중): 회차 2개 이상이면 "흐름 요약은 준비 중", 아니면 "기록이 쌓이면 흐름을 보여드려요". `/flow-summary` 없음 |
+| REC-09-② | 🔶 | 회차 목록 최신순, "N주차 · MM/DD"(첫 회차 주 = 1주차, TODO(기획)), 한 줄·칩. 탭해서 수정은 ROUTING 에 주소가 없어 못 함 |
+| REC-09-③ | ✅ | "+ 오늘 기록" → `/experience/[id]/log/new` |
+| REC-09-④ | ❌ | "알림 권한 작업 뒤에 열려요" 자리만 (ROADMAP 회의 뒤 1순위) |
+| REC-09-⑤ | 🔶 | "이 활동을 끝으로 바꾸기" → 끝난 달 입력 → 상태 끝·끝 달 저장(Supabase update). 흐름 요약 확정은 서버 없음 |
+| REC-09a-① | ✅ | 활동 정보 보기만, 날짜 기본 오늘 |
+| REC-09a-② | 🔶 | **DB 기준**으로: 상황 1~2 필수·감정 1 필수·한 줄 100자 (명세와 다름 B-14) |
+| REC-09a-⑥ | ✅ | 저장 → 경험 상세로 돌아감, 목록 갱신. id 는 화면 열 때 UUID(`expo-modules-core` uuid), 다시 보내 23505 면 성공, 끝난 활동이면 "끝난 활동이에요" |
+| REC-09a-③④⑤ | ❌ | 더 적기·회차별 공개 범위·마지막 회차 (B-14·B-15) |
+
 ### 요약
 - 전체 55개: ✅ 18 / 🔶 17 / ❌ 10 / ⛔ 4 / ❓ 6 (회의에서 ❓·⛔ 가 정해지면 바뀜)
 - 2단계 후보 (앱이 지금 바로, 💰 = Claude 호출 여부):
@@ -381,11 +398,11 @@ flowchart TD
 | 연락처 검사 (직접 입력) | 읽기 | 서버 `POST /v1/pii-check` (정규식, Claude 안 부름 — server/app/pii.py `find`·`strip`) | ✅ 소윤 (main) | real 확인됨 (12/28 Node 200: 전화번호 11자리 → phone, "부스 꾸미기" → 없음 / 에뮬레이터 4단계 직접 입력에서 "연락처는 칩에 넣을 수 없어요", 보통 글자는 추가) | — (💰 카운터 대상 아님) | ✅ |
 | 공개 (07a-② 대신 경험 상세에서) | 쓰기(서버) | 서버 `/v1/publish/preview`·`/confirm` → 웹훅 → 임베딩 | ✅ 소윤·재현 | real 확인됨 (12/27 하영 「테스트용3」 익명 공개, 임베딩 1024차원) | — | ✅ |
 | 정리 확인 AI (칩 뽑기) | 읽기(서버) | 서버 `POST /summarize` | ❌ 없음 (소윤 미구현) | mock만 (`repos.recordAi`) | (생기면 💰) | ❌ |
-| 더 적어보기 답 저장 | 쓰기(서버) | 서버 `POST /v1/questions/{id}/answer` → `question.answer` | ✅ 재현 | real 코드 있음 (`real/questions.ts`, 화면 없음) | — | ❌ (화면 없음) |
+| 더 적어보기 답 저장 | 쓰기(서버) | 서버 `POST /v1/questions/{id}/answer` → `question.answer` | ✅ 재현 | real 코드 있음 (12/28 기록 확인 화면, 답 저장은 안 누름) | — | 🔶 |
 | 리마인드 설정 저장 | 쓰기 | Supabase `notification_setting.reminders` (db/001:130) | ✅ 재현 (발송 #40) | 없음 | — | ❌ |
 | 푸시 권한·토큰 | 쓰기 | Supabase `push_device` | ✅ 재현 (db/001) | 없음 (TODO P2-T10b) | — | ❌ |
-| 회차 기록 저장 | 쓰기 | Supabase `experience_log` insert (앱 UUID) | ✅ 소윤 (단 칸이 명세와 다름 B-14) | 없음 (T5c) | — | ❌ |
-| 회차 기록 읽기·지우기 | 읽기·쓰기 | Supabase `experience_log` select·delete | ✅ 소윤 | 없음 | — | ❌ |
+| 회차 기록 저장 | 쓰기 | Supabase `experience_log` insert (앱 UUID) | ✅ 소윤 (단 칸이 명세와 다름 B-14) | real 코드 있음 (12/28, `src/api/real/logs.ts`, 화면 있음 — 저장은 안 누름) | — | 🔶 |
+| 회차 기록 읽기 | 읽기 | Supabase `experience_log` select | ✅ 소윤 | real 확인됨 (12/28 에뮬레이터, 「테스트용3」 0개) | — | ✅ |
 | 흐름 요약 | 읽기(서버) | 서버 `POST /flow-summary` | ❌ 없음 (소윤 미구현) | mock만 | (생기면 💰) | ❌ |
 | 2일째 쓰다 만 기록 알림 | — | 폰 로컬 알림 (`draftReminder.ts`) | 서버 없음 (설계상) | 코드 있음, 권한이 있을 때만 예약 (권한 요청이 아직 없음) | — | ❌ |
 

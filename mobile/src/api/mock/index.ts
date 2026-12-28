@@ -37,6 +37,7 @@ import {
 import type { Repos } from '../repositories';
 
 import { createMockArchiveRepo } from './archive';
+import { createMockLogRepo } from './logs';
 import { createMockQuestionStore, defaultMockQuestionStore } from './questions';
 
 import { MOCK_SPECIAL_ID as SPECIAL, mockDelay } from './config';
@@ -101,6 +102,7 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
   return {
     archive: createMockArchiveRepo(),
     myQuestions: questionStore.repo,
+    logs: createMockLogRepo(),
     cards: {
       async list(params = {}) {
         await mockDelay();
