@@ -1,5 +1,5 @@
 // 분석 화면이 쓰는 순수 함수 (ANA-01, 기능명세서 15장 · API 명세 POST /analysis). 화면 모양과 상관없이 테스트
-import { ANALYSIS_EDIT_MAX, ANALYSIS_PATTERNS_SHOWN } from '@/constants/limits';
+import { ANALYSIS_CRITERIA_RETRY_PER_DAY, ANALYSIS_EDIT_MAX, ANALYSIS_PATTERNS_SHOWN } from '@/constants/limits';
 import type { Analysis, Criteria, Pattern } from '@/models';
 
 // 고친 문장이 있으면 그걸 먼저 (text 는 AI 원래 문장)
@@ -57,3 +57,13 @@ export function criteriaStatus(c: Criteria): string | null {
   if (c.feedback === 'later') return '확인 중';
   return null;
 }
+
+// '새 문장 1/3' (ANA-01-④): 오늘 쓴 횟수 / 하루 횟수
+export const criteriaRetryLabel = (c: Criteria) => `새 문장 ${ANALYSIS_CRITERIA_RETRY_PER_DAY - c.retryLeft}/${ANALYSIS_CRITERIA_RETRY_PER_DAY}`;
+
+// AI 사용 범위 (ANA-01-① 배너 · ANA-01a-① 자세히, POL-07). 서버 입력과 같게 (API 명세 POST /analysis '모델 입력')
+export const AI_SCOPE = {
+  summary: (recordCount: number) => `AI는 내 기록 ${recordCount}개와 내가 답한 질문만 읽었어요`,
+  used: ['기록의 버블·한 줄·원문', '회차 기록', '내가 답한 질문 (더 적어보기·이미 해봤어요)'],
+  unused: ['다른 사람의 반응', 'Q&A (내가 쓴 질문·답변도)', '담기만 한 질문'],
+};

@@ -30,6 +30,10 @@ export function useAnalysisScreen() {
   const [editError, setEditError] = useState<string | null>(null);
   // 응답 바꾸기: 이미 응답한 패턴·문장에 버튼 4개를 다시 띄움 (응답을 보내면 닫힘)
   const [reopened, setReopened] = useState<string[]>([]);
+  // 아니에요 → 새 문장을 못 찾음 (둘 다 null) — 칸이 사라지지 않게 안내를 남김 (ANA-01-④)
+  const [retryEmpty, setRetryEmpty] = useState(false);
+  const [criteriaTab, setCriteriaTab] = useState<'private' | 'public'>('private');
+  const [scopeOpen, setScopeOpen] = useState(false);
   const close = (target: string) => setReopened((r) => r.filter((x) => x !== target));
 
   const a = analysis.data;
@@ -75,7 +79,13 @@ export function useAnalysisScreen() {
     reopen: (target: string) => setReopened((r) => [...r, target]),
     respondCriteria: (feedback: Exclude<CriteriaFeedback, 'edit'>) => criteriaFeedback.mutate({ feedback }, { onSuccess: () => close('criteria') }),
     // 아니에요 → 새 문장 (💰, 하루 3회)
-    retryCriteria: () => criteriaRetry.mutate(undefined, { onSuccess: () => close('criteria') }),
+    retryCriteria: () => criteriaRetry.mutate(undefined, { onSuccess: (c) => (close('criteria'), setRetryEmpty(c.private == null && c.public == null)) }),
+    retryEmpty,
+    criteriaTab,
+    setCriteriaTab,
+    scopeOpen,
+    toggleScope: () => setScopeOpen((v) => !v),
+    openRelated: (questionId: string) => router.push(`/question/${questionId}` as Href),
     reanalyze: () => reanalyze.mutate(),
     loadError: errorText(analysis.error),
     actionError: errorText(patternFeedback.error ?? criteriaFeedback.error ?? criteriaRetry.error ?? reanalyze.error),

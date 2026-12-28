@@ -238,6 +238,8 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - [x] **EXP 점검 + 붙이기** (12/28 저녁, 하영이 기능명세서 EXP·ANA·PUB·VAL·EXP-DT·ACT 붙여 줌) `docs/spec/EXP_점검.md` 요소별 표
   - ✅ EXP-02-⑥ 반응 칩 명세 2개 + 내 카드는 '도움이 됐어요 N' + 옛 반응은 글로 (서버 #51)
   - ✅ EXP-03 `/search` 찾아보기 real: 검색창·최근 검색(폰)·내 기록에서·담은 질문으로·장르로 둘러보기(`GET /activities/by-genre` #58) / 결과 묶음 + 필터 칩 + 더보기·더 불러오기 / 결과 없음 + 혹시 이 활동인가요(`suggestions`). 탐색 탭 머리말 '내 질문에서 / 찾아보기'. 로직 `useSearchScreen` / view `SearchScreen`. 에뮬레이터 real: '축제' 2개·'개발·IT' 4개·경영·마케팅 공식 활동·'멋쟁사자' → 멋쟁이사자처럼 대학
+  - ✅ ANA-01-① AI 사용 범위 배너 + 자세히(01a) · ④ 나만 보기/공개용 탭·'새 문장 N/3'·새 문장 못 찾으면 '지금 기록으로는…' · ⑤ 다음에 해볼 것(담은 질문 → 관련 경험) · 01b '직접 수정'. 에뮬레이터 real 확인
+  - 발견: 하영 계정 패턴 1개가 12/28 18:49 에 '아니에요'(hidden) — Claude 는 안 눌렀음, 하영 확인 대기
   - ⛔ 결정 대기: `/activity/[id]`(ACT-01, 서버 #55 다 있음) · `/reach`(VAL-01, 서버 없음) · expo-print(EXP-DT, 네이티브)
 - [ ] **폰 3D (expo-gl)** (회의 뒤, 12/28 계획만 — 아직 설치·빌드 안 함)
   - 패키지: `npx expo install expo-gl` → SDK 58 표(`expo/bundledNativeModules.json`)와 공식 문서 권장 **`~58.0.4`**. `expo-asset ~58.0.21` 은 이미 있음. r3f 9.8.2 peer = `expo-gl >=11`, `expo-asset >=8.4`, `expo-file-system >=11`(모두 optional), `react >=19 <19.4`(우리 19.3 ✅), `react-native >=0.78`(0.88 ✅) → `expo-file-system` 도 `npx expo install` 로 SDK 58 버전(`~58.0.18`). 근거: docs.expo.dev gl-view (v58.0.0), r3f 설치 문서 React Native 절

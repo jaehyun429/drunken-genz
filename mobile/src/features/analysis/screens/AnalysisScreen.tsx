@@ -4,10 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ANALYSIS_EDIT_MAX, ANALYSIS_MIN_RECORDS } from '@/constants/limits';
 import type { Pattern } from '@/models';
-import { Box, Field, Hint, LinkText, ScreenHeader, SubLabel, WIRE, WireButton } from '@/ui/wire';
+import { Box, Chip, Field, Hint, LinkText, ScreenHeader, SubLabel, WIRE, WireButton } from '@/ui/wire';
 
 import { useAnalysisScreen } from '../useAnalysisScreen';
-import { criteriaStatus, criteriaTexts, feedbackLabel, patternText, reaskLabel } from '../view';
+import { AI_SCOPE, criteriaRetryLabel, criteriaStatus, criteriaTexts, feedbackLabel, patternText, reaskLabel } from '../view';
 
 type S = ReturnType<typeof useAnalysisScreen>;
 
@@ -35,6 +35,20 @@ export function AnalysisScreen() {
         ) : null}
         {a && !a.locked ? (
           <>
+            {/* ANA-01-① AI 사용 범위 배너 + 자세히(ANA-01a) */}
+            <Box soft>
+              <Text style={{ color: WIRE.ink }}>{AI_SCOPE.summary(a.recordCount)}</Text>
+              <LinkText title={s.scopeOpen ? '접기' : '자세히'} onPress={s.toggleScope} />
+              {s.scopeOpen ? (
+                <View style={{ gap: 4 }}>
+                  <SubLabel>읽은 것</SubLabel>
+                  {AI_SCOPE.used.map((t) => <Text key={t} style={{ color: WIRE.ink }}>· {t}</Text>)}
+                  <SubLabel>읽지 않은 것</SubLabel>
+                  {AI_SCOPE.unused.map((t) => <Text key={t} style={{ color: WIRE.ink }}>· {t}</Text>)}
+                  {/* TODO(기획·재현): 원문을 분석에서 빼는 옵션 (ANA-01a-①) — 서버에 옵션 없음 */}
+                </View>
+              ) : null}
+            </Box>
             <View style={{ gap: 4 }}>
               <Text style={{ fontSize: 20, fontWeight: '700', color: WIRE.ink }}>되풀이되는 선택</Text>
               <Text style={{ color: WIRE.sub }}>기록 {a.recordCount}개에서 두 번 이상 보인 것만 골랐어요</Text>
@@ -51,6 +65,7 @@ export function AnalysisScreen() {
             ))}
             {s.hiddenCount > 0 || s.showAll ? <LinkText title={s.showAll ? '접기' : `더보기 (${s.hiddenCount})`} onPress={s.toggleShowAll} /> : null}
             <CriteriaPart s={s} />
+            <NextPart s={s} />
             {s.actionError ? <Hint>{s.actionError}</Hint> : null}
             {a.lastUpdated ? <Text style={{ fontSize: 12, color: WIRE.sub }}>마지막 분석 {a.lastUpdated.slice(0, 10)}</Text> : null}
           </>
@@ -68,6 +83,7 @@ function PatternCard({ p, s }: { p: Pattern; s: S }) {
     <Box>
       {reask ? <Text style={{ fontSize: 13, fontWeight: '600', color: '#5B78B5' }}>{reask}</Text> : null}
       <Text style={{ fontSize: 17, fontWeight: '600', color: WIRE.ink }}>{patternText(p)}</Text>
+      {p.editedText ? <Text style={{ fontSize: 12, color: WIRE.sub }}>직접 수정</Text> : null}
       <SubLabel>근거 {p.evidence.length}개</SubLabel>
       {p.evidence.map((e) => (
         <LinkText key={`${e.experienceId}-${e.logId ?? ''}`} title={`${e.activityName}${e.logDate ? ` · ${e.logDate} 회차` : ''} ›`} onPress={() => s.openEvidence(e.experienceId)} />
@@ -96,19 +112,27 @@ function PatternCard({ p, s }: { p: Pattern; s: S }) {
 function CriteriaPart({ s }: { s: S }) {
   const c = s.a!.criteria;
   const t = criteriaTexts(c);
-  if (!t.exists) return null; // 패턴 2개 미만이거나 못 찾음 → 칸 자체를 안 보임
+  if (!t.exists)
+    // 패턴 2개 미만이거나 못 찾음 → 칸 없음. 방금 '아니에요'로 새 문장을 못 찾았으면 안내만 (ANA-01-④)
+    return s.retryEmpty ? (
+      <Box soft>
+        <Text style={{ color: WIRE.sub }}>지금 기록으로는 새 문장을 만들기 어려워요. 기록이 늘면 다시 만들어요</Text>
+      </Box>
+    ) : null;
   const status = s.reopened.includes('criteria') ? null : criteriaStatus(c);
   const editing = s.editing?.target === 'criteria';
   return (
     <Box soft>
       <Text style={{ fontSize: 18, fontWeight: '700', color: WIRE.ink }}>나의 선택 기준</Text>
-      {t.private ? <Text style={{ fontSize: 16, color: WIRE.ink }}>{t.private}</Text> : null}
-      {t.public ? (
-        <>
-          <SubLabel>공개용 문장 (내보내기에 쓰여요)</SubLabel>
-          <Text style={{ color: WIRE.ink }}>{t.public}</Text>
-        </>
-      ) : null}
+      {/* 나만 보기 / 공개용 탭 (ANA-01-④). 공개용은 내보내기의 '공개용 분석 문장'에 쓰임 */}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Chip label="나만 보기" selected={s.criteriaTab === 'private'} onPress={() => s.setCriteriaTab('private')} />
+        <Chip label="공개용" selected={s.criteriaTab === 'public'} onPress={() => s.setCriteriaTab('public')} />
+      </View>
+      <Text style={{ fontSize: 16, color: WIRE.ink }}>{(s.criteriaTab === 'private' ? t.private : t.public) ?? '이 문장은 아직 없어요'}</Text>
+      {s.criteriaTab === 'public' ? <Text style={{ fontSize: 12, color: WIRE.sub }}>공개 전에 다시 확인해요 · 내보내기에 쓰여요</Text> : null}
+      {(s.criteriaTab === 'private' ? c.editedPrivate : c.editedPublic) ? <Text style={{ fontSize: 12, color: WIRE.sub }}>직접 수정</Text> : null}
+      <Text style={{ fontSize: 12, color: WIRE.sub }}>{criteriaRetryLabel(c)}</Text>
       {editing ? (
         <EditBox s={s} withPublic={t.public != null} />
       ) : status && !c.reask ? (
@@ -124,13 +148,31 @@ function CriteriaPart({ s }: { s: S }) {
             onYes={() => s.respondCriteria('yes')}
             onEdit={() => s.startEdit('criteria', t.private ?? '', t.public ?? undefined)}
             onNo={s.retryCriteria}
-            noLabel={`아니에요 (새 문장 ${c.retryLeft}번 남음)`}
+            noLabel="아니에요 (새 문장)"
             noDisabled={c.retryLeft <= 0}
             onLater={() => s.respondCriteria('later')}
           />
         </>
       )}
     </Box>
+  );
+}
+
+// ANA-01-⑤ 다음에 해볼 것: 담은 질문 + 관련 경험
+function NextPart({ s }: { s: S }) {
+  const qs = s.a!.savedQuestions;
+  if (!qs.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ fontSize: 18, fontWeight: '700', color: WIRE.ink }}>다음에 해볼 것</Text>
+      {qs.map((q) => (
+        <Box key={q.id}>
+          <Text style={{ color: WIRE.ink }}>{q.text}</Text>
+          {q.sourceActivityName ? <Text style={{ fontSize: 12, color: WIRE.sub }}>「{q.sourceActivityName}」에서</Text> : null}
+          <LinkText title="관련 경험 보기 ›" onPress={() => s.openRelated(q.id)} />
+        </Box>
+      ))}
+    </View>
   );
 }
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { toAnalysis } from '@/api/mappers';
 import * as fx from '@/api/__fixtures__/server';
 
-import { applyCriteria, applyPatternFeedback, criteriaStatus, criteriaTexts, editProblem, feedbackLabel, patternText, reaskLabel, visiblePatterns } from './view';
+import { AI_SCOPE, criteriaRetryLabel, applyCriteria, applyPatternFeedback, criteriaStatus, criteriaTexts, editProblem, feedbackLabel, patternText, reaskLabel, visiblePatterns } from './view';
 
 const a = toAnalysis(fx.analysisOut);
 const [p1, p2] = a.patterns;
@@ -46,5 +46,11 @@ describe('분석 화면 순수 함수 (ANA-01)', () => {
     expect(criteriaTexts(toAnalysis(fx.analysisLocked).criteria).exists).toBe(false);
     expect(criteriaStatus({ ...a.criteria, feedback: 'yes' })).toContain('보관소');
     expect(applyCriteria(a, { ...a.criteria, retryLeft: 0 }).criteria.retryLeft).toBe(0);
+  });
+
+  it('새 문장 횟수·AI 사용 범위 글', () => {
+    expect(criteriaRetryLabel({ ...a.criteria, retryLeft: 2 })).toBe('새 문장 1/3');
+    expect(AI_SCOPE.summary(6)).toContain('6개');
+    expect(AI_SCOPE.unused.join()).toContain('Q&A');
   });
 });
