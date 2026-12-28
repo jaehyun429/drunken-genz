@@ -13,6 +13,7 @@ ERROR_HTTP = {
     "PUBLISH_PREVIEW_STALE": 409,
     "QUESTION_REGEN_LIMIT": 429,
     "QUESTION_SAVE_LIMIT": 429,
+    "ACTIVITY_SAVE_LIMIT": 429,       # 활동 담기 개수 초과 (POL-28). details.limit
     "ANALYSIS_CRITERIA_LIMIT": 429,   # 선택 기준 문장 새로 받기 하루 3회 (15장). details.limit
     "QA_DAILY_LIMIT": 429,
     "QA_PER_CARD_LIMIT": 429,

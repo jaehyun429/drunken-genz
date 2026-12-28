@@ -14,7 +14,7 @@ async def run_forever():
     while True:
         await asyncio.sleep(NOTIFY_TICK_S)
         tick += 1
-        jobs = [service.daily_related, service.reminders, service.lift_expired_restrictions, service.dispatch_pending] + ([service.purge_old] if tick % NOTIFY_PURGE_EVERY_TICKS == 0 else [])
+        jobs = [service.daily_related, service.daily_saved_activity, service.reminders, service.lift_expired_restrictions, service.dispatch_pending] + ([service.purge_old] if tick % NOTIFY_PURGE_EVERY_TICKS == 0 else [])
         for job in jobs:
             try:
                 await job()

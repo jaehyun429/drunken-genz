@@ -90,6 +90,57 @@ class CardDetail(_Out):
     qa: list[CardQa]
     my_reaction: str | None
     my_reaction_note: str | None
+    helpful_reactions: int | None = None      # 내 카드일 때만: '도움이 됐어요' 반응 수 (EXP-02-⑥ 12/10). 남의 카드는 null
+
+
+class ActivityQa(CardQa):
+    experience_id: str                        # 어느 카드에 달린 Q&A 인지
+
+
+class ActivityInfo(_Out):
+    id: str
+    name: str
+    organizer: str | None
+    genre: str | None
+    type: str | None
+    experience_count: int | None              # 공개된 기록 수. 5개 미만이면 null
+
+
+class ActivityReviewPage(_Out):
+    items: list[PublicCard]
+    total: int
+    next_cursor: str | None
+
+
+class ActivityQaPage(_Out):
+    items: list[ActivityQa]
+    total: int
+    next_cursor: str | None
+
+
+class ActivityPageOut(_Out):
+    """활동 페이지 (ACT-01). group 으로 한 묶음만 부르면 다른 묶음은 null."""
+    activity: ActivityInfo
+    few: bool                                 # 공개 경험이 적음 → ACT-01a '알려드릴까요?'
+    saved: bool                               # 내가 담았는지 (POL-28)
+    notify: bool                              # 새 경험 알림을 켰는지
+    reviews: ActivityReviewPage | None
+    qa: ActivityQaPage | None
+
+
+class ActivitySaveOut(_Out):
+    activity_id: str
+    saved: bool
+    notify: bool
+
+
+class SavedActivity(ActivityInfo):
+    notify: bool
+    saved_at: str
+
+
+class SavedActivitiesOut(_Out):
+    items: list[SavedActivity]
 
 
 class ReactionOut(_Out):

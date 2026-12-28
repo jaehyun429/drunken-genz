@@ -7,7 +7,7 @@ from datetime import datetime
 
 import asyncpg
 
-from ..constants import CARDS_GENRE_MAX, CARDS_PAGE_SIZE, REACTION_CHIPS, REACTION_NOTE_MAX
+from ..constants import CARDS_GENRE_MAX, CARDS_PAGE_SIZE, REACTION_CHIPS, REACTION_HELPFUL, REACTION_NOTE_MAX
 from ..errors import AppError
 from ..qa import service as qa_service
 from .public import BLOCKED_SQL, fetch_public_rows, has_qa_table, qa_count_sql, snapshot_of, to_public_card
@@ -129,7 +129,13 @@ async def card_detail(conn: asyncpg.Connection, viewer: uuid.UUID, experience_id
         detail["period_start"] = detail["period_end"] = None
     return {"card": card, "detail": detail,
             "qa": await _qa_list(conn, viewer, experience_id, row["user_id"]),
-            "my_reaction": my["chip"] if my else None, "my_reaction_note": my["note"] if my else None}
+            "my_reaction": my["chip"] if my else None, "my_reaction_note": my["note"] if my else None,
+            # 작성자에게는 긍정 반응만, 개수로만 보인다 (EXP-02-⑥ 12/10). 누가 남겼는지·한 줄·다른 칩은 안 보인다.
+            # TODO(기획): 어디에 어떻게 보일지 미정이라 개수만 준다. 차단 관계인 사람의 반응은 세지 않는다
+            "helpful_reactions": await conn.fetchval(
+                "select count(*) from reaction r where r.experience_id = $1 and r.chip = $2 and not exists ("
+                " select 1 from block b where (b.user_id = $3 and b.blocked_id = r.user_id) or (b.user_id = r.user_id and b.blocked_id = $3))",
+                experience_id, REACTION_HELPFUL, viewer) if row["user_id"] == viewer else None}
 
 
 # ---------- POST /reactions ----------

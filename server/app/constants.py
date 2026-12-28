@@ -72,12 +72,16 @@ CARDS_GENRE_MAX = 20             # genre 쿼리 길이 상한 (분야 이름보�
 # 반응 칩 (EXP-02-⑥). 앞의 둘이 지은님 프로토타입(12/10), 뒤의 셋은 예전 것 (이미 쌓인 행·아직 안 바꾼 앱 때문에 받는다).
 # TODO(기획): 예전 셋을 없앨지. db/011 의 check 와 같아야 함
 REACTION_CHIPS = ("도움이 됐어요", "관련성이 부족해요", "나도 그랬어", "나는 반대였어", "다른 상황이었어")
+REACTION_HELPFUL = "도움이 됐어요"   # 작성자에게 개수로 보이는 긍정 반응
 REACTION_NOTE_MAX = 80           # '어떤 점이 달랐나요?'(선택). TODO(기획): 길이가 명세에 없어 보강글과 같게 둠
 
 # 찾아보기 검색 (기능명세서 19장 POL-29, EXP-03a). 지은 12/17: 친 글자 그대로 찾고, 뜻이 비슷한 것은 MVP 에서 뺌
 SEARCH_QUERY_MIN_CHARS = 2       # 띄어쓰기 빼고 센다. 공식 활동 검색과 같게
 SEARCH_QUERY_MAX_CHARS = 40      # 결정: 명세에 없음. 활동명 상한(40자)과 같게
 SEARCH_PREVIEW_PER_GROUP = 3     # 전체 보기에서 묶음마다 (명세 "묶음별 2~3개 + 더보기")
+# 활동 페이지·활동 담기 (19장 ACT-01, POL-28). TODO(기획): 둘 다 12/28 임시값
+ACTIVITY_PREVIEW = 2             # 활동 페이지 첫 화면의 후기·Q&A 개수 (ACT-01 '후기 2개 + 더보기, Q&A 2개')
+ACTIVITY_SAVE_MAX = 50           # 한 사람이 담을 수 있는 활동 수. 명세에 없어 넉넉히 둠
 SEARCH_PAGE_SIZE = 20            # 한 묶음만 볼 때 한 번에 (GET /cards 와 같게)
 SEARCH_EXPERIENCE_COUNT_MIN = 5  # 공식 활동 행의 경험 수가 이보다 적으면 null → 앱이 '경험이 아직 적어요' (EXP-03a-②, BLUR_MIN_RECORDS 와 같은 숫자)
 # 내용 일치 순서: 걸린 칸 가운데 가장 무거운 칸 → 앞부분 일치 → 걸린 칸 수 → 최신 공개. 결정: 명세는 "관련도 순"뿐
@@ -149,7 +153,7 @@ RELATED_NOTIFY_HOUR = 9            # 새 관련 경험 알림을 만드는 시�
 # notification_setting.types 의 키는 분류 이름. 없는 키는 켬. 예전처럼 종류 이름으로 꺼 둔 값도 계속 받는다
 NOTIFICATION_CATEGORIES = {
     "qa": ("new_question", "answer"),            # 질문/답변
-    "recommend": ("related_found",),              # 추천 경험
+    "recommend": ("related_found", "activity_new"),   # 추천 경험. activity_new = 담아 둔 활동에 새 경험 (ACT-01a, db/012)
     "reach": ("helpful", "saved"),                # 내 경험이 닿은 곳
     "reminder": ("reminder",),                    # 진행 중 활동 리마인드
     "draft": ("draft",),                          # 미뤄둔 경험 (앱 로컬 알림일 수 있다. 저장 위치 미정)
