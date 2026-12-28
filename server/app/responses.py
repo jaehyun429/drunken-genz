@@ -124,8 +124,14 @@ class ActivityPageOut(_Out):
     few: bool                                 # 공개 경험이 적음 → ACT-01a '알려드릴까요?'
     saved: bool                               # 내가 담았는지 (POL-28)
     notify: bool                              # 새 경험 알림을 켰는지
-    reviews: ActivityReviewPage | None
+    reviews: ActivityReviewPage | None        # few 면 null (POL-18: 경험이 적은 활동은 모아 보여주지 않음)
     qa: ActivityQaPage | None
+    similar: list[ActivityInfo] = []          # few 일 때 같은 분야의 공식 활동 (ACT-01a-③)
+
+
+class ActivityListOut(_Out):
+    """분야로 둘러보기 (EXP-03-⑥)."""
+    items: list[ActivityInfo]
 
 
 class ActivitySaveOut(_Out):
@@ -222,6 +228,7 @@ class SearchOut(_Out):
     activities: SearchActivityPage | None
     content: SearchContentPage | None
     qa: SearchQaPage | None
+    suggestions: list[SearchActivity] = []    # 세 묶음이 다 비었을 때 글자가 비슷한 공식 활동 최대 3개 (EXP-03b-②)
 
 
 # ---------- 질문 ----------
@@ -278,6 +285,10 @@ class Criteria(_Out):
     private: str | None
     public: str | None
     retry_left: int = 0        # 오늘 '아니에요 → 새 문장'을 더 받을 수 있는 횟수 (하루 3회, 한국 시간)
+    feedback: Literal["yes", "edit", "later"] | None = None   # 응답 (ANA-01-④). 아니에요는 /analysis/criteria/retry
+    edited_private: str | None = None     # '수정할게요'로 고친 문장. 화면에는 이것을 먼저 보여 준다
+    edited_public: str | None = None
+    reask: bool = False        # '아직 모르겠어요' 뒤 근거가 늘었음 → 다시 묻기 (15장)
 
 
 class CriteriaOut(_Out):

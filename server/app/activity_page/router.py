@@ -1,4 +1,4 @@
-"""GET /activities/{id}/page, PUT·DELETE /activities/{id}/save, GET /activities/saved (API 명세 2부, 재현). 활동 검색은 소윤 activities.py."""
+"""GET /activities/by-genre, GET /activities/{id}/page, PUT·DELETE /activities/{id}/save, GET /activities/saved (API 명세 2부, 재현). 활동 검색은 소윤 activities.py."""
 from __future__ import annotations
 import uuid
 from fastapi import APIRouter, Depends
@@ -21,6 +21,13 @@ async def saved(me: uuid.UUID = Depends(current_user_id)):
     """내가 담은 활동 (보관소 '담은 활동')."""
     async with db.pool().acquire() as conn:
         return await service.saved_list(conn, me)
+
+
+@router.get("/activities/by-genre", responses={200: {"model": R.ActivityListOut}})
+async def by_genre(genre: str, me: uuid.UUID = Depends(current_user_id)):
+    """분야로 둘러보기 (EXP-03-⑥): 그 분야의 공식 활동. 공개 경험이 많은 순."""
+    async with db.pool().acquire() as conn:
+        return {"items": await service.by_genre(conn, genre)}
 
 
 @router.get("/activities/{activity_id}/page", responses={200: {"model": R.ActivityPageOut}})

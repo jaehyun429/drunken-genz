@@ -218,3 +218,16 @@ def test_qa_group_hides_what_i_reported_like_card_detail(env):
     assert set(seen) == {str(mine), str(ans), str(only_ans)} and seen[str(ans)]["answer_hidden"] is False
     run(_sql("update report set status = 'restored' where qa_id = $1", mine))
     assert str(mine) in ids(me), "검토가 끝나 되살아난 글은 다시 보인다"
+
+
+def test_no_result_suggests_official_activities_with_similar_letters(env):
+    """결과가 하나도 없으면 글자가 비슷한 공식 활동 최대 3개 (EXP-03b-② '혹시 이 활동인가요?')."""
+    client, _ = env
+    t = tok(); me = user()
+    aid = activity(f"멋쟁이사자처럼{t}")
+    got = search(client, me, f"멋쟁이사자처름{t}")                      # 한 글자 틀림
+    assert all(got[g]["total"] == 0 for g in ("activities", "content", "qa"))
+    assert 1 <= len(got["suggestions"]) <= 3 and got["suggestions"][0]["id"] == str(aid) and got["suggestions"][0]["matches"] == []
+    assert search(client, me, f"멋쟁이사자처럼{t}")["suggestions"] == [], "결과가 있으면 안 준다"
+    assert search(client, me, f"멋쟁이사자처름{t}", group="activities")["suggestions"] == [], "한 묶음만 볼 때는 안 준다"
+    assert search(client, me, "뷁쉙퉳꿻뛣쀍")["suggestions"] == [], "닮은 것이 없으면 빈 목록"

@@ -94,7 +94,10 @@ SEARCH_QUERY_MAX_CHARS = 40      # 결정: 명세에 없음. 활동명 상한(40
 SEARCH_PREVIEW_PER_GROUP = 3     # 전체 보기에서 묶음마다 (명세 "묶음별 2~3개 + 더보기")
 # 활동 페이지·활동 담기 (19장 ACT-01, POL-28). TODO(기획): 둘 다 12/28 임시값
 ACTIVITY_PREVIEW = 2             # 활동 페이지 첫 화면의 후기·Q&A 개수 (ACT-01 '후기 2개 + 더보기, Q&A 2개')
-ACTIVITY_SAVE_MAX = 50           # 한 사람이 담을 수 있는 활동 수. 명세에 없어 넉넉히 둠
+ACTIVITY_SIMILAR_MAX = 5         # 경험이 적은 활동에서 보여 줄 같은 분야 활동 수 (ACT-01a-③). 개수는 명세에 없음 TODO(기획)
+ACTIVITY_GENRE_LIST_MAX = 50     # 분야로 둘러보기 한 번에 (EXP-03-⑥). 공식 활동이 수십 개라 페이지 없이
+SEARCH_SUGGEST_MAX = 3           # 검색 결과가 없을 때 '혹시 이 활동인가요?' (EXP-03b-②: 최대 3개)
+SEARCH_SUGGEST_SIMILARITY = 0.3  # 글자 닮음(pg_trgm) 하한. 한 글자 틀린 이름이 0.5 쯤. 명세에 없음 TODO(기획)
 SEARCH_PAGE_SIZE = 20            # 한 묶음만 볼 때 한 번에 (GET /cards 와 같게)
 SEARCH_EXPERIENCE_COUNT_MIN = 5  # 공식 활동 행의 경험 수가 이보다 적으면 null → 앱이 '경험이 아직 적어요' (EXP-03a-②, BLUR_MIN_RECORDS 와 같은 숫자)
 # 내용 일치 순서: 걸린 칸 가운데 가장 무거운 칸 → 앞부분 일치 → 걸린 칸 수 → 최신 공개. 결정: 명세는 "관련도 순"뿐

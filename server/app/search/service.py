@@ -15,7 +15,7 @@ import uuid
 import asyncpg
 
 from ..cards.public import BLOCKED_SQL, has_qa_table, qa_count_sql, snapshot_of, to_public_card
-from ..constants import (SEARCH_EXPERIENCE_COUNT_MIN, SEARCH_PAGE_SIZE, SEARCH_PREVIEW_PER_GROUP,
+from ..constants import (SEARCH_SUGGEST_MAX, SEARCH_SUGGEST_SIMILARITY, SEARCH_EXPERIENCE_COUNT_MIN, SEARCH_PAGE_SIZE, SEARCH_PREVIEW_PER_GROUP,
                          SEARCH_QUERY_MAX_CHARS, SEARCH_QUERY_MIN_CHARS)
 from ..errors import AppError
 from . import match
@@ -84,6 +84,31 @@ async def _activities(conn: asyncpg.Connection, key: str, initials: bool) -> lis
             # 별칭으로 걸렸으면 이름에서 굵게 칠할 곳이 없어 빈 목록
             "matches": match.text_matches("name", r["name"], key, initials),
         })
+    return out
+
+
+# 결과가 하나도 없을 때 글자가 비슷한 공식 활동 (EXP-03b-② '혹시 이 활동인가요?', 최대 3개). 초성 검색에는 안 쓴다
+_SUGGEST = r"""
+select a.id, a.name, a.organizer, a.genre, a.type,
+       (select count(*) from experience_public e
+         where e.published_snapshot->'official_activity'->>'id' = a.id::text) as experience_count,
+       greatest(similarity(activity_search_text(a.name, a.aliases), $1),
+                word_similarity($1, activity_search_text(a.name, a.aliases))) as sim
+from official_activity a
+where a.status = 'verified'
+order by sim desc, a.name limit $2
+"""
+
+
+async def _suggestions(conn: asyncpg.Connection, key: str) -> list[dict]:
+    rows = await conn.fetch(_SUGGEST, key, SEARCH_SUGGEST_MAX)
+    out = []
+    for r in rows:
+        if r["sim"] < SEARCH_SUGGEST_SIMILARITY:
+            continue
+        n = int(r["experience_count"])
+        out.append({"id": str(r["id"]), "name": r["name"], "organizer": r["organizer"], "genre": r["genre"], "type": r["type"],
+                    "experience_count": n if n >= SEARCH_EXPERIENCE_COUNT_MIN else None, "matches": []})
     return out
 
 
@@ -186,7 +211,7 @@ async def search(conn: asyncpg.Connection, viewer: uuid.UUID, q: str, group: str
     empty = {"items": [], "total": 0, "next_cursor": None}
     want = GROUPS[1:] if group == "all" else (group,)
     if len(key) < SEARCH_QUERY_MIN_CHARS:      # 앱은 2글자부터 부르지만, 와도 에러 대신 빈 결과
-        return {g: (empty if g in want else None) for g in GROUPS[1:]}
+        return {**{g: (empty if g in want else None) for g in GROUPS[1:]}, "suggestions": []}
 
     size = SEARCH_PREVIEW_PER_GROUP if group == "all" else SEARCH_PAGE_SIZE
     out: dict = {}
@@ -204,4 +229,7 @@ async def search(conn: asyncpg.Connection, viewer: uuid.UUID, q: str, group: str
         if group == "all":
             page["next_cursor"] = None     # 전체 보기의 '더보기'는 group 을 바꿔 처음부터 부른다
         out[g] = page
+    out["suggestions"] = []
+    if group == "all" and not initials and all(out[g]["total"] == 0 for g in GROUPS[1:]):
+        out["suggestions"] = await _suggestions(conn, key)
     return out

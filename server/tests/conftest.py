@@ -21,6 +21,8 @@ _RESPONSE_MODELS = [
     ("POST", r"/v1/analysis/feedback", "FeedbackOut"),
     ("POST", r"/v1/analysis/criteria/retry", "CriteriaOut"),
     ("GET", r"/v1/activities/saved", "SavedActivitiesOut"),
+    ("GET", r"/v1/activities/by-genre", "ActivityListOut"),
+    ("POST", r"/v1/analysis/criteria/feedback", "CriteriaOut"),
     ("GET", r"/v1/activities/[^/]+/page", "ActivityPageOut"),
     ("PUT", r"/v1/activities/[^/]+/save", "ActivitySaveOut"),
     ("DELETE", r"/v1/activities/[^/]+/save", "ActivitySaveOut"),
