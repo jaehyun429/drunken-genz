@@ -41,16 +41,9 @@ import {
 } from '@/models';
 
 import type {
-  ActivitySearchResponseRaw,
   FlowSummaryRaw,
-  PiiCheckRaw,
-  PublishConfirmRaw,
-  PublishPreviewRaw,
-  PublishSettingsRaw,
-  PublishStatusRaw,
   PublicProfileRaw,
   SummarizeRaw,
-  UnpublishRaw,
 } from './manual-types';
 
 type S = components['schemas'];
@@ -86,12 +79,19 @@ export function toCardPage(raw: S['CardList']): Page<Card> {
 function toCardQa(raw: S['CardQa']): CardQa {
   return {
     id: raw.id,
-    type: raw.type,
     question: raw.question,
     answer: raw.answer,
+    answerHidden: raw.answer_hidden,
     status: pickEnum(raw.status, QA_STATUSES, 'CardQa.status'),
+    createdAt: raw.created_at,
     answeredAt: raw.answered_at,
+    answerEdited: raw.answer_edited,
+    askerNickname: raw.asker_nickname,
     isMine: raw.is_mine,
+    curiousCount: raw.curious_count,
+    iCurious: raw.i_curious,
+    iHelpful: raw.i_helpful,
+    helpfulCount: raw.helpful_count,
     helpfulReasons: (raw.helpful_reasons ?? []).map((r) => ({ chip: r.chip, text: r.text ?? null })),
   };
 }
@@ -194,7 +194,7 @@ export function toBatchStarted(raw: S['BatchStarted']): BatchStarted {
 }
 
 // ── 공식 활동·공개·연락처 (소윤, manual-types) ──
-export function toActivitySearch(raw: ActivitySearchResponseRaw): ActivitySearchItem[] {
+export function toActivitySearch(raw: S['ActivitySearch']): ActivitySearchItem[] {
   return raw.items.map((i) => ({
     id: i.id,
     name: i.name,
@@ -206,7 +206,7 @@ export function toActivitySearch(raw: ActivitySearchResponseRaw): ActivitySearch
   }));
 }
 
-export function toPublishPreview(raw: PublishPreviewRaw): PublishPreview {
+export function toPublishPreview(raw: S['PublishPreview']): PublishPreview {
   return {
     card: toCard(raw.preview),
     maskSuggestions: raw.mask_suggestions.map((m) => ({ ...m, suggested: m.suggested ?? null })),
@@ -215,7 +215,7 @@ export function toPublishPreview(raw: PublishPreviewRaw): PublishPreview {
   };
 }
 
-export function toPublishConfirm(raw: PublishConfirmRaw): PublishConfirmResult {
+export function toPublishConfirm(raw: S['PublishConfirm']): PublishConfirmResult {
   return {
     experienceId: raw.experience_id,
     visibility: pickEnum(raw.visibility, VISIBILITIES, 'PublishConfirm.visibility'),
@@ -225,15 +225,15 @@ export function toPublishConfirm(raw: PublishConfirmRaw): PublishConfirmResult {
   };
 }
 
-export function toUnpublish(raw: UnpublishRaw): UnpublishResult {
+export function toUnpublish(raw: S['Unpublish']): UnpublishResult {
   return { experienceId: raw.experience_id };
 }
 
-export function toPublishSettings(raw: PublishSettingsRaw): PublishSettingsResult {
+export function toPublishSettings(raw: S['PublishSettings']): PublishSettingsResult {
   return { experienceId: raw.experience_id, acceptQuestions: raw.accept_questions };
 }
 
-export function toPublishStatus(raw: PublishStatusRaw): PublishStatus {
+export function toPublishStatus(raw: S['PublishStatus']): PublishStatus {
   return {
     experienceId: raw.experience_id,
     visibility: pickEnum(raw.visibility, VISIBILITIES, 'PublishStatus.visibility'),
@@ -243,8 +243,8 @@ export function toPublishStatus(raw: PublishStatusRaw): PublishStatus {
   };
 }
 
-export function toPiiCheck(raw: PiiCheckRaw): PiiCheck {
-  return { found: raw.found.map((f) => ({ type: pickEnum(f.type, PII_TYPES, 'PiiCheck.found.type'), span: f.span })), cleaned: raw.cleaned };
+export function toPiiCheck(raw: S['PiiCheck']): PiiCheck {
+  return { found: raw.found.map((f) => ({ type: pickEnum(f.type, PII_TYPES, 'PiiCheck.found.type'), span: [f.span[0] ?? 0, f.span[1] ?? 0] as [number, number] })), cleaned: raw.cleaned };
 }
 
 // ── 찾아보기 검색 (재현, manual-types) ──

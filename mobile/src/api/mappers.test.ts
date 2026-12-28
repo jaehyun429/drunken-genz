@@ -93,7 +93,7 @@ describe('모르는 enum 값 → unknown (응답 호환 규칙)', () => {
     const qa = { ...fx.cardDetail.qa[0], status: 'hidden' } as unknown as (typeof fx.cardDetail.qa)[number];
     expect(toCardDetail({ ...fx.cardDetail, qa: [qa] }).qa[0].status).toBe('unknown');
     expect(toSavedQuestion({ ...fx.savedQuestion, type: 'brand_new' }).type).toBe('unknown');
-    expect(toPublishStatus({ ...fx.publishStatus, visibility: 'friends' }).visibility).toBe('unknown');
+    expect(toPublishStatus({ ...fx.publishStatus, visibility: 'friends' as never }).visibility).toBe('unknown');
   });
 });
 

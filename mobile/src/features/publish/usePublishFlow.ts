@@ -4,7 +4,7 @@
 import { useState } from 'react';
 
 import { isAppError } from '@/api';
-import type { PublishPreviewRaw } from '@/api/manual-types';
+import type { components } from '@server-api';
 import { toPublishPreview } from '@/api/mappers';
 import type { PublishPreview } from '@/models';
 
@@ -17,7 +17,7 @@ export type Decision = 'accept' | 'keep';
 export function previewFromStale(details: Record<string, unknown>): PublishPreview | null {
   if (typeof details.preview_hash !== 'string' || !details.preview || !Array.isArray(details.mask_suggestions)) return null;
   try {
-    return toPublishPreview(details as unknown as PublishPreviewRaw);
+    return toPublishPreview(details as unknown as components['schemas']['PublishPreview']);
   } catch {
     return null;
   }

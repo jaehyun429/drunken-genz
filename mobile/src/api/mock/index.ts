@@ -34,7 +34,6 @@ import {
   toSummarize,
   toUnpublish,
 } from '../mappers';
-import type { PiiCheckRaw } from '../manual-types';
 import type { Repos } from '../repositories';
 
 import { createMockArchiveRepo } from './archive';
@@ -54,8 +53,8 @@ const validation = (field: string, extra: Record<string, unknown> = {}) =>
 // 연락처 흉내 (서버는 한국 전화번호·이메일·SNS 정규식). mock 은 대충만
 const PHONE = /01[016789]-?\d{3,4}-?\d{4}/g;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-function findPii(text: string): PiiCheckRaw['found'] {
-  const found: PiiCheckRaw['found'] = [];
+function findPii(text: string): S['PiiCheck']['found'] {
+  const found: S['PiiCheck']['found'] = [];
   for (const [type, re] of [['phone', PHONE], ['email', EMAIL]] as const) {
     for (const m of text.matchAll(re)) found.push({ type, span: [m.index ?? 0, (m.index ?? 0) + m[0].length] });
   }
@@ -235,7 +234,7 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
         const { status } = getPublish(experienceId);
         return toPublishStatus({
           experience_id: experienceId,
-          visibility: status.visibility,
+          visibility: status.visibility as S['PublishStatus']['visibility'],
           published_at: status.published_at,
           accept_questions: status.accept_questions,
           changed_since_publish: status.visibility !== 'private',
@@ -303,8 +302,15 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
         qaAskedToday += 1;
         d.qa.push({
           id: `qa-new-${qaAskedToday}`,
-          type: '조건',
           question,
+          answer_hidden: false,
+          created_at: new Date().toISOString(),
+          answer_edited: false,
+          asker_nickname: '나',
+          curious_count: 0,
+          i_curious: false,
+          i_helpful: false,
+          helpful_count: 0,
           answer: null,
           status: 'waiting',
           answered_at: null,

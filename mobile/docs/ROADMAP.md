@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.38 · 최종 갱신: 2026-12-27
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.39 · 최종 갱신: 2026-12-28
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -225,6 +225,8 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - 에뮬레이터 real: 상태·미리보기 확인. **확정은 하영이 직접**
 - [x] **A** (12/27) 이메일 로그인·가입 (팀 베타, Supabase 이메일+비밀번호). 로직 `src/features/auth/useEmailAuth.ts` · view `screens/LoginScreen.tsx` · 규칙 `src/auth/emailAuth.ts`(입력 검사, Supabase 에러 → `AUTH_*` 코드, 가입 결과 — 이미 가입된 이메일은 메일 확인이 켜져 있으면 에러 없이 identities 빈 user 로 와서 AUTH_EMAIL_TAKEN 으로) · 세션 `signInWithEmail`·`signUpWithEmail`. Supabase "Confirm email" 이 켜져 있어(12/27 공개 설정 확인) 가입하면 "확인 메일을 보냈어요" → 링크 누른 뒤 로그인. 확인 링크가 돌아올 곳은 없음 TODO(소윤·재현). devLogin 자동 로그인은 개발 전용 그대로(앱을 켤 때 저장된 세션이 없을 때만). 카카오는 기획 결정 뒤
 - [x] **T5a-4** (12/27 하영 에뮬레이터 제보) 저장 뒤 흐름 고침: 저장 완료가 개발용 stub 이라 "← 뒤로"가 **이미 비워진 기록 단계**로 돌아가 저장이 막히던 문제. 저장 완료 = 요약 + 더 수정하기·홈으로·경험 보기·(정리 확인), 뒤로가기·제스처 = 홈으로 (로직 `useRecordSaved` · view `RecordSavedScreen`, ROUTING v0.3.14). 나가는 길은 기록 단계 화면을 먼저 다 걷고(dismissAll) 이동. 저장이 막히면 빠진 칸을 눌러 그 단계로. 공개 상태 실패에 다시 불러오기·코드 표시. 에뮬레이터(가짜 세션)에서 저장 → 뒤로 = 홈 → 다시 기록하기 = 빈 1단계, 더 수정하기, 경험 보기 → 공개 설정 → 미리보기 → 익명으로 공개 → 확인
+- [x] **T1-c** (12/28) 오래 켜 둔 뒤 "불러오는 중…"에서 끝없이 멈추던 문제: 모든 서버 요청 15초(관련 경험 60초)·토큰 확인 10초·Supabase 15초 시간 제한 (`src/api/timedFetch.ts`). auth lock 은 안 넣음(2.121 부터 폐기 예정, lockless 권장). 에뮬레이터 시계는 루트가 막혀 못 바꿈 → 토큰 대기가 안 끝나는 경우는 테스트로
+- [x] **기준선** (12/28) main(#44~#49) merge, CardQa `type` 삭제·새 칸(익명 닉네임·나도 궁금해요·👍·답변 수정됨·작성일·answer_hidden) 반영 — **`status` 는 생성 타입에 남아 있음(waiting·answered)**, 손 타입 9개(공식 활동·공개·연락처)를 자동 생성 타입으로 교체, 카드 상세에 "신고한 답변이에요"
 - [ ] **T6b** 질문 담기·메모·해봤어요·`notify_on_related` (DB update, 컬럼 권한 db/002) + 더 적어보기 답 화면 `/question/[id]/answer` (`POST /questions/{id}/answer`, 답하면 다시 만들기 +1)
 - [ ] **T6c** 관련 경험 `POST /related` (서버, 웹은 CORS 허용 뒤)
 - [ ] ~~**T6** 질문~~ → T6a·T6b·T6c 로 나눔 (12/27). 원래 줄: `question`·`question_batch` 읽기, 담기·메모, `/questions/regenerate`·`/retry`·`/{id}/answer`, `/related`
@@ -329,6 +331,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-28 | v2.0.39: 시간 제한(T1-c), main #44~#49 merge·CardQa 새 모양·손 타입 9개 교체 |
 | 2026-12-27 | v2.0.38: T5a-4 저장 완료 화면·뒤로가기, 빠진 칸으로 가기 (ROUTING v0.3.14) |
 | 2026-12-27 | v2.0.37: A 이메일 로그인·가입, 관련 경험 60초 타임아웃 |
 | 2026-12-27 | v2.0.36: T7b 관련 경험·카드 real·💰 카운터·B-08 나누기, T8 공개 흐름 real, /related 서버 규칙 메모 |

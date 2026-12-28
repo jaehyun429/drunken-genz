@@ -4,19 +4,24 @@
 import type { components } from '@server-api';
 
 import type {
-  ActivitySearchResponseRaw,
   FlowSummaryRaw,
-  PiiCheckRaw,
-  PublishConfirmRaw,
-  PublishPreviewRaw,
-  PublishSettingsRaw,
-  PublishStatusRaw,
   PublicProfileRaw,
   SummarizeRaw,
-  UnpublishRaw,
 } from '../manual-types';
 
 type S = components['schemas'];
+
+// #44 (12/27) 카드 Q&A 에 생긴 칸 — 익명 닉네임·나도 궁금해요·👍·답변 수정됨·작성일. 질문 유형(type)은 빠짐
+const qaExtra = {
+  answer_hidden: false,
+  created_at: '2026-12-01T09:00:00Z',
+  answer_edited: false,
+  asker_nickname: '부지런한 펭귄',
+  curious_count: 0,
+  i_curious: false,
+  i_helpful: false,
+  helpful_count: 0,
+};
 
 // ── 카드 ──
 // 흐리기 없는 보통 카드 (공식 활동 + 기수)
@@ -99,7 +104,7 @@ export const cardDetail = {
   qa: [
     {
       id: 'qa-1',
-      type: '조건',
+      ...qaExtra,
       question: '동선은 누가 정했나요?',
       answer: '팀장이랑 같이 정했어요',
       status: 'answered',
@@ -109,7 +114,7 @@ export const cardDetail = {
     },
     {
       id: 'qa-2',
-      type: '해본 소감',
+      ...qaExtra,
       question: '다시 한다면 뭘 바꾸고 싶나요?',
       answer: null,
       status: 'waiting',
@@ -145,7 +150,7 @@ export const cardDetailMine = {
   qa: [
     {
       id: 'qa-3',
-      type: '결정 이유',
+      ...qaExtra,
       question: '마감 일정을 왜 직접 정하셨어요?',
       answer: null,
       status: 'waiting',
@@ -229,7 +234,7 @@ export const activitySearch = {
     { id: 'act-4', name: '2025-2 정보문화학과 과제전', organizer: '정보문화학과', record_count: 5, genre: '행사 운영', type: '학생회·행사', has_orgs: false },
     { id: 'act-5', name: '과제전 준비위원회', organizer: '타 학과', record_count: null, genre: '행사 운영', type: null, has_orgs: false },
   ],
-} satisfies ActivitySearchResponseRaw;
+} satisfies S['ActivitySearch'];
 
 export const publishPreview = {
   preview: { ...cardMine, published_at: null, qa_count: 0 },
@@ -242,7 +247,7 @@ export const publishPreview = {
     { field: 'did_notes', chip: '포스터 제작', pattern: 'phone' },
   ],
   preview_hash: 'hash-1',
-} satisfies PublishPreviewRaw;
+} satisfies S['PublishPreview'];
 
 export const publishConfirm = {
   experience_id: 'exp-1',
@@ -250,11 +255,11 @@ export const publishConfirm = {
   published_at: '2026-12-22T09:00:00Z',
   accept_questions: true,
   masked: ['official_period'],
-} satisfies PublishConfirmRaw;
+} satisfies S['PublishConfirm'];
 
-export const unpublish = { experience_id: 'exp-1', visibility: 'private' } satisfies UnpublishRaw;
+export const unpublish = { experience_id: 'exp-1', visibility: 'private' } satisfies S['Unpublish'];
 
-export const publishSettings = { experience_id: 'exp-1', accept_questions: false } satisfies PublishSettingsRaw;
+export const publishSettings = { experience_id: 'exp-1', accept_questions: false } satisfies S['PublishSettings'];
 
 export const publishStatus = {
   experience_id: 'exp-1',
@@ -262,12 +267,12 @@ export const publishStatus = {
   published_at: '2026-12-22T09:00:00Z',
   accept_questions: true,
   changed_since_publish: true,
-} satisfies PublishStatusRaw;
+} satisfies S['PublishStatus'];
 
 export const piiCheck = {
   found: [{ type: 'phone', span: [6, 19] }],
   cleaned: '연락 주세요',
-} satisfies PiiCheckRaw;
+} satisfies S['PiiCheck'];
 
 // ── 찾아보기 검색 (재현 #31, 손으로 쓴 타입). group=all: 묶음마다 3개까지, next_cursor 는 늘 null ──
 export const searchAll = {

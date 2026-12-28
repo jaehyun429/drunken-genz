@@ -33,14 +33,25 @@ export type QaStatus = (typeof QA_STATUSES)[number];
 
 export type HelpfulReason = { chip: string; text: string | null };
 
+// #44 (12/27 소윤): 질문 유형(type) 빠짐. 익명 닉네임·나도 궁금해요·👍·답변 수정됨·작성일이 생김 (API 명세 2부 Q&A)
 export type CardQa = {
   id: string;
-  type: string; // 조건 / 결정 이유 / 해본 소감 (글자 그대로)
   question: string;
   answer: string | null;
+  // 내가 신고한 답변 → answer 는 null, "신고한 답변이에요"
+  answerHidden: boolean;
   status: OrUnknown<QaStatus>;
+  createdAt: string;
   answeredAt: string | null;
+  answerEdited: boolean;
+  // 질문자 익명 닉네임 (한 사람에게 고정)
+  askerNickname: string;
   isMine: boolean;
+  curiousCount: number;
+  iCurious: boolean;
+  iHelpful: boolean;
+  // 👍 수는 모두에게, 이유는 카드 주인에게만 (helpfulReasons 는 주인일 때만 차 있음)
+  helpfulCount: number;
   helpfulReasons: HelpfulReason[];
 };
 

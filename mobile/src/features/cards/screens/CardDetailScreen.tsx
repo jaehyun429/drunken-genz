@@ -126,13 +126,16 @@ function CardBody({ id, d, fromQuestion }: { id: string; d: CardDetail; fromQues
 
         {card.isMine ? null : <Reactions id={id} d={d} />}
 
-        {/* Q&A (QA-01): 지금 서버 모양(type 있음). #44 머지 뒤 익명 닉네임·나도 궁금해요·작성일로 다시 (ROADMAP) */}
+        {/* Q&A (QA-01): 목록만 간단히. 익명 닉네임·나도 궁금해요·👍 화면은 회의 뒤 (ROADMAP) */}
         <View style={{ gap: 8 }}>
           <Text style={{ fontSize: 16, fontWeight: '600', color: WIRE.ink }}>질문 {d.qa.length}개</Text>
           {d.qa.map((qa) => (
             <Box key={qa.id} soft>
               <Text style={{ color: WIRE.ink }}>{qa.question}</Text>
-              {qa.answer ? (
+              {qa.answerHidden ? (
+                // 내가 신고한 답변 (#44·#46 소윤)
+                <Text style={{ color: WIRE.sub }}>신고한 답변이에요</Text>
+              ) : qa.answer ? (
                 <Text style={{ color: WIRE.ink }}>작성자 답변 · {qa.answer}</Text>
               ) : (
                 <Text style={{ color: WIRE.sub }}>{qa.status === 'no_answer' ? '답변이 없었어요' : '답변을 기다리고 있어요'}</Text>
