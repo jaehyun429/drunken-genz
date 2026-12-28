@@ -405,3 +405,19 @@ def test_reminder_day_numbers_and_midnight():
     late = datetime(2026, 11, 23, 0, 10, tzinfo=KST)                 # 일요일 23:50 예정, 자정을 넘겨 처음 봄
     assert reminder_due({"days": [0], "time": "23:50"}, late) == datetime(2026, 11, 22, 23, 50, tzinfo=KST)
     assert reminder_due({"days": [0]}, sun) is None and reminder_due(None, sun) is None
+
+
+def test_expired_write_restriction_is_lifted_with_one_notification(env):
+    """7일 제한이 끝나면 1분 작업이 제한을 풀고 알림 하나를 만든다. 아직 안 끝난 제한은 그대로 (POL-16)."""
+    from app.notifications import service
+    client, _ = env
+    done, still = new_user(), new_user()
+    for u, until in ((done, "now() - interval '1 minute'"), (still, "now() + interval '1 day'")):
+        db(lambda c: c.execute(f"insert into write_restriction (user_id, strikes, restricted_until) values ($1, 3, {until})", u))
+    lifted = lambda u: db(lambda c: c.fetchval("select count(*) from notification where user_id = $1 and type = 'restriction_lifted'", u))
+    assert run(client, service.lift_expired_restrictions) >= 1
+    assert lifted(done) == 1 and lifted(still) == 0
+    row = lambda u: db(lambda c: c.fetchrow("select strikes, restricted_until from write_restriction where user_id = $1", u))
+    assert tuple(row(done)) == (0, None) and row(still)["strikes"] == 3
+    run(client, service.lift_expired_restrictions)
+    assert lifted(done) == 1, "한 번 풀린 사람에게 다시 알리지 않는다"

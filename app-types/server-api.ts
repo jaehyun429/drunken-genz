@@ -1322,6 +1322,11 @@ export interface components {
             is_mine: boolean;
             /** Matches */
             matches: components["schemas"]["SearchMatch"][];
+            /**
+             * Answer Hidden
+             * @default false
+             */
+            answer_hidden: boolean;
         };
         /** SearchQaPage */
         SearchQaPage: {
