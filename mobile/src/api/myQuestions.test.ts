@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
 
 import * as fx from './__fixtures__/db';
+import { toMyQuestion, toQuestionUpdate } from './dbMappers';
 import { createMockRepos, setMockDelay } from './mock';
 import { createMockQuestionStore } from './mock/questions';
 import { createRealMyQuestionsRepo } from './real/myQuestions';
@@ -104,5 +105,14 @@ describe('질문 목록 mock — 서버 규칙 흉내', () => {
   it('NETWORK 시나리오·남의 경험', async () => {
     await expect(createMockQuestionStore('network').repo.forExperience({ userId: me, experienceId: 'exp-1' })).rejects.toMatchObject({ code: 'NETWORK' });
     await expect(createMockQuestionStore('done').repo.forExperience({ userId: me, experienceId: 'exp-other' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('해봤어요 답 칸 (db/011 done_answer)', () => {
+  it('patch → done_answer, 줄바꿈은 한 줄로·빈 값은 null, 읽을 때 doneAnswer', async () => {
+    expect(toQuestionUpdate({ doneAnswer: ' 일정부터\n 모았을 것 ' })).toEqual({ done_answer: '일정부터 모았을 것' });
+    expect(toQuestionUpdate({ doneAnswer: '  ' })).toEqual({ done_answer: null });
+    expect(toQuestionUpdate({ saved: true })).not.toHaveProperty('done_answer');
+    expect(toMyQuestion({ ...fx.questionRowBase, done_answer: '답' }).doneAnswer).toBe('답');
   });
 });

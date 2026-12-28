@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isAppError } from '@/api';
 import { AlreadyDoneSheet, ExperiencePickerSheet, periodOf } from '@/features/explore/parts';
-import { splitMemo } from '@/features/explore/memo';
+import { questionMemo } from '@/features/explore/memo';
 import { useUpdateQuestion } from '@/features/question/hooks';
 import { startRecordForQuestion } from '@/features/record/startForQuestion';
 import type { MyExperience, MyQuestion } from '@/models';
@@ -217,7 +217,7 @@ function SavedPart({ a }: { a: A }) {
         <View key={g.title} style={{ gap: 10 }}>
           <SubLabel>{g.title}에서</SubLabel>
           {g.items.map((q) => {
-            const memo = splitMemo(q.memo);
+            const memo = questionMemo(q);
             const linked = a.linkedName(q.linkedExperienceId);
             return (
               <Box key={q.id} soft={!!linked}>

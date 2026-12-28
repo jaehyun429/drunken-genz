@@ -106,6 +106,8 @@ export type MyQuestion = {
   answer: string | null;
   // 해봤어요 ✓ — 이어 둔 내 기록 (EXP-01b)
   linkedExperienceId: string | null;
+  // 해봤어요 답 (EXP-01b-2-③, db/011 done_answer 1~80자). 옛 데이터는 memo 의 [해봤어요] 줄 → features/explore/memo.ts questionMemo 로 읽음
+  doneAnswer: string | null;
   // 관련 경험이 생기면 알림 (EXP-01c)
   notifyOnRelated: boolean;
   // 출처 기록의 활동명 (기록이 지워져도 남음)
@@ -113,8 +115,8 @@ export type MyQuestion = {
   createdAt: string;
 };
 
-// 앱이 바꿀 수 있는 질문 칸만 (db/002 grant update: saved, memo, linked_experience_id, done_dismissed, notify_on_related, related_new)
-export type QuestionPatch = Partial<Pick<MyQuestion, 'saved' | 'memo' | 'linkedExperienceId' | 'notifyOnRelated'>>;
+// 앱이 바꿀 수 있는 질문 칸만 (db/002 grant update: saved, memo, linked_experience_id, done_dismissed, notify_on_related, related_new · db/011 done_answer)
+export type QuestionPatch = Partial<Pick<MyQuestion, 'saved' | 'memo' | 'linkedExperienceId' | 'doneAnswer' | 'notifyOnRelated'>>;
 
 // 한 경험의 질문 화면에 필요한 것 전부. 상태는 features/question/state.ts 가 이걸로 정한다
 export type ExperienceQuestions = {

@@ -16,7 +16,7 @@ import { startRecordForQuestion } from '@/features/record/startForQuestion';
 import type { MyExperience, MyQuestion } from '@/models';
 import { Box, Chip, ChipWrap, Field, Hint, LinkText, ScreenHeader, Sheet, TypeTag, WIRE, WireButton } from '@/ui/wire';
 
-import { joinMemo, splitMemo } from './memo';
+import { memoPatch, questionMemo } from './memo';
 import { AlreadyDoneSheet, ExperiencePickerSheet, NoRelated, QUESTION_TYPE_LABEL, RelatedCardBox, RelatedLoadState } from './parts';
 
 type Filter = 'all' | 'try_next' | 'imagine';
@@ -170,7 +170,7 @@ function QuestionCard({ question, onSaved, onAlreadyDone }: { question: MyQuesti
   const related = useRelated({ questionId: question.id });
   const update = useUpdateQuestion();
   const [memoOpen, setMemoOpen] = useState(false);
-  const memoParts = splitMemo(question.memo);
+  const memoParts = questionMemo(question);
   const [memo, setMemo] = useState(memoParts.note);
   const top = related.data?.pages[0]?.items[0];
   const empty = related.isSuccess && !top;
@@ -208,7 +208,7 @@ function QuestionCard({ question, onSaved, onAlreadyDone }: { question: MyQuesti
                 <WireButton
                   title="메모 저장"
                   disabled={update.isPending}
-                  onPress={() => update.mutate({ id: question.id, patch: { memo: joinMemo({ ...memoParts, note: memo }) } }, { onSuccess: () => setMemoOpen(false) })}
+                  onPress={() => update.mutate({ id: question.id, patch: memoPatch(question, memo) }, { onSuccess: () => setMemoOpen(false) })}
                 />
               </View>
             </View>

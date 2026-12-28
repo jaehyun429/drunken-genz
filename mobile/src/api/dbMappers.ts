@@ -39,6 +39,7 @@ export function toMyQuestion(row: QuestionRow): MyQuestion {
     memo: row.memo,
     answer: row.answer,
     linkedExperienceId: row.linked_experience_id,
+    doneAnswer: row.done_answer,
     notifyOnRelated: row.notify_on_related,
     sourceActivityName: row.source_activity_name,
     createdAt: row.created_at,
@@ -51,6 +52,7 @@ export function toQuestionUpdate(patch: QuestionPatch): TablesUpdate<'question'>
   if (patch.saved !== undefined) out.saved = patch.saved;
   if (patch.memo !== undefined) out.memo = patch.memo?.trim() ? patch.memo.trim() : null;
   if (patch.linkedExperienceId !== undefined) out.linked_experience_id = patch.linkedExperienceId;
+  if (patch.doneAnswer !== undefined) out.done_answer = patch.doneAnswer?.replace(/\s*\n\s*/g, ' ').trim() || null;
   if (patch.notifyOnRelated !== undefined) out.notify_on_related = patch.notifyOnRelated;
   return out;
 }

@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { isAppError } from '@/api';
-import { QUESTION_SAVE_MAX, RELATED_SLOW_NOTICE_MS } from '@/constants/limits';
+import { QUESTION_DONE_ANSWER_MAX, QUESTION_SAVE_MAX, RELATED_SLOW_NOTICE_MS } from '@/constants/limits';
 import { cardMetaLine } from '@/features/cards/format';
-import { joinMemo, splitMemo } from './memo';
+import { doneAnswerPatch } from './memo';
 import { useUpdateQuestion } from '@/features/question/hooks';
 import type { Card, MyExperience, MyQuestion, QuestionType } from '@/models';
 import { Box, Chip, ChipWrap, Field, Hint, LinkText, RadioRow, Sheet, WIRE, WireButton } from '@/ui/wire';
@@ -188,7 +188,7 @@ export function AlreadyDoneSheet({
         <LinkText title="다른 기록 찾기" onPress={onMoreRecords} />
       </Box>
       <Text style={{ fontWeight: '600', color: WIRE.ink }}>{question.text} (선택)</Text>
-      <Field value={answer} onChangeText={setAnswer} placeholder="예) 처음부터 총괄을 맡았다면 파트별 일정부터 한곳에 모았을 거예요" multiline />
+      <Field value={answer} onChangeText={setAnswer} maxLength={QUESTION_DONE_ANSWER_MAX} placeholder="예) 처음부터 총괄을 맡았다면 파트별 일정부터 한곳에 모았을 거예요" multiline />
       {isAppError(update.error) ? <Hint>연결하지 못했어요 ({update.error.code})</Hint> : null}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <WireButton title="이전" kind="secondary" onPress={() => setStage('how')} />
@@ -198,7 +198,7 @@ export function AlreadyDoneSheet({
           onPress={() =>
             chosen &&
             update.mutate(
-              { id: question.id, patch: { linkedExperienceId: chosen, ...(answer.trim() ? { memo: joinMemo({ ...splitMemo(question.memo), tried: answer }) } : {}) } },
+              { id: question.id, patch: { linkedExperienceId: chosen, ...doneAnswerPatch(question, answer) } },
               { onSuccess: close },
             )
           }

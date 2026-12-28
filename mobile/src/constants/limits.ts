@@ -10,6 +10,8 @@ export const DRAFT_REMINDER_DAYS = 2;
 export const QUESTION_SAVE_MAX = 20; // 질문 담기
 // 더 적어보기 답 한 줄 (db/003 question_answer_check 1~80자, server constants QUESTION_ANSWER_MAX)
 export const QUESTION_ANSWER_MAX = 80;
+// 해봤어요 답 (db/011 question_done_answer_check 1~80자, server constants QUESTION_DONE_ANSWER_MAX). TODO(기획): 길이
+export const QUESTION_DONE_ANSWER_MAX = 80;
 export const QA_DAILY_MAX = 5; // Q&A 하루
 
 // 분석 (ANA-01, 기능명세서 15장 · server constants ANALYSIS_*)

@@ -8,7 +8,7 @@ import { createMockQuestionStore } from '@/api/mock/questions';
 import { cardPeriodLabel, conditionChips } from '@/features/cards/format';
 import type { MyExperience, MyQuestion } from '@/models';
 
-import { joinMemo, splitMemo } from './memo';
+import { doneAnswerPatch, memoPatch, questionMemo, splitMemo } from './memo';
 import { recommendRecords } from './parts';
 
 beforeAll(() => setMockDelay(0));
@@ -62,14 +62,19 @@ describe('질문 바꾸기 (Supabase update)', () => {
 });
 
 describe('메모·해봤어요 답 한 칸 (B-08 임시)', () => {
-  it('나누고 합쳐도 그대로, 답은 한 줄, 메모만 고쳐도 답은 남음', () => {
+  it('해봤어요 답: done_answer 먼저, 옛 memo 줄은 읽기만 (B-08)', () => {
     expect(splitMemo(null)).toEqual({ note: '', tried: null });
-    expect(splitMemo('생각 메모')).toEqual({ note: '생각 메모', tried: null });
-    const both = joinMemo({ note: '생각 메모', tried: '일정부터\n모았을 것' });
-    expect(both).toBe('생각 메모\n[해봤어요] 일정부터 모았을 것');
-    expect(splitMemo(both)).toEqual({ note: '생각 메모', tried: '일정부터 모았을 것' });
-    expect(joinMemo({ ...splitMemo(both), note: '고친 메모' })).toBe('고친 메모\n[해봤어요] 일정부터 모았을 것');
-    expect(joinMemo({ note: '', tried: null })).toBe('');
+    const legacy = { memo: '생각 메모\n[해봤어요] 일정부터 모았을 것', doneAnswer: null };
+    expect(questionMemo(legacy)).toEqual({ note: '생각 메모', tried: '일정부터 모았을 것' });
+    expect(questionMemo({ ...legacy, doneAnswer: '새 답' }).tried).toBe('새 답');
+    // 새 답: done_answer 에만 쓰고 옛 줄은 memo 에서 지움
+    expect(doneAnswerPatch(legacy, '새 답')).toEqual({ doneAnswer: '새 답', memo: '생각 메모' });
+    expect(doneAnswerPatch({ memo: '생각 메모', doneAnswer: null }, '새 답')).toEqual({ doneAnswer: '새 답' });
+    expect(doneAnswerPatch(legacy, '  ')).toEqual({});
+    // 메모만 고칠 때: 옮겨지기 전 옛 줄은 남기고, done_answer 가 있으면 안 붙임 ([해봤어요] 를 새로 붙이지 않음)
+    expect(memoPatch(legacy, '고친 메모')).toEqual({ memo: '고친 메모\n[해봤어요] 일정부터 모았을 것' });
+    expect(memoPatch({ ...legacy, doneAnswer: '새 답' }, '고친 메모')).toEqual({ memo: '고친 메모' });
+    expect(memoPatch({ memo: null, doneAnswer: '새 답' }, '메모')).toEqual({ memo: '메모' });
   });
 });
 
