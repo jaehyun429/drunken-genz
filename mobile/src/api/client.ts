@@ -49,10 +49,14 @@ function errorMiddleware(baseUrl: string, getHooks: () => AuthHooks): Middleware
       if (cost) countCost(cost); // 💰 개발 패널 카운터 (__DEV__ 만)
       return request;
     },
-    async onResponse({ response }) {
+    async onResponse({ request, response }) {
       if (!response.ok) {
         const error = fromServerResponse(response.status, await readBody(response.clone()));
-        if (error.code === 'UNAUTHENTICATED') getHooks().onUnauthenticated();
+        if (error.code === 'UNAUTHENTICATED') {
+          // 12/28 원인 찾기: 오래 켜 둔 뒤 로그아웃되는 문제 (ROADMAP T9 발견). 주소만, 토큰·글은 안 찍음
+          if (__DEV__) console.warn('[세션] 서버 401 → 로그아웃', request.method, request.url.replace(/^.*\/v1\//, '/v1/').replace(/\?.*$/, ''), error.message);
+          getHooks().onUnauthenticated();
+        }
         throw error;
       }
       // 2xx 인데 JSON 이 아님 = 서버가 아닌 무언가가 답함 (ngrok 안내 화면 등)

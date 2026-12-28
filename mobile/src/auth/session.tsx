@@ -152,6 +152,8 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
     // 세션이 바뀔 때마다 (처음 복원·로그인·로그아웃·토큰 갱신) profile 을 다시 확인
     const { data: sub } = db.auth.onAuthStateChange((event, session) => {
       if (!alive) return;
+      // 12/28 원인 찾기: 로그아웃이 서버 401 때문인지 Supabase(갱신 실패 등) 때문인지 (개발 로그, 토큰은 안 찍음)
+      if (__DEV__ && event !== 'INITIAL_SESSION') console.warn('[세션]', event, session ? '세션 있음' : '세션 없음');
       if (event === 'TOKEN_REFRESHED') return; // 같은 사람, 다시 볼 것 없음
       const userId = session?.user.id ?? null;
       if (!userId) {
