@@ -405,8 +405,13 @@ flowchart TD
 | 회차 기록 읽기 | 읽기 | Supabase `experience_log` select | ✅ 소윤 | real 확인됨 (12/28 에뮬레이터, 「테스트용3」 0개) | — | ✅ |
 | 흐름 요약 | 읽기(서버) | 서버 `POST /flow-summary` | ❌ 없음 (소윤 미구현) | mock만 | (생기면 💰) | ❌ |
 | 2일째 쓰다 만 기록 알림 | — | 폰 로컬 알림 (`draftReminder.ts`) | 서버 없음 (설계상) | 코드 있음, 권한이 있을 때만 예약 (권한 요청이 아직 없음) | — | ❌ |
+| *(기록 밖, 12/28 저녁)* 해봤어요 답 | 쓰기 | Supabase `question.done_answer` update (db/011, 1~80자) | ✅ 재현 #51 (팀 DB 적용) | real 코드 있음 — 새 답은 `done_answer` 에만, 옛 memo `[해봤어요]` 줄은 읽기 호환 (하영 계정엔 옛 줄 0개). **답 남기기는 하영 확인 대기** | — | 🔶 |
+| *(기록 밖)* 분석 | 읽기(서버) | 서버 `POST /v1/analysis` (+ `/feedback`·`/criteria/*`) | ✅ 재현 #53·#54·#58 | real 확인됨 (12/28 에뮬레이터: 기록 6개 → 패턴 1개·근거 3개). 응답 버튼은 안 누름 | 💰 처음·다시 분석(기록 바뀜)·새 문장만 — 그 밖엔 저장된 결과 (service.py `analyze`) | ✅ |
+| *(기록 밖)* 홈 분석 카드 | 읽기 | Supabase `analysis_run`·`analysis_pattern` + `experience`·`experience_log` 수 | ✅ 재현 (RLS 본인 select) | real 확인됨 (12/28 에뮬레이터 홈: 패턴 한 줄 + 분석 보러 가기) | — (서버 안 부름) | ✅ |
 
 **real 확인됨: 8 / 18** (임시저장·공식 활동 검색·최근 역할·경험 저장·질문 생성·질문 읽기·공개·연락처 검사 12/28). 경험 수정은 하영 확인 뒤 9
+
+기록 밖 12/28 저녁: 분석·홈 분석 카드 real 확인됨, 해봤어요 답(`done_answer`)은 코드만 (하영 확인 대기). 보관소 '내 분석' = `/analysis` 링크 (ROUTING 8장 결정 대기)
 
 ---
 
