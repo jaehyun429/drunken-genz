@@ -50,6 +50,7 @@ import {
   withGenre,
   type RecordFields,
 } from '../fields';
+import { useActivityPage } from '@/features/activity/hooks';
 import { useActivitySearch } from '../hooks';
 import { useDirectChip } from '../useDirectChip';
 
@@ -132,12 +133,14 @@ function OfficialActivitySearch({ f, set, official, setOfficial }: Pick<Props, '
     return () => clearTimeout(t);
   }, [q]);
   const search = useActivitySearch(debounced);
+  const looked = useActivityPage(official ? '' : (f.officialActivityId ?? ''));
   const typing = q.trim() !== debounced;
 
   if (f.officialActivityId) {
+    // 이름을 모를 때(예전 기록 수정 등)는 id 로 활동 페이지를 읽어 이름만 씀 (Claude 안 부름)
     return (
       <Panel>
-        <Text style={{ fontWeight: '600', color: WIRE.ink }}>공식 활동: {official?.name ?? '연결됨'}</Text>
+        <Text style={{ fontWeight: '600', color: WIRE.ink }}>공식 활동: {official?.name ?? looked.data?.activity.name ?? '연결됨'}</Text>
         <Text style={{ color: WIRE.sub, fontSize: 13 }}>내 활동명은 그대로예요</Text>
         <SubLabel>기수 (선택, {OFFICIAL_PERIOD_MIN}~{OFFICIAL_PERIOD_MAX})</SubLabel>
         <Field
