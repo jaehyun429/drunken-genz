@@ -81,6 +81,8 @@ export function useArchive() {
     draftName,
     resumeDraft: () => router.push('/record' as Href),
     newRecord: () => router.push('/record' as Href),
+    // ARC-03 '내 분석': 보관소 섹션인지 /analysis 와 같은 화면인지 미결 (ROUTING 8장) → 임시로 /analysis 링크 (12/28)
+    openAnalysis: () => router.push('/analysis' as Href),
     openExperience: (id: string) => router.push({ pathname: '/experience/[id]', params: { id } } as unknown as Href),
     openQuestions: (id: string) => router.push({ pathname: '/experience/[id]/questions', params: { id } } as unknown as Href),
     openRelated: (questionId: string) => router.push({ pathname: '/question/[id]', params: { id: questionId } } as unknown as Href),

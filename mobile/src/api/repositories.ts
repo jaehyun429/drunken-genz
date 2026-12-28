@@ -12,6 +12,7 @@ import type {
   ExperienceInput,
   MyExperience,
   Analysis,
+  AnalysisPreview,
   Criteria,
   CriteriaFeedback,
   AnswerResult,
@@ -90,6 +91,8 @@ export interface AnalysisRepo {
   criteriaFeedback(input: { feedback: CriteriaFeedback; editedPrivate?: string | null; editedPublic?: string | null }): Promise<Criteria>;
   // '아니에요' → 새 문장 (💰 Claude, 하루 3회 → ANALYSIS_CRITERIA_LIMIT)
   criteriaRetry(): Promise<Criteria>;
+  // 홈 카드: DB analysis_run·analysis_pattern + 기록 수만 읽음 (Claude 안 부름, RLS 내 것만)
+  preview(input: { userId: string }): Promise<AnalysisPreview>;
 }
 
 // ── 서버에 있는 것 (소윤, 응답 타입은 손으로) ──

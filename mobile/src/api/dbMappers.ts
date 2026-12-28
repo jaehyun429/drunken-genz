@@ -7,6 +7,7 @@ import {
   QUESTION_TYPES,
   VISIBILITIES,
   pickEnum,
+  type AnalysisPreview,
   type ExperienceInput,
   type MyExperience,
   type MyProfile,
@@ -16,6 +17,7 @@ import {
   type ExperienceLog,
   type ExperienceLogInput,
 } from '@/models';
+import { ANALYSIS_MIN_RECORDS } from '@/constants/limits';
 import type { Json, Tables, TablesInsert, TablesUpdate } from '@/types/supabase';
 
 import { AppError } from './AppError';
@@ -221,5 +223,23 @@ export function toLogWrite(id: string, experienceId: string, input: ExperienceLo
     situation_chips: chipsOf(input.situationChips),
     emotion_chips: chipsOf(input.emotionChips),
     one_liner: input.oneLiner.trim() ? input.oneLiner.trim() : null,
+  };
+}
+
+// 홈 분석 카드 (HOME-01). 숨긴·영구 제외 패턴은 빼고 근거 많은 순 — 서버 /analysis 와 같은 순서 (API 명세 v0.3.3)
+type PatternPreviewRow = Pick<Tables<'analysis_pattern'>, 'text' | 'edited_text' | 'hidden' | 'excluded' | 'reask' | 'evidence'>;
+export function toAnalysisPreview(input: { recordCount: number; analyzed: boolean; patterns: PatternPreviewRow[] }): AnalysisPreview {
+  const visible = input.patterns
+    .filter((p) => !p.hidden && !p.excluded)
+    .map((p) => ({ p, n: Array.isArray(p.evidence) ? p.evidence.length : 0 }))
+    .sort((a, b) => b.n - a.n);
+  const locked = input.recordCount < ANALYSIS_MIN_RECORDS;
+  const top = visible[0]?.p;
+  return {
+    recordCount: input.recordCount,
+    locked,
+    analyzed: input.analyzed && !locked,
+    topPattern: locked || !top ? null : (top.edited_text ?? top.text),
+    reaskCount: locked ? 0 : visible.filter(({ p }) => p.reask != null).length,
   };
 }

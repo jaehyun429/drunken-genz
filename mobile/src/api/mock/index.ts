@@ -15,6 +15,7 @@ import type { components } from '@server-api';
 
 import { AppError } from '../AppError';
 import * as fx from '../__fixtures__/server';
+import { toAnalysisPreview } from '../dbMappers';
 import {
   toActivitySearch,
   toAnalysis,
@@ -185,6 +186,15 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
       async get() {
         await mockDelay();
         return toAnalysis({ ...clone(fx.analysisOut), patterns: clone(patterns), criteria: clone(criteria) });
+      },
+      async preview() {
+        await mockDelay();
+        const a = fx.analysisOut;
+        return toAnalysisPreview({
+          recordCount: a.record_count,
+          analyzed: true,
+          patterns: patterns.map((p) => ({ text: p.text, edited_text: p.edited_text, hidden: false, excluded: false, reask: p.reask, evidence: p.evidence })),
+        });
       },
       async criteriaFeedback({ feedback, editedPrivate = null, editedPublic = null }) {
         await mockDelay();

@@ -67,6 +67,15 @@ export type Analysis = {
   reaskCount: number;
 };
 
+// 홈 분석 카드 미리보기 (HOME-01). DB 에 저장된 결과만 읽음 — POST /analysis 를 안 불러 Claude 도 안 불림
+export type AnalysisPreview = {
+  recordCount: number; // 지금 기록 수 = 경험 + 회차 기록
+  locked: boolean; // 3개 미만
+  analyzed: boolean; // 저장된 분석이 있음 (없으면 "분석 보러 가기"만)
+  topPattern: string | null; // 근거 많은 순 첫 패턴 (고친 문장 먼저)
+  reaskCount: number; // 다시 확인할 패턴 수
+};
+
 // 더 적어보기 답 저장
 export type AnswerResult = { id: string; answeredAt: string };
 

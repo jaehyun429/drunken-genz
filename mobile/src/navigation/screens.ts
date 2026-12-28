@@ -121,7 +121,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
       { via: 'DB', detail: 'experience · experience_log (주간 체크·미뤄둔 경험)' },
       { via: 'DB', detail: 'question 2개' },
       { via: 'DB', detail: 'notification 안 읽은 수' },
-      { via: 'API', detail: 'POST /analysis (잠김·요약·reask_count)' },
+      { via: 'DB', detail: 'analysis_run · analysis_pattern + 기록 수 (분석 카드, Claude 안 부름)' },
       { via: 'local', detail: '임시저장 draft' },
     ],
     exits: [

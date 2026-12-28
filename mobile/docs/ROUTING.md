@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.14 (2026-12-27, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.15 (2026-12-28, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -147,7 +147,7 @@ app/
 
 | 화면 ID | 화면 | URL | params | 데이터 | 디자인 |
 |---|---|---|---|---|---|
-| HOME-01 | 홈 (나가는 길: 3D 블록 → `/experience/[id]` · 미뤄둔 경험 중 **쓰다 만 기록 → `/record`(폰 임시저장 이어쓰기)**, **이번 주 안 쓴 진행 중 활동 → `/experience/[id]/log/new`** · 질문 카드 → `/question/[id]` · 질문 더보기 → `/explore?experienceId=` · 분석 카드 → `/analysis` · 알림 → `/notifications` · 기록하기 → `/record`) | `/` | — | DB `experience`·`experience_log`(주간 체크·미뤄둔 경험) · DB `question` 2개 · DB `notification` 안 읽은 수 · API `POST /analysis` (잠김·요약·`reask_count`) · 로컬 draft | 🟨 |
+| HOME-01 | 홈 (나가는 길: 3D 블록 → `/experience/[id]` · 미뤄둔 경험 중 **쓰다 만 기록 → `/record`(폰 임시저장 이어쓰기)**, **이번 주 안 쓴 진행 중 활동 → `/experience/[id]/log/new`** · 질문 카드 → `/question/[id]` · 질문 더보기 → `/explore?experienceId=` · 분석 카드 → `/analysis` · 알림 → `/notifications` · 기록하기 → `/record`) | `/` | — | DB `experience`·`experience_log`(주간 체크·미뤄둔 경험) · DB `question` 2개 · DB `notification` 안 읽은 수 · DB `analysis_run`·`analysis_pattern` + 기록 수 (분석 카드: 저장된 결과만, **`POST /analysis` 안 부름 — Claude 안 불림**, 12/28) · 로컬 draft | 🟨 |
 | ARC-01/03 | 내 경험 (블록/리스트 · 담은 질문 · 내 분석) | `/archive` | `?view=block\|list` `?section=experiences\|questions` | DB `experience` (cursor 20) · DB `question` `saved=true` · DB `analysis_pattern` (`feedback in (yes,edit) and not hidden`) | 🟨 ⛔D-09 |
 | ❓ | 탐색 | `/explore` | `?experienceId=` (고른 내 경험) `?mode=questions\|cards` | DB `experience`(내 경험 고르기) · DB `question` + `question_batch` · API `GET /cards?genre=&role_filter=&cursor=` | ❓ |
 | PRF | 내 프로필 | `/profile` | — | DB `profile` (명세 1.7). 내 공개 카드 목록은 TODO(소윤). 남의 프로필과 **컴포넌트는 같게, 훅은 따로** (`useMyProfile` / `useUserProfile(id)`) | ❓ |
@@ -298,7 +298,7 @@ app/
 - 가입 방식 (이메일? 소셜?) — `/login` 구성
 - `saved`, `helpful` 알림 payload와 목적지
 - 내 분석 화면이 보관소 섹션인지 `/analysis`와 같은 화면인지
-- **`/analysis` 진입점이 홈 분석 카드 하나뿐** — 보관소 '내 분석'에서도 `/analysis`로 가야 하는지 (기획). 홈 카드는 기록 3개 미만이면 잠김이라 그땐 분석으로 가는 길이 없음 (의도된 동작인지 확인)
+- **`/analysis` 진입점이 홈 분석 카드 하나뿐** — 보관소 '내 분석'에서도 `/analysis`로 가야 하는지 (기획). 홈 카드는 기록 3개 미만이면 잠김이라 그땐 분석으로 가는 길이 없음 (의도된 동작인지 확인) — **결정 대기**. 12/28 임시: 보관소 머리말에 '내 분석' → `/analysis` 링크 (`useArchive.openAnalysis`). 정해지면 여기·ARC-03 행 고침
 - **"내 경험이 닿은 곳"(reach) 화면**이 있는지 (CLAUDE.md 15장 용어, 알림 분류 `reach`, `helpful`·`saved` 알림 목적지 후보) — 생기면 `/reach` 라우트 추가
 - 안드로이드 알림 채널 6개 이름·중요도 (재현)
 - ~~`jaehyun/notification` 브랜치 머지 시점 (재현) — 5장 확정 조건~~ → #40 으로 12/27 머지
@@ -321,6 +321,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-28 | v0.3.15 HOME-01 분석 카드는 DB(`analysis_run`·`analysis_pattern`)만 읽음(Claude 안 부름), 8장 보관소 '내 분석' 임시 `/analysis` 링크 (결정 대기 유지) |
 | 2026-12-27 | v0.3.14 4.3: 저장 완료 = 요약 + 홈으로·경험 보기·더 수정하기·(정리 확인), 뒤로가기 = 홈으로 (하영 요청) |
 | 2026-12-27 | v0.3.13 4.6: `/card/[id]?fromQuestion=<questionId>` 추가 (하영 OK) — 주소 없이 넘기던 배너를 param 으로 |
 | 2026-12-27 | v0.3.12 4.5: /question/[id] = EXP-01d, 탐색 시트는 주소 없음. 카드 상세 배너는 v0.3.13 에서 `?fromQuestion=` 으로 |

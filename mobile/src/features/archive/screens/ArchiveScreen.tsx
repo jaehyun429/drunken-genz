@@ -29,7 +29,10 @@ export function ArchiveScreen() {
       {showBlocks ? <BlocksPart a={a} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 }}>
         <Text style={{ flex: 1, fontSize: 22, fontWeight: '700', color: WIRE.ink }}>내 경험</Text>
-        <LinkText title="+ 기록" onPress={a.newRecord} />
+        <View style={{ flexDirection: 'row', gap: 16 }}>
+          <LinkText title="내 분석" onPress={a.openAnalysis} />
+          <LinkText title="+ 기록" onPress={a.newRecord} />
+        </View>
       </View>
       {/* ARC-① 두 영역 */}
       <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: WIRE.line, marginHorizontal: 16 }}>

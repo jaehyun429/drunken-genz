@@ -34,6 +34,8 @@ export const queryKeys = {
     list: (params: Omit<RelatedParams, 'cursor'>) => ['related', params] as const,
   },
   analysis: ['analysis'] as const,
+  // 홈 분석 카드 (DB 만). 분석 응답·기록 저장 뒤 다시 읽음 — 싼 읽기라 invalidate
+  analysisPreview: (userId: string) => ['analysis', 'preview', userId] as const,
   publish: {
     all: ['publish'] as const,
     preview: (experienceId: string, visibility: string) => ['publish', 'preview', experienceId, visibility] as const,
@@ -75,6 +77,7 @@ export const invalidate = {
     Promise.all([
       qc.invalidateQueries({ queryKey: queryKeys.archive.all }),
       qc.invalidateQueries({ queryKey: queryKeys.myQuestions.all }),
+      qc.invalidateQueries({ queryKey: ['analysis', 'preview'] }), // 기록 수가 바뀜 (POST /analysis 는 안 부름)
     ]),
   // 다시 만들기·다시 시도·더 적어보기 답 → 질문 목록 (P2-T6)
   afterQuestionBatch: (qc: QueryClient) => qc.invalidateQueries({ queryKey: queryKeys.myQuestions.all }),

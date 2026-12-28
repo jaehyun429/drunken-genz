@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.45 · 최종 갱신: 2026-12-28
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.46 · 최종 갱신: 2026-12-28
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -251,7 +251,9 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - [ ] **T7** 탐색·카드: `GET /cards`, `GET /cards/{id}`, `/reactions`, `/search`
 - [ ] **T8** 공개: `/publish/preview`·`/confirm`(409 STALE)·`/settings`·`/unpublish`·`/status`
 - [x] **T9** 분석 real (12/28, 재현 안내: main #53 분석 v3·#54 선택 기준·#58 받고 타입 다시 뽑기): main 합침(충돌 없음) · `app-types/server-api.ts` 는 main 의 b055a07 판(재현 재생성, 실행 중 서버 openapi 와 같은 주소 확인) · `npm run gen:types:supabase` (011 `done_answer`·012 활동 담기). 저장소 `real/analysis.ts` — `POST /analysis`(force)·`/feedback`·`/criteria/feedback`·`/criteria/retry`. 화면 `/analysis` = `useAnalysisScreen` + `AnalysisScreen`: 잠김(기록 3개 미만) · 패턴 처음 3개 + 더보기 · 근거 → 경험 상세 · 맞아요/수정할게요(1~60자)/아니에요/아직 모르겠어요 · 다시 묻는 카드(근거 늘었음·새 기록 N개) · 새 기록 있으면 다시 분석 · 선택 기준 문장(나만 보기·공개용, 아니에요 = 새 문장 하루 3회 `ANALYSIS_CRITERIA_LIMIT`). 응답은 캐시만 고쳐 `/analysis` 를 다시 안 부름. 시간 제한 60초(`ANALYSIS_TIMEOUT_MS`), 💰 카운터는 `/analysis`·`/criteria/retry` 만 (feedback 은 Claude 안 부름). 에러 코드 16개로 (`ANALYSIS_CRITERIA_LIMIT`·`WRITE_RESTRICTED`). 에뮬레이터 real: 기록 6개 → 패턴 1개·근거 3개 (선택 기준은 패턴 2개부터라 안 보임), 응답 버튼은 안 누름
-  - 남은 것: 홈 분석 카드(요약·`reask_count`), 보관소 '내 분석'(`analysis_pattern`·`analysis_run.criteria` 직접 읽기), 해봤어요 답을 `memo` → `done_answer` 로 옮기기(B-08, 011 로 칸 생김), 반응 칩 새 2개(B-07, 011)
+  - 12/28 이어서: ✅ 해봤어요 답 `done_answer` (B-08) · ✅ 홈 분석 카드 (`useAnalysisCard` + `AnalysisCard`, DB `analysis_run`·`analysis_pattern` + 기록 수만 — 저장된 분석이 없으면 한 줄 없이 '분석 보러 가기', 3개 미만 잠김) · ✅ 보관소 머리말 '내 분석' → `/analysis` (ROUTING 8장 결정 대기) · 분석 결과 5분 캐시(`ANALYSIS_STALE_MS`)
+  - 남은 것: 보관소 '내 분석' 섹션 자체(결정 뒤), 반응 칩 새 2개(B-07, 011)
+  - 발견: 앱을 몇 시간 켜 둔 뒤 에뮬레이터에서 로그아웃 상태가 됨 (다시 켜면 자동 로그인 됨). 추정: 서버 401 → `onUnauthenticated` 가 signOut (session.tsx). 다시 재현되면 401 뒤 바로 로그아웃 대신 토큰 갱신 한 번 해 보기 검토
 - [ ] **T10** 프로필·알림함·알림 설정·회차 기록 (DB 직접)
 - [ ] **T10b** 원격 푸시 (P1-T7 에서 옮김): 푸시 토큰 → `push_device` upsert(시작·포그라운드 복귀, 로그아웃 시 delete) · 서버 알림 코드(`jaehyun/notification` 머지 필요) · FCM v1(Firebase)·APNs(유료 Apple Developer) 인증 정보 · EAS projectId
   - 완료 기준: 서버가 보낸 실제 푸시를 개발 빌드에서 눌러 5장 표대로 이동
@@ -349,6 +351,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-28 | v2.0.46: 해봤어요 답 done_answer (B-08), 홈 분석 카드(DB 만)·보관소 '내 분석' 링크 |
 | 2026-12-28 | v2.0.45: main(#50~#58) 합침·타입 다시 뽑음, T9 분석 real (패턴·근거·응답 4개·선택 기준 문장·다시 분석) |
 | 2026-12-28 | v2.0.44: "폰 3D (expo-gl)" Task 계획, 탑 전용 조회 메모 |
 | 2026-12-28 | v2.0.43: feat/3d-lab 합침, ARC-01 3D 블록 탑(웹만, `?view=block|list`)·⋯ 카드 밖으로 |

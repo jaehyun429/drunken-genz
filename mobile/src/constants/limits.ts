@@ -36,6 +36,8 @@ export const RELATED_PAGE_SIZE = 10;
 export const RELATED_TIMEOUT_MS = 60_000;
 // 분석·선택 기준 새 문장도 서버가 그 자리에서 Claude 를 불러 계산 (처음·다시 분석 때) → 관련 경험과 같은 60초
 export const ANALYSIS_TIMEOUT_MS = 60_000;
+// 분석 결과를 이만큼은 다시 묻지 않음 (기록 저장·다시 분석하면 그때 새로)
+export const ANALYSIS_STALE_MS = 5 * 60_000;
 // 그 밖의 서버 요청·Supabase 요청 시간 제한 (12/28 — 앱을 오래 켜 둔 뒤 끝없이 멈추던 문제). 넘으면 에러 + 다시 시도
 export const SERVER_TIMEOUT_MS = 15_000;
 export const DB_TIMEOUT_MS = 15_000;
