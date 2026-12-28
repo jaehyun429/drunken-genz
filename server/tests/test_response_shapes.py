@@ -7,6 +7,7 @@ def test_my_endpoints_declare_response_models():
     want = {("/v1/cards", "get"): "CardList", ("/v1/cards/{experience_id}", "get"): "CardDetail",
             ("/v1/reactions", "post"): "ReactionOut", ("/v1/related", "post"): "RelatedOut",
             ("/v1/analysis", "post"): "AnalysisOut", ("/v1/analysis/feedback", "post"): "FeedbackOut",
+            ("/v1/analysis/criteria/retry", "post"): "CriteriaOut",
             ("/v1/questions/{question_id}/answer", "post"): "AnswerOut",
             ("/v1/questions/regenerate", "post"): "BatchStarted", ("/v1/questions/retry", "post"): "BatchStarted",
             ("/v1/search", "get"): "SearchOut",

@@ -456,6 +456,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analysis/criteria/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Criteria Retry
+         * @description 선택 기준 문장에 '아니에요' → 새 문장. 하루 3회 (넘으면 429 ANALYSIS_CRITERIA_LIMIT).
+         */
+        post: operations["criteria_retry_v1_analysis_criteria_retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/cards": {
         parameters: {
             query?: never;
@@ -763,6 +783,15 @@ export interface components {
             private: string | null;
             /** Public */
             public: string | null;
+            /**
+             * Retry Left
+             * @default 0
+             */
+            retry_left: number;
+        };
+        /** CriteriaOut */
+        CriteriaOut: {
+            criteria: components["schemas"]["Criteria"];
         };
         /**
          * DeletedReport
@@ -2299,6 +2328,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedbackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criteria_retry_v1_analysis_criteria_retry_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CriteriaOut"];
                 };
             };
             /** @description Validation Error */

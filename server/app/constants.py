@@ -127,6 +127,11 @@ ANALYSIS_BLOCK_SIMILARITY = 0.5  # "아니에요"를 받은 패턴과 이 이상
                                  # 바꿔 말한 것은 프롬프트의 "만들지 않을 문장"에 맡긴다. TODO(기획): "비슷한 내용"의 범위
 ANALYSIS_INPUT_MAX_RECORDS = 60  # LLM 에 넣는 기록 수 상한. 넘으면 최근 것부터. record_count 는 전체를 센다
 ANALYSIS_AVOID_PROMPT_MAX = 20   # 프롬프트의 "만들지 않을 문장"에 넣는 개수 상한 (최근 것부터). 필터는 전부와 견준다
+# 선택 기준 문장 (ANA-01-④, 15장). TODO(기획): 아래 넷 다 12/28 임시값
+ANALYSIS_CRITERIA_PROMPT = "criteria_v1"
+ANALYSIS_CRITERIA_MAX = 60       # 한 문장 길이. 고친 문장 상한(ANALYSIS_EDIT_MAX)과 같게
+ANALYSIS_CRITERIA_MIN_PATTERNS = 2   # 보이는 패턴이 이만큼 있어야 만든다. 하나로는 '기준'이라 하기 어렵다
+ANALYSIS_CRITERIA_RETRY_PER_DAY = 3  # '아니에요 → 새 문장' 하루 횟수 (15장). 날은 한국 시간
 ANALYSIS_LLM_ATTEMPTS = 2        # /analysis 는 앱이 기다리는 호출이라 질문 생성(3회)보다 덜 재시도. 실패하면 AI_UNAVAILABLE
 
 # 알림

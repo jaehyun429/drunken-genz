@@ -35,6 +35,7 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
 | 409 | `PUBLISH_PREVIEW_STALE` | 미리보기와 확정 결과가 달라짐 |
 | 429 | `QUESTION_REGEN_LIMIT` | AI 질문 재생성 횟수 초과. 기록당 24시간에 1번 + 더 적어보기에 답할 때마다 1번. `details.limit`, `details.window_hours` `[v0.3.2]` |
 | 429 | `QUESTION_SAVE_LIMIT` | 질문 담기 20개 초과 |
+| 429 | `ANALYSIS_CRITERIA_LIMIT` | 선택 기준 문장 새로 받기 하루 3회 초과 `[v0.3.14]` |
 | 429 | `QA_DAILY_LIMIT` | Q&A 하루 5개 초과 |
 | 429 | `QA_PER_CARD_LIMIT` | Q&A 카드당 3개 초과 |
 | 409 | `HELPFUL_ALREADY_SENT` | 도움이 된 이유 중복 |
@@ -749,7 +750,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 {
   "locked": false, "record_count": 5,
   "patterns": [ { "id": "uuid", "text": "...", "evidence": [ { "experience_id": "uuid", "activity_name": "...", "log_id": null, "log_date": null } ], "feedback": null, "edited_text": null, "reask": null, "reask_new_count": null } ],
-  "criteria": { "private": null, "public": null },
+  "criteria": { "private": "…요." | null, "public": "…요." | null, "retry_left": 3 },
   "saved_questions": [ ... ],
   "last_updated": "...", "has_new_records": false, "reask_count": 0
 }
@@ -772,9 +773,15 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - `reask_count` (추가 필드): 내려준 패턴 가운데 `reask` 가 있는 수 → 홈 분석 요약 '다시 확인할 패턴이 N개 있어요'. `locked` 면 0
 - 다시 분석(`force`)은 하나뿐이고 확인 중·숨긴 패턴까지 전체를 다시 봄. 남긴 패턴의 근거도 이때 다시 세서 새 기록이 붙음. 패턴별 업데이트는 없음
 - 아니에요 패턴을 다시 보여주는 조건: 전체 기록 5개 이상 + 아니에요 뒤에 쓴 기록 1개 이상에 같은 내용이 있음. 패턴마다 한 번만. `TODO(기획)`: "기록 5개 이후"를 전체 기록 수로, "더 반복"을 새 기록 1개 이상으로 읽었음. "근거가 늘었다"는 다시 분석할 때 새 기록이 그 패턴의 근거로 붙은 것으로 읽었음
-- `criteria`: **뜻이 정해지지 않아 지금은 둘 다 `null`** (지은 확인 필요). 정해지면 문자열
+- `criteria` `[v0.3.14]`: 선택 기준 문장 (ANA-01-④, 임시 기준 12/28). `private` 는 보이는 패턴들을 묶은 나만 보기 문장, `public` 은 같은 내용을 무엇을 보고 고르는지의 말로 다시 쓴 공개용 문장 (PRD 7.1 톤 5번). 각 60자 이내, "~요." 로 끝남. 보이는 패턴이 2개 미만이거나 모델이 기준을 못 찾으면 둘 다 null, 공개용만 null 일 수도 있음. 분석이 새로 계산된 뒤 처음 읽을 때 한 번 만들고 그 뒤로는 저장된 것을 줌. 만들다 실패해도 분석은 200 으로 나가고 문장만 null. `retry_left` 는 오늘 새 문장을 더 받을 수 있는 횟수. 공개용 문장이 어디에 공개되는지는 미정이라 서버는 만들어 주기만 함 (`TODO(기획)`)
 - `saved_questions`: 담은 질문. `question` 테이블 컬럼 그대로 (`id, experience_id, source_activity_name, type, axis, text, source, memo, is_done, done_dismissed, linked_experience_id, related_new, created_at`)
 - LLM 실패 → 503 `AI_UNAVAILABLE`, `details.reason` = `connection` | `model`. 저장된 결과는 그대로
+
+#### POST /analysis/criteria/retry `[v0.3.14]`
+선택 기준 문장에 '아니에요' → 새 문장 (기능명세서 15장: 하루 3회). 본문 없음.
+- 응답 `{ "criteria": { "private": "..." | null, "public": "..." | null, "retry_left": 2 } }`
+- 지금 문장은 다시 안 나오게 막는 목록에 넣는다. 새 문장을 못 찾으면 둘 다 null 이고 횟수는 센다
+- 하루(한국 시간) 3회 초과 → 429 `ANALYSIS_CRITERIA_LIMIT` (`details.limit`). 분석이 아직 없으면 404. LLM 실패 → 503 `AI_UNAVAILABLE` (횟수에 안 셈)
 
 #### POST /analysis/feedback
 ```json
@@ -860,6 +867,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
+- v0.3.14 (12/28, 재현) — 분석의 선택 기준 문장 (ANA-01-④): `criteria.private`·`public` 을 실제로 채움, `criteria.retry_left` 추가, `POST /analysis/criteria/retry` 신설, 에러 `ANALYSIS_CRITERIA_LIMIT`. 기준은 임시값이고 지은님 확인 전. 분석 프롬프트는 v3 (#53). DB 는 안 바뀜
 - v0.3.13 (12/28, 재현) — 1.3 `question.done_answer` 추가 ('이미 해봤어요' 답, 앱이 직접 씀, 80자). 1.11 반응 칩에 '도움이 됐어요'·'관련성이 부족해요' 추가 (예전 셋도 받음). 둘 다 임시값이고 지은님 확인 전. DB 는 `011_jaehyun_done_answer_reaction.sql`
 - v0.3.12 (12/28, 재현) — `GET /search` 의 Q&A 가 검토 중인 신고를 카드 상세처럼 숨김, 항목에 `answer_hidden` 추가. 글쓰기 제한 7일이 끝나면 `restriction_lifted` 알림 (1분 작업). DB 는 안 바뀜
 - 12/27 (소윤) — 신고·차단·글쓰기 제한 구현. 0번 `WRITE_RESTRICTED`. 1.4 알림 종류 6개(분류 `moderation`). 1.12 `report`·`write_restriction`·운영자 SQL 함수. `POST /reports` 모양 바꿈(`target_type`·`target_id` → `qa_id`·`target`), `GET /reports/{id}` 신설. `CardQa.answer_hidden`. DB 는 `010_soyun_report.sql`
