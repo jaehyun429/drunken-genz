@@ -62,6 +62,8 @@ RELATED_FILTER_CANDIDATES = 100  # filter 가 all 이 아니면 걸러낸 뒤에
 RELATED_REASON_MAX = 60          # "왜 관련 있는지" 한 줄 상한. 넘으면 reason 만 null (카드는 남김). 결정: 명세에 길이 없음
 RELATED_LLM_ATTEMPTS = 2         # /related 는 앱이 기다리는 호출이라 질문 생성(3회)보다 덜 재시도. 실패하면 유사도 순으로 내려주고 캐시 안 함
 RELATED_NOTIFY_RECHECK_LIMIT = 200  # 새 공개 카드 하나당 맞춰볼 notify_on_related 질문 수 상한
+RELATED_EMPTY_TTL_H = 1          # 재정렬(LLM)이 후보를 다 빼서 0개가 된 결과를 믿는 시간. 지나면 다음에 열 때 다시 계산
+                                 # 결정: 명세에 없음 (12/27 하영님 제안 값). 후보가 아예 없어서 0개인 결과는 저장하지 않는다 (LLM 을 안 불러 다시 계산이 싸다)
 
 # 탐색·카드·반응 (API 명세 2부 탐색·카드)
 CARDS_PAGE_SIZE = 20             # GET /cards 한 번에. 명세
@@ -144,8 +146,36 @@ NOTIFICATION_CATEGORIES = {
     "reminder": ("reminder",),                    # 진행 중 활동 리마인드
     "draft": ("draft",),                          # 미뤄둔 경험 (앱 로컬 알림일 수 있다. 저장 위치 미정)
     "verification": ("verification",),            # 증빙 (알림은 아직 안 만든다)
+    # ⑦ 신고·이용 제한 (12/22, 소윤 12/27). 푸시만 끌 수 있고 알림함에는 늘 남는다 — type_on 은 푸시에만 쓰여서 그대로 된다.
+    # 안드로이드 채널 이름도 이것 (PUSH_ANDROID_CHANNELS) → 앱이 'moderation' 채널을 만들어야 함
+    "moderation": ("report_received", "report_deleted", "content_deleted", "report_restored", "write_restricted",
+                   "restriction_lifted"),
 }
 PUSH_FIXED_HOUR = {"helpful": 18, "saved": 18}   # 생긴 즉시가 아니라 그 뒤 처음 오는 이 시각(한국 시간)에 푸시. 내 경험이 닿은 곳 = 저녁 6시 (11/24)
 PUSH_ANDROID_CHANNELS = True       # 12/22 켬: 하영님 앱(#38)이 분류 이름 그대로 채널 6개를 만듦. True 면 푸시에 channelId(분류 이름)를 싣는다. 앱이 그 채널을 만들기 전에 켜면 안드로이드에서 알림이 안 뜬다 (Expo 문서)
 REMINDER_WEEK_START = 0            # 리마인드의 "그 주" 가 시작하는 요일. 0=월 … 6=일 (date.weekday). 명세에 없어 월요일로 잡음 TODO(기획)
 REMINDER_LATE_MAX_MIN = 60         # 리마인드 시각을 이만큼 넘기면 그날 것은 건너뛴다 (서버가 꺼져 있다 켜졌을 때 한참 늦은 리마인드를 보내지 않게)
+
+# ---------- 카드 Q&A (소윤, 기능명세서 12/22 POL-12·QA-01~04) ----------
+QA_QUESTION_MIN = 10              # 질문 10~500자 (12/10). db/008 의 check 와 같은 값
+QA_QUESTION_MAX = 500
+QA_ANSWER_MIN = 1                 # 답변 1~500자 (QA-04a-②)
+QA_ANSWER_MAX = 500
+QA_DAILY_MAX = 5                  # 사용자당 하루(한국 시간) 질문 수. [제안] 한도 (POL-12)
+QA_PER_CARD_MAX = 3               # 사용자당 카드 하나에 남길 수 있는 질문 수. [제안] 한도
+# 질문자 익명 닉네임 "형용사 동물" (QA-01-①, 피그마 "부지런한 펭귄"). asker_id 해시로 골라서 사람마다 고정, 저장하지 않음.
+# 앱은 동물로 기본 이미지를 고른다. 목록 순서를 바꾸면 모든 닉네임이 바뀐다 — 뒤에 더하기만 할 것
+QA_NICK_ADJECTIVES = ("부지런한", "조용한", "느긋한", "다정한", "씩씩한", "궁금한", "차분한", "명랑한", "꼼꼼한", "용감한",
+                      "수줍은", "성실한", "엉뚱한", "따뜻한", "재빠른", "신중한", "유쾌한", "든든한", "말랑한", "반짝이는")
+QA_NICK_ANIMALS = ("펭귄", "고래", "수달", "다람쥐", "고양이", "강아지", "토끼", "부엉이", "판다", "여우",
+                   "거북이", "햄스터", "돌고래", "코알라", "사슴", "오리", "참새", "알파카", "두더지", "해달")
+# 도움이 된 이유 (POL-14·QA-03, 12/10 라디오 5개). 글자 그대로 저장 — db/009 의 check 와 같아야 함
+HELPFUL_CHIPS = ("비슷한 상황에서 어떻게 판단할지 알게 됐어요", "바로 해볼 수 있는 방법을 얻었어요",
+                 "몰랐던 사정(인원·기간·비용 등)을 알게 됐어요", "내 경험과 비교해볼 수 있었어요", "기타")
+HELPFUL_OTHER = "기타"            # 이것만 글 필수 (QA-03-②)
+HELPFUL_TEXT_MAX = 80
+# 신고 (POL-16·QA-05-①). 글자 그대로 저장 — db/010 의 check 와 같아야 함
+REPORT_REASONS = ("부적절하거나 불쾌한 내용", "연락처·개인정보 요구", "홍보·광고", "기타")
+REPORT_OTHER = "기타"             # 이것만 글 필수
+REPORT_NOTE_MAX = 80
+# 인정된 신고 3회면 7일 글쓰기 제한 — 숫자는 db/010 admin_delete_report 에 있음 (운영자 함수가 정함)

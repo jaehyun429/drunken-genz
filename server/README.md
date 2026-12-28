@@ -13,7 +13,7 @@ pytest                          # DB·LLM 없이 도는 단위 테스트
 
 ## 로컬 DB
 Docker Desktop 켜고 `bash ../db/apply_local.sh`. 찍히는 `DATABASE_URL` 을 `.env` 에.
-(소윤 테이블은 `db/000_stub_soyun_tables.sql` 임시 버전. 실제 Supabase 엔 000 을 적용하지 않는다.)
+(소윤 테이블은 `db/000_soyun_record.sql`·`007`·`008`. `000_local_supabase.sql` 은 로컬 전용.)
 
 ## 서버
 ```bash
@@ -120,7 +120,7 @@ app/analysis/        분석 (prompt·filters·generate·service·router)   app/l
 ```
 
 ## Supabase 에 붙일 때 (소윤과 함께)
-1. Supabase SQL Editor 에서 `db/000_soyun_record.sql` → `001_jaehyun_schema.sql` → `002_jaehyun_rls.sql` 적용 (`000_local_supabase`·`000_stub` 은 적용하지 않음)
+1. Supabase SQL Editor 에서 `db/000_soyun_record.sql` → `001_jaehyun_schema.sql` → `002_jaehyun_rls.sql` 적용 (`000_local_supabase` 는 적용하지 않음)
 2. 웹훅은 `000_soyun_record.sql` 트리거가 pg_net 으로 보냄. 대시보드에서 웹훅을 만들면 두 번 가니 만들지 않는다. Vault 에 주소·비밀값만 넣기 (`db/README.md` "소윤 웹훅 설정")
 3. `.env` 의 `SUPABASE_JWT_SECRET` 은 Settings → API → JWT Secret. `AUTH_DEV_BYPASS=0`
 4. `experience_log` 테이블은 진행 중 활동의 회차 기록을 질문 입력에 넣을 때 읽음 (소윤 테이블, 읽기만)

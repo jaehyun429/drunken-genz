@@ -39,6 +39,7 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
 | 429 | `QA_PER_CARD_LIMIT` | Q&A 카드당 3개 초과 |
 | 409 | `HELPFUL_ALREADY_SENT` | 도움이 된 이유 중복 |
 | 403 | `PROFILE_VERIFICATION_REQUIRED` | 학교 인증 없이 프로필 공개 시도 |
+| 403 | `WRITE_RESTRICTED` | 글쓰기 제한 중 새 질문·답변 (인정된 신고 3회 → 7일, POL-16). `details.until` = 풀리는 시각 `[12/27]` |
 | 503 | `AI_UNAVAILABLE` | AI 실패·지연. 앱은 조용히 넘어감 |
 | 500 | `INTERNAL` | 그 외 |
 
@@ -243,7 +244,7 @@ RLS: 본인 select 만. 쓰기는 서버만.
 |---|---|---|
 | id | uuid | |
 | user_id | uuid | |
-| type | text | 10종 (new_question / answer / helpful / saved / related_found / reminder / draft / verification / coffeechat_request / coffeechat_result). 커피챗 2종은 종류만 두고 안 만듦 |
+| type | text | 10종 (new_question / answer / helpful / saved / related_found / reminder / draft / verification / coffeechat_request / coffeechat_result). 커피챗 2종은 종류만 두고 안 만듦. **+ 신고·이용 제한 6종 (소윤 12/27, 분류 `moderation`)**: `report_received`·`report_deleted`·`report_restored`(신고한 사람), `content_deleted`(쓴 사람, `{report_id, reason}` → QA-05a), `write_restricted`(`{until}`), `restriction_lifted`. 분류를 꺼도 푸시만 안 감 |
 | payload | jsonb | 이동할 화면 정보. 예: `{ "experience_id", "qa_id" }`, related_found 는 `{ "question_ids": [...] }` (하나면 그 질문으로 바로) |
 | grouped_key | text | 묶음 키 `종류:경험id:KST날짜`. `(user_id, grouped_key)` 유니크 |
 | count | int | 묶음 개수. 같은 키로 또 생기면 **행을 새로 만들지 않고 +1** ("질문 1→3개"). 푸시는 첫 건만 (지은 11/14) |
@@ -355,34 +356,44 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 
 예비창업패키지처럼 큰 사업 아래 학교·기관별 프로그램이 있는 활동만 줄이 있음. **같은 경험 묶음은 공식 활동 단위 그대로**이고, 운영기관은 남에게 보이는 라벨에만 씀. 목록은 CSV(`activity,org`)로 소윤이 넣음 (`scripts/import_activities.py`). 앱 직접 접근 없음.
 
-### 1.9 qa (소윤)
+### 1.9 qa, qa_curious (소윤) `[12/27]`
+
+**앱은 직접 못 읽고 못 쓴다** — 쓰기는 `/qa*`, 읽기는 카드 상세 `qa[]`. DB 는 `008_soyun_qa.sql` (12/22 기능명세서 POL-12·QA-01~04)
 
 | 컬럼 | 타입 | 설명 |
 |---|---|---|
 | id | uuid | |
-| experience_id | uuid | 공개 카드만 |
-| asker_id | uuid | **앱에 절대 안 내려줌**. 서버가 `is_mine`으로 변환 |
-| type | text | 조건 / 결정 이유 / 해본 소감 |
-| question | text | 10~100자 |
-| answer | text | nullable |
-| status | text | `waiting`(답변 대기) / `answered`(답변 완료) / `no_answer`(답변 없음). 기본 `waiting` `[수정 #3]` |
-| answered_at | timestamptz | |
-| created_at | timestamptz | |
+| experience_id | uuid | 공개 카드만. 카드를 내려도 지우지 않음 → 다시 공개하면 돌아옴 (POL-17) |
+| asker_id | uuid | **앱에 절대 안 내려줌**. 서버가 `is_mine`·익명 닉네임으로 바꿔서 줌 |
+| question | text | 10~500자 (앞뒤 공백 빼고). ~~10~100자~~ |
+| answer | text | nullable. 1~500자. 질문 하나에 카드 주인 답변 하나 |
+| answered_at | timestamptz | 처음 답한 시각. 답변을 지우면 null |
+| answer_edited_at | timestamptz | 답변을 고친 시각. 있으면 '수정됨' |
+| created_at, updated_at | timestamptz | |
+| ~~type~~ | | 질문 유형 없앰 (12/10) |
+| ~~status~~ | | 14일 접기 없앰 (12/22). 답변이 있으면 `answered`, 없으면 `waiting` 으로 서버가 계산 |
 
-*v0.1의 `helpful_count` 삭제 — 숫자 노출 여부 지은 확인 전까지 서버 집계만.*
+`qa_curious(qa_id, user_id, created_at)` — 나도 궁금해요. pk `(qa_id, user_id)` 라 1인 1회.
 
-답변 없이 14일 지나면 **삭제하지 않고** cron이 `status`를 `no_answer`로 바꿈 → 앱은 "답변이 없었어요"로 접어서 표시하고, 질문자에게 비슷한 경험을 추천 (기능명세서 POL-12, QA-01-②). `TODO(기획)`: 추천을 어디에 어떻게 보여줄지. `[수정 #3]`
+알림 트리거: 새 질문 → 카드 주인 `new_question` (같은 카드·같은 날은 한 행, 재현 `notify_on_qa`), 첫 답변 → 질문자와 나도 궁금해요 누른 사람 `answer`. 답변을 고치면 다시 안 감. 차단 관계는 안 감.
 
-### 1.10 helpful_reason (소윤)
+*v0.1의 `helpful_count` 삭제 — 숫자 노출 여부 지은 확인 전까지 서버 집계만.* → 12/27: 피그마 QA-01 에 '👍 100' 이 있어 답변마다 수를 모두에게 보임 (`CardQa.helpful_count`)
+
+~~답변 없이 14일 지나면 cron이 `status`를 `no_answer`로~~ → 12/22 삭제. 기간이 지나도 접지 않음
+
+### 1.10 helpful_reason (소윤) `[12/27]`
+
+작성자 답변의 도움이 됐어요 👍 + 이유 (POL-14·QA-01-③·QA-03). **카드 반응(1.11 reaction, EXP-02-⑥)과 다른 것.** 앱 접근 없음. DB 는 `009_soyun_helpful.sql`
 
 | 컬럼 | 타입 |
 |---|---|
-| id, experience_id, qa_id, user_id | uuid `[수정 #9]` |
-| chip | text — 기준이 생겼어요 / 조건을 알게 됐어요 / 다음 행동이 보여요 |
-| text | text, 80자 |
-| hidden_by_owner | bool |
+| id, qa_id, user_id | uuid. `(qa_id, user_id)` 유니크 — **답변마다 1인 1회** (12/27 소윤 결정. POL-14 '1카드 1회'를 답변 단위로 읽음 `TODO(기획)`) |
+| chip | text — 비슷한 상황에서 어떻게 판단할지 알게 됐어요 / 바로 해볼 수 있는 방법을 얻었어요 / 몰랐던 사정(인원·기간·비용 등)을 알게 됐어요 / 내 경험과 비교해볼 수 있었어요 / 기타 (12/10 라디오) |
+| text | text. '기타'일 때만, 1~80자 필수. 다른 항목은 null |
+| created_at | timestamptz |
+| ~~experience_id, hidden_by_owner~~ | 카드는 qa 로 찾음. 숨기기 없음 (12/17) |
 
-유니크 키는 **(experience_id, user_id)** — 1카드 1회, 점수·별점 없음, 부정 평가 불가 (기능명세서 POL-14). `[수정 #9]`
+👍 수는 **모두에게** (피그마 QA-01 '👍 100'), 이유는 **카드 주인에게만** (VAL-01). 답변을 지우면 그 답변의 이유도 지움 (QA-04c). 새로 남기면 카드 주인에게 `helpful` 알림 (같은 카드·같은 날 한 행, 푸시 18시). 남긴 사람은 익명.
 
 ### 1.11 reaction (재현) `[수정 #1]`
 
@@ -395,10 +406,28 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 
 작성자에게 안 보임. 추천에만. **앱은 직접 못 읽고 못 씀** — 쓰기는 `POST /reactions`, 내 반응은 `GET /cards/{id}` 의 `my_reaction`. DB 는 `006_jaehyun_cards.sql` `[v0.3.6]`
 
-### 1.12 block, report (소윤)
+### 1.12 block, report, write_restriction (소윤) `[12/27]`
 
-`block(user_id, blocked_id)` · `report(id, reporter_id, target_type, target_id, reason, note)`
-`target_type`에 `qa` 포함 — 익명 질문자는 앱이 `qa_id`로 신고하고 서버가 사람을 찾음.
+앱 접근 없음. DB 는 `010_soyun_report.sql` (기능명세서 12/22 POL-16·QA-05·QA-05a·ADM-01·02)
+
+- `block(user_id, blocked_id)` — 신고할 때 `block: true` 면 서버가 넣음. 서로 질문·답변이 안 보이고 상대 카드에 질문 못 함 (404)
+- `report` — 질문·작성자 답변 신고
+  | 컬럼 | 설명 |
+  |---|---|
+  | reporter_id | 신고한 사람. 쓴 사람·운영자 목록에 안 보임 |
+  | qa_id, target | `question` / `answer`. qa_id 는 fk 아님 — 쓴 사람이 먼저 지워도 같은 글의 신고끼리 묶어서 처리 (12/27 재현 리뷰) |
+  | writer_id | 쓴 사람 (질문자 / 카드 주인). 서버가 찾음 — 익명 질문자도 `qa_id` 로 신고 |
+  | content | 신고 당시 글 |
+  | reason, note | 부적절하거나 불쾌한 내용 / 연락처·개인정보 요구 / 홍보·광고 / 기타(note 1~80자 필수) |
+  | status | `pending` → `deleted` / `restored`. `(reporter_id, qa_id, target)` 유니크 |
+  | resolved_at, resolved_by, resolved_reason | 처리 시각·운영자 이름·삭제 사유 |
+- `write_restriction(user_id, strikes, restricted_until, lifted_by, lifted_at)` — 인정된 신고 수·글쓰기 제한
+
+**운영자 (대시보드는 나중, 12/27)** — Supabase SQL Editor 에서만 부를 수 있음 (앱·서버 키 ✕)
+- `select * from admin_report_queue` — 검토할 신고 (신고된 글·카드 활동명·같은 글 신고 수·`qa_exists`(false 면 쓴 사람이 이미 지움). 신고한 사람은 안 보임)
+- `select admin_delete_report('신고id', '홍보·광고', '이름')` — 같은 글의 검토 중 신고를 다 닫고 글을 지움 (답변이면 도움 이유도. 신고 뒤 지우고 새로 쓴 답변은 남김). 쓴 사람이 먼저 지웠어도 신고를 닫고 1회 셈. 쓴 사람 인정된 신고 +1 (같은 글은 1회), 3회면 7일 제한. 알림: 신고한 사람 `report_deleted`, 쓴 사람 `content_deleted` (+`write_restricted`)
+- `select admin_restore_report('신고id', '이름')` — 다시 보임, 신고한 사람 `report_restored`
+- `select admin_lift_restriction('사용자id', '이름')` — 0회로, `restriction_lifted`
 
 ### 1.13 Storage
 
@@ -539,7 +568,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 {
   "card": PublicCard,
   "detail": { "situation_chips": [...], "emotion_chips": [...], "conditions": {...}, "did_notes": {...}, "flow_summary": "..." | null },
-  "qa": [ { "id": "uuid", "type": "...", "question": "...", "answer": "..." | null, "status": "waiting" | "answered" | "no_answer", "answered_at": "...", "is_mine": false, "helpful_reasons": [ { "chip": "...", "text": "..." } ] } ],
+  "qa": [ CardQa ],
   "my_reaction": "..." | null
 }
 ```
@@ -549,6 +578,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - `detail` 에 추가 `[v0.3.6]`: `situation_notes`, `status`, `type`, `period_start`, `period_end`, `place`. 전부 공개 스냅샷의 값(가려진 것). `flow_summary` 는 스냅샷에 아직 없어 늘 null
 - 응답에 `my_reaction_note` 추가 (내가 남긴 한 줄, 없으면 null) `[v0.3.6]`
 - `qa[]`: 나와 차단 관계인 질문자의 것은 빠진다. `qa` 테이블이 아직 임시라 `status` 는 답이 있으면 `answered`, 없으면 `waiting` 만 나오고 `helpful_reasons` 는 빈 목록 — 소윤 Q&A 가 들어오면 맞춘다 `[v0.3.6]`
+- `qa[]` 모양·정렬은 아래 Q&A 의 `CardQa` (소윤 12/27). 나도 궁금해요 많은 순 → 최신순, 카드 주인이 보면 답변 기다리는 질문 먼저. **`type` 은 뺌** (12/22 명세에서 질문 유형 없어짐), `no_answer` 는 안 나옴 `[12/27]`
 
 #### GET /search?q=&group=&cursor= — 찾아보기 검색 `[v0.3.7 신규]`
 **탐색 › 찾아보기 (EXP-03a, 기능명세서 19장 POL-29).** 사용자가 친 글자 그대로 찾는다. 뜻이 비슷한 것은 찾지 않는다 (지은 12/17, MVP).
@@ -588,6 +618,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - 임계값 밑이면 `items: []`
 - 더 적어보기(`write_more`) 질문은 관련 경험이 없음 → 400 `VALIDATION_FAILED` (`details.field = "question_id"`) `[v0.3.2]`
 - **처음 열 때 계산하고 캐시** (`related_cache`). 읽을 때 비공개·차단·본인 카드는 매번 다시 거름
+- **0개 결과는 오래 저장하지 않는다** `[v0.3.11]` (12/27 하영님 지적: 카드가 생겨도 그 질문은 계속 0개로 나옴). 후보가 없어서 0개면 저장하지 않고 열 때마다 다시 찾는다 (LLM 을 안 부름). LLM 이 후보를 다 빼서 0개면 1시간만 저장한다. 그래서 `notify_on_related` 를 안 켠 질문도 카드가 생긴 뒤 다시 열면 붙는다. 응답 모양은 그대로
 - **다시 계산** `[v0.3.1]` (지은 11/14): ① 결과 0개였고 사용자가 `notify_on_related` 를 켠 질문 → 새 공개 카드가 생기면 재계산, 붙으면 `related_new` 켜고 하루 한 번 09:00 `related_found` 알림 ② 카드가 비공개·삭제되면 그 카드를 담고 있던 캐시 재계산 ③ 질문 재생성 시 캐시 삭제
 - 후보는 `match_public_cards(query_embedding, me)` (임베딩 코사인, 임계값 0.35 — 실제 데이터로 조정). 차단·본인 제외는 서버가 요청자 id 로
 - ~~페이지 없음 — 최대 10개로 끝 (v0.1의 `next_cursor` 삭제)~~ → 더보기로 `next_cursor` 다시 추가 `[v0.3.8]`
@@ -600,33 +631,75 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - 응답 `{ "experience_id": "uuid", "chip": "...", "note": "..." | null }` `[v0.3.6]`
 - `chip` 이 셋 밖이거나 `note` 가 80자 초과 → 400 `VALIDATION_FAILED` (`details.field`). 안 보이는 카드(없음·비공개·차단) → 404. 내 카드 → 400 (`details.field = "experience_id"`, `TODO(기획)`: 내 카드 반응 허용 여부) `[v0.3.6]`
 
-### Q&A (소윤)
+### Q&A (소윤) `[12/27]`
 
-#### POST /qa
-```json
-{ "experience_id": "uuid", "type": "조건", "question": "..." }
-```
-- 카드 `accept_questions = false` → 403. 하루 5·카드당 3 초과 → 429
-- 연락처 패턴 있으면 400 `VALIDATION_FAILED` + `details.pii`
-- 성공 시 작성자에게 `new_question` 알림 (트리거)
+피그마 "⑥ Q&A·작성자 답변 [제안 12/17]", 기능명세서 12/22 POL-12·QA-01~04. 게스트 보기(POL-33)는 로그인 작업 때. 신고·차단(QA-05)은 다음.
 
-#### POST /qa/{id}/answer — 카드 주인만
+**CardQa** — 카드 상세 `qa[]` 하나, 아래 API 응답이 같은 모양
 ```json
-{ "answer": "..." }
+{
+  "id": "uuid", "question": "...", "answer": "..." | null, "answer_hidden": false,
+  "status": "waiting" | "answered",
+  "created_at": "2026-12-27T08:00:00+00:00", "answered_at": "..." | null, "answer_edited": false,
+  "asker_nickname": "부지런한 펭귄", "is_mine": false,
+  "curious_count": 3, "i_curious": true,
+  "i_helpful": false, "helpful_count": 12,
+  "helpful_reasons": [ { "chip": "기타", "text": "실수한 팀원을 대하는 기준이 생겼어요" } ]
+}
 ```
-~~500자. 24시간 내 수정 가능.~~ 질문자에게 `answer` 알림. 성공 시 `status = answered`. `[수정 #8]`
-`TODO(기획)`: 답변 500자·24시간 내 수정 가능 규칙은 기능명세서(POL-12, QA-01, QA-02)에 없음 — 지은 확인 전까지 구현 보류. `[수정 #8]`
+- `asker_nickname`: 사람마다 고정 (카드가 달라도 같음), 저장하지 않고 서버가 계산. 앱은 동물로 기본 이미지를 고름. 프로필 닉네임과 별개 (POL-35)
+- `answer_hidden`: 내가 신고해 검토 중인 답변이면 true, `answer` 는 null (QA-05-③) `[12/27]`
+- `answer_edited`: true 면 '수정됨'. `created_at`·`answered_at` 을 '3일 전'/'2026.11.24' 로 바꾸는 건 앱
+- '작성자 답변'·'나' 배지, 질문 남기기 버튼은 `card.is_mine`·`card.accept_questions` 로
+- `i_helpful`: 내가 이 답변에 👍를 남겼는지. `helpful_count`: 👍 수, **모두에게** (피그마 QA-01). `helpful_reasons`: **카드 주인에게만** — 남에게는 `[]` (12/27). 주인과 차단 관계인 사람이 남긴 것은 수·이유에서 빠짐
 
-#### POST /qa/{id}/helpful
-```json
-{ "chip": "기준이 생겼어요", "text": "..." | null }
-```
-중복 → 409 `HELPFUL_ALREADY_SENT`.
+| API | 누가 | 규칙 | 응답 |
+|---|---|---|---|
+| `POST /qa` `{experience_id, question}` | 남의 공개 카드 | 질문 받기 ON, 하루 5·카드당 3 | `CardQa` |
+| `PATCH /qa/{id}` `{question}` | 질문자 | 답변이 달리기 전까지 (12/22) | `CardQa` |
+| `DELETE /qa/{id}` | 질문자 | 답변이 달리기 전까지. 나도 궁금해요도 같이 지워짐 | `{ "id": "uuid", "deleted": true }` |
+| `POST /qa/{id}/answer` `{answer}` | 카드 주인 | 1~500자. 이미 있으면 고친 것 → `answer_edited: true`, 알림 다시 안 감 | `CardQa` |
+| `DELETE /qa/{id}/answer` | 카드 주인 | 질문·나도 궁금해요는 남고 `waiting` 으로. 다시 답하면 첫 답변처럼 알림 | `CardQa` |
+| `POST`·`DELETE /qa/{id}/curious` | 남 | 내 질문·내 카드는 안 됨. 여러 번 보내도 같음. 누르면 답변 알림도 받음 | `{ "qa_id": "uuid", "curious_count": 1, "i_curious": true }` |
 
-#### POST /reports
+에러
+| 상황 | 응답 |
+|---|---|
+| 글자 수 | 400 `VALIDATION_FAILED`, `details = {field: "question" \| "answer", min, max}` |
+| 연락처 | 400 `VALIDATION_FAILED`, `details = {field, pii: [{type, span}]}` (`/pii-check` 의 `found` 와 같은 모양) |
+| 하루 5개 / 카드당 3개 | 429 `QA_DAILY_LIMIT` / `QA_PER_CARD_LIMIT`, `details.limit`. 하루는 한국 시간 |
+| 질문 받기 OFF | 403 `FORBIDDEN` |
+| 내 카드에 질문, 내 질문·내 카드에 나도 궁금해요 | 400 `VALIDATION_FAILED`, `details.field` (`experience_id` / `qa_id`) |
+| 답변 달린 질문 고치기·지우기 | 403 `FORBIDDEN` |
+| 없음·비공개·차단 관계·권한 없음 | 404 `NOT_FOUND` (있는지 티 안 나게) |
+
+~~`POST /qa` 의 `type`~~ (12/10 삭제). ~~답변 500자·24시간 내 수정 `TODO(기획)`~~ → 12/17 피그마 QA-04a·b 로 확정: 1~500자, 언제든 수정, '수정됨'
+
+#### POST /qa/{id}/helpful — 도움이 됐어요 👍 + 이유 `[12/27]`
 ```json
-{ "target_type": "experience" | "qa" | "user", "target_id": "uuid", "reason": "...", "note": "...", "block": true }
+{ "chip": "비슷한 상황에서 어떻게 판단할지 알게 됐어요", "text": null }
 ```
+- 응답 `{ "qa_id": "uuid", "i_helpful": true }`. 답변마다 1인 1회, 취소·숨기기 없음
+- 카드 주인은 못 남김, 답변 없는 질문도 안 됨 → 400 `VALIDATION_FAILED` (`details.field = "qa_id"`). 질문자·열람자는 됨
+- 목록 밖 chip → 400 (`field: chip`). '기타'인데 글 없음·80자 초과 → 400 (`field: text`). 다른 항목에 보낸 글은 버림
+- 이미 남김 → 409 `HELPFUL_ALREADY_SENT`. 안 보이는 질문 → 404
+
+#### POST /reports — 신고하기 (QA-05) `[12/27]`
+```json
+{ "qa_id": "uuid", "target": "question" | "answer", "reason": "홍보·광고", "note": null, "block": false }
+```
+- 응답 `{ "qa_id": "uuid", "target": "question", "blocked": false }`. 같은 글을 다시 신고해도 같은 응답 (한 건만 남음)
+- 바로 신고한 사람 화면에서 숨김 (카드 상세 `qa[]`): 질문은 목록에서 빠지고, 답변은 `answer: null`·`answer_hidden: true`. 카드 주인이 질문을 신고하면 검토 동안 모두에게 숨김 [제안]. 복구되면 다시 보임
+- 신고한 사람에게 `report_received` 알림. 쓴 사람에게는 접수 단계에서 안 알림
+- 내 질문·내 답변, 답변 없는 질문의 답변 → 400 `VALIDATION_FAILED` (`field: qa_id`). 사유 밖 → `field: reason`. '기타'인데 note 없음·80자 초과 → `field: note`. 안 보이는 질문 → 404
+- 카드·사용자 신고는 없음 (QA-05 는 질문·답변만). 차단 풀기 없음 (명세 없음)
+
+#### GET /reports/{id} — 글 삭제 안내 (QA-05a) `[12/27]`
+`content_deleted` 알림의 `payload.report_id` 로 연다. **삭제된 내 글만** — 남·신고한 사람·검토 중이면 404
+```json
+{ "report_id": "uuid", "target": "question", "content": "지워진 글", "reason": "홍보·광고", "strikes": 1, "restricted_until": null }
+```
+누가 신고했는지는 안 줌. `restricted_until` 이 있으면 글쓰기 제한 중 (그때까지 `POST /qa`·`POST /qa/{id}/answer` 는 403 `WRITE_RESTRICTED`, 질문 고치기는 됨)
 
 ### 질문·분석 (재현) `[v0.3.1]`
 
@@ -776,7 +849,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 | 한 일을 "~말고"·"~대신"으로 바꾸는 질문이 금지 13(한 일을 빼는 가정)에 걸리는지 `[v0.3.2]` | 지은 |
 | 재생성: 새 질문이 4개 미만일 때, `no_new` 가 횟수에 드는지, 답으로 생긴 1회의 유효 기간 `[v0.3.2]` | 지은 |
 | 공개 → 비공개 시 Q&A 데이터 보존 | 지은 |
-| `helpful_count` 화면 노출 | 지은 |
+| ~~`helpful_count` 화면 노출~~ → 피그마 QA-01 기준 보임 (12/27) | 지은 |
 | ~~회차 기록 감정 칩 개수~~ → 1개 (11/16 피그마 기준) | 지은 |
 | ~~helpful_reason 유니크 단위 (카드 vs Q&A)~~ → 카드당 1번 확정 (POL-14) | 지은 `[수정 #9]` |
 | 다른 폰 이어쓰기 필요 여부 | 지은 |
@@ -785,6 +858,10 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
+- 12/27 (소윤) — 신고·차단·글쓰기 제한 구현. 0번 `WRITE_RESTRICTED`. 1.4 알림 종류 6개(분류 `moderation`). 1.12 `report`·`write_restriction`·운영자 SQL 함수. `POST /reports` 모양 바꿈(`target_type`·`target_id` → `qa_id`·`target`), `GET /reports/{id}` 신설. `CardQa.answer_hidden`. DB 는 `010_soyun_report.sql`
+- 12/27 (소윤) — 도움이 된 이유 구현. 1.10 `helpful_reason` 을 답변(`qa_id`) 단위 1인 1회로, 칩 5개(12/10 라디오)·'기타'만 글, `experience_id`·`hidden_by_owner` 뺌. `POST /qa/{id}/helpful` 응답·에러. `CardQa` 에 `i_helpful`·`helpful_count`(모두), `helpful_reasons` 는 주인만. 답변 삭제 시 이유도 지움. DB 는 `009_soyun_helpful.sql`
+- 12/27 (소윤) — 카드 Q&A 실제 구현 (기능명세서 12/22, 피그마 QA-04 12/17). 1.9 `qa` 에서 `type`·`status` 빼고 `answer_edited_at`·`updated_at`, 질문 10~500자·답변 1~500자, `qa_curious` 신설, 알림 트리거 붙임. 2부 Q&A 를 `CardQa` 모양 + API 7개 + 에러 표로 다시 씀 (`PATCH`·`DELETE /qa/{id}`, `DELETE /qa/{id}/answer`, `POST`·`DELETE /qa/{id}/curious` 신설). 카드 상세 `qa[]` 가 `CardQa` (`type` 뺌, 정렬 바뀜). DB 는 `008_soyun_qa.sql`
+- v0.3.11 (12/27) — `POST /related` 의 0개 결과를 기한 없이 저장하지 않음 (후보 없음은 저장 안 함, LLM 이 다 뺀 것은 1시간). 응답 모양·DB 는 안 바뀜
 - 12/26 (소윤) — 1.7 닉네임 2~10자·중복 금지 (기능명세서 POL-35). 막혔을 때 제약 이름 3개 표. DB 는 `007_soyun_profile_nickname.sql`. 응답 모양을 바꾸진 않고, `/activities/search`·`/pii-check`·`/publish/*` 5개에 응답 모델을 붙여 앱 타입(app-types)에 나오게 함 (하영 12/26 요청)
 - v0.3.10 (12/22 main 에 머지, 11/27 작성) — 알림을 11/24 회의·기능명세서 16장에 맞춤 (이슈 #22). 방해 금지 시간과 아침 묶음 푸시 없앰, `notification_setting.types` 를 6가지 분류로, 내 경험이 닿은 곳(`helpful`·`saved`) 푸시는 18:00, 리마인드는 그 주에 회차 기록이 있으면 건너뜀, 푸시에 `collapseId`·`tag`. DB 는 안 바뀜
 - v0.3.9 (12/22) — FastAPI 기본 입력 검사도 400 `VALIDATION_FAILED` (`details.fields`), `GET /search` 응답 모양 (하영님 요청)

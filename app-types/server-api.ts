@@ -294,6 +294,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/qa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask */
+        post: operations["ask_v1_qa_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/qa/{qa_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["delete_v1_qa__qa_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit */
+        patch: operations["edit_v1_qa__qa_id__patch"];
+        trace?: never;
+    };
+    "/v1/qa/{qa_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer */
+        post: operations["answer_v1_qa__qa_id__answer_post"];
+        /** Delete Answer */
+        delete: operations["delete_answer_v1_qa__qa_id__answer_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/qa/{qa_id}/curious": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Curious On */
+        post: operations["curious_on_v1_qa__qa_id__curious_post"];
+        /** Curious Off */
+        delete: operations["curious_off_v1_qa__qa_id__curious_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/qa/{qa_id}/helpful": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Helpful */
+        post: operations["helpful_v1_qa__qa_id__helpful_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report */
+        post: operations["report_v1_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Deleted Report */
+        get: operations["deleted_report_v1_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/analysis": {
         parameters: {
             query?: never;
@@ -435,6 +557,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivityItem */
+        ActivityItem: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Organizer */
+            organizer: string | null;
+            /** Record Count */
+            record_count: number | null;
+            /** Genre */
+            genre: string | null;
+            /** Type */
+            type: string | null;
+            /** Has Orgs */
+            has_orgs: boolean;
+        };
+        /** ActivitySearch */
+        ActivitySearch: {
+            /** Items */
+            items: components["schemas"]["ActivityItem"][];
+        };
         /** AnalysisIn */
         AnalysisIn: {
             /**
@@ -472,6 +616,16 @@ export interface components {
             id: string;
             /** Answered At */
             answered_at: string;
+        };
+        /** AskIn */
+        AskIn: {
+            /**
+             * Experience Id
+             * Format: uuid
+             */
+            experience_id: string;
+            /** Question */
+            question: string;
         };
         /** BatchStarted */
         BatchStarted: {
@@ -536,25 +690,42 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
-        /** CardQa */
+        /**
+         * CardQa
+         * @description 카드 Q&A 하나 (소윤, 12/27). 카드 상세 qa[] 와 POST /qa 등이 같은 모양. 질문 유형(type)은 12/22 명세에서 빠짐.
+         */
         CardQa: {
             /** Id */
             id: string;
-            /** Type */
-            type: string;
             /** Question */
             question: string;
             /** Answer */
             answer: string | null;
+            /** Answer Hidden */
+            answer_hidden: boolean;
             /**
              * Status
              * @enum {string}
              */
-            status: "waiting" | "answered" | "no_answer";
+            status: "waiting" | "answered";
+            /** Created At */
+            created_at: string;
             /** Answered At */
             answered_at: string | null;
+            /** Answer Edited */
+            answer_edited: boolean;
+            /** Asker Nickname */
+            asker_nickname: string;
             /** Is Mine */
             is_mine: boolean;
+            /** Curious Count */
+            curious_count: number;
+            /** I Curious */
+            i_curious: boolean;
+            /** I Helpful */
+            i_helpful: boolean;
+            /** Helpful Count */
+            helpful_count: number;
             /** Helpful Reasons */
             helpful_reasons: components["schemas"]["HelpfulReason"][];
         };
@@ -592,6 +763,32 @@ export interface components {
             private: string | null;
             /** Public */
             public: string | null;
+        };
+        /**
+         * DeletedReport
+         * @description 글 삭제 안내 (QA-05a). 삭제된 내 글만.
+         */
+        DeletedReport: {
+            /** Report Id */
+            report_id: string;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "question" | "answer";
+            /** Content */
+            content: string;
+            /** Reason */
+            reason: string | null;
+            /** Strikes */
+            strikes: number;
+            /** Restricted Until */
+            restricted_until: string | null;
+        };
+        /** EditIn */
+        EditIn: {
+            /** Question */
+            question: string;
         };
         /** Evidence */
         Evidence: {
@@ -688,12 +885,30 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HelpfulIn */
+        HelpfulIn: {
+            /** Chip */
+            chip: string;
+            /** Text */
+            text?: string | null;
+        };
         /** HelpfulReason */
         HelpfulReason: {
             /** Chip */
             chip: string;
             /** Text */
             text: string | null;
+        };
+        /** MaskSuggestion */
+        MaskSuggestion: {
+            /** Field */
+            field: string;
+            /** Original */
+            original: string;
+            /** Suggested */
+            suggested: string | null;
+            /** Reason */
+            reason: string;
         };
         /** OfficialActivity */
         OfficialActivity: {
@@ -723,6 +938,23 @@ export interface components {
             /** Reask New Count */
             reask_new_count: number | null;
         };
+        /** PiiCheck */
+        PiiCheck: {
+            /** Found */
+            found: components["schemas"]["PiiFound"][];
+            /** Cleaned */
+            cleaned: string;
+        };
+        /** PiiFound */
+        PiiFound: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "phone" | "email" | "sns";
+            /** Span */
+            span: number[];
+        };
         /** PiiReq */
         PiiReq: {
             /**
@@ -730,6 +962,18 @@ export interface components {
              * @default
              */
             text: string;
+        };
+        /** PiiWarning */
+        PiiWarning: {
+            /** Field */
+            field: string;
+            /** Chip */
+            chip?: string | null;
+            /**
+             * Pattern
+             * @enum {string}
+             */
+            pattern: "phone" | "email" | "sns";
         };
         /** PreviewReq */
         PreviewReq: {
@@ -779,6 +1023,89 @@ export interface components {
             period_hidden: boolean;
             /** Blurred */
             blurred: boolean;
+        };
+        /** PublishConfirm */
+        PublishConfirm: {
+            /** Experience Id */
+            experience_id: string;
+            /**
+             * Visibility
+             * @enum {string}
+             */
+            visibility: "anonymous" | "profile";
+            /** Published At */
+            published_at: string;
+            /** Accept Questions */
+            accept_questions: boolean;
+            /** Masked */
+            masked: string[];
+        };
+        /** PublishPreview */
+        PublishPreview: {
+            preview: components["schemas"]["PublicCard"];
+            /** Mask Suggestions */
+            mask_suggestions: components["schemas"]["MaskSuggestion"][];
+            /** Pii Warnings */
+            pii_warnings: components["schemas"]["PiiWarning"][];
+            /** Preview Hash */
+            preview_hash: string;
+        };
+        /** PublishSettings */
+        PublishSettings: {
+            /** Experience Id */
+            experience_id: string;
+            /** Accept Questions */
+            accept_questions: boolean;
+        };
+        /** PublishStatus */
+        PublishStatus: {
+            /** Experience Id */
+            experience_id: string;
+            /**
+             * Visibility
+             * @enum {string}
+             */
+            visibility: "private" | "anonymous" | "profile";
+            /** Published At */
+            published_at: string | null;
+            /** Accept Questions */
+            accept_questions: boolean;
+            /** Changed Since Publish */
+            changed_since_publish: boolean;
+        };
+        /** QaAnswerIn */
+        QaAnswerIn: {
+            /** Answer */
+            answer: string;
+        };
+        /** QaCurious */
+        QaCurious: {
+            /** Qa Id */
+            qa_id: string;
+            /** Curious Count */
+            curious_count: number;
+            /** I Curious */
+            i_curious: boolean;
+        };
+        /** QaDeleted */
+        QaDeleted: {
+            /** Id */
+            id: string;
+            /**
+             * Deleted
+             * @constant
+             */
+            deleted: true;
+        };
+        /** QaHelpful */
+        QaHelpful: {
+            /** Qa Id */
+            qa_id: string;
+            /**
+             * I Helpful
+             * @constant
+             */
+            i_helpful: true;
         };
         /** ReactionIn */
         ReactionIn: {
@@ -841,6 +1168,40 @@ export interface components {
             items: components["schemas"]["RelatedItem"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** ReportIn */
+        ReportIn: {
+            /**
+             * Qa Id
+             * Format: uuid
+             */
+            qa_id: string;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "question" | "answer";
+            /** Reason */
+            reason: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Block
+             * @default false
+             */
+            block: boolean;
+        };
+        /** ReportOut */
+        ReportOut: {
+            /** Qa Id */
+            qa_id: string;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "question" | "answer";
+            /** Blocked */
+            blocked: boolean;
         };
         /**
          * SavedQuestion
@@ -980,6 +1341,16 @@ export interface components {
             experience_id: string;
             /** Accept Questions */
             accept_questions: boolean;
+        };
+        /** Unpublish */
+        Unpublish: {
+            /** Experience Id */
+            experience_id: string;
+            /**
+             * Visibility
+             * @constant
+             */
+            visibility: "private";
         };
         /** ValidationError */
         ValidationError: {
@@ -1265,7 +1636,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ActivitySearch"];
                 };
             };
             /** @description Validation Error */
@@ -1333,7 +1704,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PublishPreview"];
                 };
             };
             /** @description Validation Error */
@@ -1368,7 +1739,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PublishConfirm"];
                 };
             };
             /** @description Validation Error */
@@ -1403,7 +1774,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Unpublish"];
                 };
             };
             /** @description Validation Error */
@@ -1438,7 +1809,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PublishSettings"];
                 };
             };
             /** @description Validation Error */
@@ -1471,7 +1842,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PublishStatus"];
                 };
             };
             /** @description Validation Error */
@@ -1506,7 +1877,353 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PiiCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_v1_qa_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardQa"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_v1_qa__qa_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                qa_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QaDeleted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_v1_qa__qa_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                qa_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardQa"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_v1_qa__qa_id__answer_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                qa_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QaAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardQa"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_answer_v1_qa__qa_id__answer_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                qa_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardQa"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    curious_on_v1_qa__qa_id__curious_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                qa_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QaCurious"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    curious_off_v1_qa__qa_id__curious_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                qa_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QaCurious"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    helpful_v1_qa__qa_id__helpful_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                qa_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HelpfulIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QaHelpful"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_v1_reports_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleted_report_v1_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedReport"];
                 };
             };
             /** @description Validation Error */

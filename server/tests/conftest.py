@@ -28,6 +28,16 @@ _RESPONSE_MODELS = [
     ("POST", r"/v1/publish/unpublish", "Unpublish"),
     ("POST", r"/v1/publish/settings", "PublishSettings"),
     ("GET", r"/v1/publish/status/[0-9a-f-]+", "PublishStatus"),
+    ("POST", r"/v1/qa", "CardQa"),
+    ("PATCH", r"/v1/qa/[0-9a-f-]+", "CardQa"),
+    ("DELETE", r"/v1/qa/[0-9a-f-]+", "QaDeleted"),
+    ("POST", r"/v1/qa/[0-9a-f-]+/answer", "CardQa"),
+    ("DELETE", r"/v1/qa/[0-9a-f-]+/answer", "CardQa"),
+    ("POST", r"/v1/qa/[0-9a-f-]+/curious", "QaCurious"),
+    ("DELETE", r"/v1/qa/[0-9a-f-]+/curious", "QaCurious"),
+    ("POST", r"/v1/qa/[0-9a-f-]+/helpful", "QaHelpful"),
+    ("POST", r"/v1/reports", "ReportOut"),
+    ("GET", r"/v1/reports/[0-9a-f-]+", "DeletedReport"),
 ]
 CHECKED_RESPONSES: list[str] = []
 
