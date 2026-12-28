@@ -226,6 +226,11 @@ class Pattern(_Out):
 class Criteria(_Out):
     private: str | None
     public: str | None
+    retry_left: int = 0        # 오늘 '아니에요 → 새 문장'을 더 받을 수 있는 횟수 (하루 3회, 한국 시간)
+
+
+class CriteriaOut(_Out):
+    criteria: Criteria
 
 
 class AnalysisOut(_Out):

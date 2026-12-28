@@ -34,3 +34,10 @@ async def feedback(body: FeedbackIn, user_id: uuid.UUID = Depends(current_user_i
     """맞아요 / 수정할게요 / 아니에요 / 아직 모르겠어요. '아니에요'는 숨기고 다시 만들지 않는다."""
     async with db.pool().acquire() as conn:
         return {"pattern": await service.set_feedback(conn, user_id, body.pattern_id, body.feedback, body.edited_text)}
+
+
+@router.post("/analysis/criteria/retry", responses={200: {"model": R.CriteriaOut}})
+async def criteria_retry(user_id: uuid.UUID = Depends(current_user_id)):
+    """선택 기준 문장에 '아니에요' → 새 문장. 하루 3회 (넘으면 429 ANALYSIS_CRITERIA_LIMIT)."""
+    async with db.pool().acquire() as conn:
+        return await service.retry_criteria(conn, user_id)
