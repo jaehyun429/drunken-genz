@@ -45,3 +45,5 @@ yarn-error.*
 
 # supabase CLI 가 남기는 캐시 (연결된 프로젝트 기록). 커밋하지 않는다
 supabase/.temp/
+# 3D 원본 GLB (약 20MB). scripts/optimize-models.mjs 의 입력
+/assets/three/raw/
