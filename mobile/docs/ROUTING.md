@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.15 (2026-12-28, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.16 (2026-12-28, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -76,6 +76,7 @@ URL 규칙: 영어 소문자 kebab-case, 명사, 복수형 안 씀 (`/card/[id]`
 | F4 | 공개 | `/archive` → `/experience/[id]` → `/experience/[id]/publish` → 완료 후 `/experience/[id]` |
 | F5 | 회차 기록 | 푸시 리마인드 → `/experience/[id]/log/new` → 저장 → `/experience/[id]` |
 | F6 | 분석 | `/` 분석 카드 → `/analysis` → 근거 탭 → `/experience/[id]` |
+| F8 | 공식 활동 둘러보기 (12/28) | `/search` 공식 활동 행·장르로 둘러보기·혹시 이 활동인가요 → `/activity/[id]` → 후기 `/card/[id]` · Q&A `/card/[id]?qa=` · 비슷한 활동 `/activity/[otherId]` · 해봤어요/먼저 남기기 → `/record/activity` (공식 활동 미리 선택) |
 | F7 | 받은 질문에 답 | 푸시 → `/card/[myId]?qa=` → `/card/[myId]/qa/[qaId]/answer` |
 
 ## 3. 네비 계층
@@ -119,6 +120,7 @@ app/
 │   ├─ profile-edit.tsx
 │   ├─ settings/       index.tsx · notifications.tsx · reminder/[experienceId].tsx
 │   ├─ search.tsx                 찾아보기 검색 (PR #31, R-7)
+│   ├─ activity/[id].tsx          활동 페이지 ACT-01 (12/28 하영 OK)
 │   ├─ export.tsx
 │   └─ report.tsx                 formSheet
 │
@@ -214,6 +216,7 @@ app/
 | ❓ | 설정 | `/settings` | push | — | 로그아웃(`push_device` delete), 계정 — TODO(기획) |
 | ❓ | 알림 설정 | `/settings/notifications` | push | — | DB `notification_setting` **upsert** (행이 없을 수 있음). `types` 키 = 분류 6개 `qa·recommend·reach·reminder·draft·verification`. 방해 금지 칸 없음 (11/24). 안드로이드 알림 채널 6개 + `default`(기타)는 앱 시작 때 생성 (5장) |
 | ❓ | 활동별 리마인드 | `/settings/reminder/[experienceId]` | push | experienceId | DB `notification_setting.reminders` (`days` 0=일 … 6=토) |
+| ACT-01 · 01a | 활동 페이지 (공식 활동 정보·담기·해봤어요·후기·Q&A / 경험 적음) | `/activity/[id]` | push | id (`official_activity.id`)만. 후기·Q&A 더보기는 화면 안에서 더 불러오기 (주소 없음) | API `GET /activities/{id}/page` (`?group=reviews\|qa&cursor=`) · `PUT·DELETE /activities/{id}/save` (`notify`). Claude 안 부름. **들어오는 곳**: `/search` 공식 활동 행·장르로 둘러보기·혹시 이 활동인가요, 비슷한 활동. **나가는 곳**: 후기 → `/card/[id]`, Q&A → `/card/[id]?qa=`, 비슷한 활동 → `/activity/[id]`, 해봤어요·먼저 남기기 → `/record/activity` (draft 에 공식 활동을 넣고, 주소 param 은 그대로 — 4.3). 없는 id·비공식 → 404 NOT_FOUND 화면 안 안내. 경로(ACT-01-②)·비용·사전 지식은 서버에 없음. 보관소 '담은 활동' 섹션은 아직 없음 (`GET /activities/saved`) |
 | EXP-03a | 찾아보기 검색 | `/search` | push | `?q=&group=` | API `GET /search?q=&group=&cursor=` (PR #31). 최근 검색어 = 로컬. 탐색 탭에서 진입 → R-7 |
 | PRF-⑩ | 프로필 편집 | `/profile-edit` | modal | — | DB `profile` update (셋 다 공개하면 "특정될 수 있어요") |
 | ❓ | 내보내기 | `/export` | modal | `?ids=` (경험 상세에서 오면 미리 선택) | DB `experience` → 로컬 expo-print → 공유 시트 |
@@ -321,6 +324,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-28 | v0.3.16 ACT-01 `/activity/[id]` 추가 (하영 OK): 4장 표·3장 트리·F8 흐름. id 만 주소에, 더보기는 화면 안 |
 | 2026-12-28 | v0.3.15 HOME-01 분석 카드는 DB(`analysis_run`·`analysis_pattern`)만 읽음(Claude 안 부름), 8장 보관소 '내 분석' 임시 `/analysis` 링크 (결정 대기 유지) |
 | 2026-12-27 | v0.3.14 4.3: 저장 완료 = 요약 + 홈으로·경험 보기·더 수정하기·(정리 확인), 뒤로가기 = 홈으로 (하영 요청) |
 | 2026-12-27 | v0.3.13 4.6: `/card/[id]?fromQuestion=<questionId>` 추가 (하영 OK) — 주소 없이 넘기던 배너를 param 으로 |
