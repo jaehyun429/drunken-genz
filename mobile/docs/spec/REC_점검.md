@@ -206,7 +206,7 @@
 | REC-04-② | 🔶 | 앱 → `did_notes` | 고른 칩마다 "한 줄만 더", 80자(`CHIP_NOTE_MAX`, DB `jsonb_notes_ok(did_notes, 80)`) | "정리 확인(REC-08)에서 AI 참고" — `/summarize` 서버 없음 | 소윤 |
 | REC-04-③ | 🔶 | 앱 → `custom_chips` | "+ 직접 입력" 누르면 그 자리 입력칸(`DirectInput`). 서버는 `did_chips + custom_chips` 를 합쳐 읽음(`questions/prompt.py`·`embedding/text.py`) | 모달이 아니라 그 자리 입력(모양, P3). 직접 입력만으로는 저장 불가 — DB `did_chips` 1개 이상 (B-06) | 앱(P3)·지은 |
 | REC-04-④ | ✅ | 앱 | 4단계 아래 "저장하기 / 다음", 저장하기는 `validateForSave` 통과 때만. 저장 → `/record/saved` | — | — |
-| REC-04a-① | 🔶 | 앱만 | 1~15자(`CUSTOM_CHIP_MAX=15`, TODO(기획)). DB 는 `custom_chips` 길이 검사 없음 | **명세는 2~12자**. 부적절어·연락처 필터 없음 — 연락처는 서버 `POST /v1/pii-check` 가 있어 붙일 수 있음, 부적절어 목록은 어디에도 없음 | 앱(길이·연락처)·지은(부적절어 기준) |
+| REC-04a-① | 🔶 | 앱 + 서버 `POST /v1/pii-check` | (12/28 갱신) 2~12자(`CUSTOM_CHIP_MIN/MAX`), 추가 전 연락처 검사 → 걸리면 "연락처는 칩에 넣을 수 없어요"(`useDirectChip`). 검사 서버 실패·시간 초과면 막지 않고 추가(공개 때 서버가 다시 검사, POL-22). DB 는 길이 검사 없음 | 부적절어 필터 없음 (목록이 어디에도 없음, B-17) | 지은(부적절어 기준) |
 | REC-04a-② | ❌ | — | 없음 | "일정 조율과 비슷해요 · 이 칩 쓰기" 제안 없음. 글자 비슷함(앱 규칙)으로 할지 의미(AI)로 할지 정해지지 않음 | 지은 / 앱 |
 | REC-04a-③ | ✅ | 앱만 | 추가하면 선택된 칩으로, 3개 차면 토스트(`DirectInput onFull`) | — | — |
 | REC-05-① | ✅ | 앱 → `conditions` jsonb | 4축, 축마다 여러 개(`CONDITION_VALUES`), "축마다 여러 개 고를 수 있어요" 늘 표시(`ConditionsStep`). DB check `jsonb_typeof = 'object'` 뿐 | 값 글자 검사는 DB 에 없음 | — |
@@ -242,7 +242,7 @@
 ### 요약
 - 전체 55개: ✅ 18 / 🔶 17 / ❌ 10 / ⛔ 4 / ❓ 6 (회의에서 ❓·⛔ 가 정해지면 바뀜)
 - 2단계 후보 (앱이 지금 바로, 💰 = Claude 호출 여부):
-  - 작음 · 💰 없음: REC-01b-① 결과 없음 문구 / REC-04a-① 직접 입력 2~12자 + 연락처 검사(`/pii-check`) / REC-07-② 다른 문장 틀도 고른 칩으로 제안 문장 (규칙은 지은 확인)
+  - 작음 · 💰 없음: REC-01b-① 결과 없음 문구 / ~~REC-04a-① 직접 입력 2~12자 + 연락처 검사~~ (12/28 완료) / REC-07-② 다른 문장 틀도 고른 칩으로 제안 문장 (규칙은 지은 확인)
   - 중간 · 💰 없음: REC-08 정리 확인 **`/summarize` 없이**: 고른 칩 표시(AI 실패와 같은 모양) + 내가 쓴 원문 + 더 적어보기 질문 2개(있으면) 답하기 + 맞아요/수정할게요 / REC-07a-④·09-④ 리마인드 제안(`notification_setting.reminders`) — 푸시 권한·토큰 저장 포함하면 큼
   - 큼 · 💰 없음: REC-09·09a 회차 기록(T5c) — 단 REC-09a-② DB 칸이 명세와 달라 결정 뒤에
   - 💰 있음: 없음 (더 적어보기 답 저장 `POST /questions/{id}/answer` 는 Claude 안 부름. 답할 때마다 다시 만들기 1회가 늘어날 뿐)
@@ -376,9 +376,9 @@ flowchart TD
 | 경험 저장 | 쓰기 | Supabase `experience` insert | ✅ 소윤 (db/000 제약·권한) | real 확인됨 (12/27 하영 저장 2건, DB 읽기 확인) | 💰 (아래 질문 생성) | ✅ (💰 1회) |
 | 질문 생성 (저장 뒤) | 쓰기(서버) | DB 트리거 → 웹훅 → 재현 서버 → `question_batch`·`question` | ✅ 재현 (Vault 12/27) | real 확인됨 (12/27 batch 완료 7~11초, 앱 질문 화면) | 💰 | ✅ |
 | 질문 상태·목록 읽기 | 읽기 | Supabase `question_batch`·`question` | ✅ 재현 (RLS) | real 확인됨 (12/27 에뮬레이터 `done` 4개) | — | ✅ |
-| 경험 수정 | 쓰기 | Supabase `experience` update `eq(updated_at)` | ✅ 소윤 (`experience_touch_updated_at_trg`) | real 코드 있음 (가짜 세션에서 충돌까지 확인, real 미확인) | — (insert 만 질문 생성) | 🔶 |
+| 경험 수정 | 쓰기 | Supabase `experience` update `eq(updated_at)` | ✅ 소윤 (`experience_touch_updated_at_trg`) | real 코드 있음 (가짜 세션에서 충돌까지 확인). **real 확인은 하영 에뮬레이터 대기 (12/28)** | — (질문 생성 트리거는 `after insert` 만 db/000:262, 공개 웹훅은 `published_at`·`visibility` 바뀔 때만 :266) | 🔶 |
 | 저장 완료 요약 | 읽기 | Supabase `experience` (`useMyExperience`) | ✅ 소윤 | real 코드 있음 (가짜 세션 에뮬레이터 확인) | — | 🔶 |
-| 연락처 검사 (직접 입력·공개 전) | 읽기 | 서버 `POST /v1/pii-check` | ✅ 소윤 (main) | **mock만** (`repos.pii` = mock, `src/api/index.ts`) | — | ❌ |
+| 연락처 검사 (직접 입력) | 읽기 | 서버 `POST /v1/pii-check` (정규식, Claude 안 부름 — server/app/pii.py `find`·`strip`) | ✅ 소윤 (main) | real 확인됨 (12/28 Node 200: 전화번호 11자리 → phone, "부스 꾸미기" → 없음 / 에뮬레이터 4단계 직접 입력에서 "연락처는 칩에 넣을 수 없어요", 보통 글자는 추가) | — (💰 카운터 대상 아님) | ✅ |
 | 공개 (07a-② 대신 경험 상세에서) | 쓰기(서버) | 서버 `/v1/publish/preview`·`/confirm` → 웹훅 → 임베딩 | ✅ 소윤·재현 | real 확인됨 (12/27 하영 「테스트용3」 익명 공개, 임베딩 1024차원) | — | ✅ |
 | 정리 확인 AI (칩 뽑기) | 읽기(서버) | 서버 `POST /summarize` | ❌ 없음 (소윤 미구현) | mock만 (`repos.recordAi`) | (생기면 💰) | ❌ |
 | 더 적어보기 답 저장 | 쓰기(서버) | 서버 `POST /v1/questions/{id}/answer` → `question.answer` | ✅ 재현 | real 코드 있음 (`real/questions.ts`, 화면 없음) | — | ❌ (화면 없음) |
@@ -389,7 +389,7 @@ flowchart TD
 | 흐름 요약 | 읽기(서버) | 서버 `POST /flow-summary` | ❌ 없음 (소윤 미구현) | mock만 | (생기면 💰) | ❌ |
 | 2일째 쓰다 만 기록 알림 | — | 폰 로컬 알림 (`draftReminder.ts`) | 서버 없음 (설계상) | 코드 있음, 권한이 있을 때만 예약 (권한 요청이 아직 없음) | — | ❌ |
 
-**real 확인됨: 7 / 18** (임시저장·공식 활동 검색·최근 역할·경험 저장·질문 생성·질문 읽기·공개)
+**real 확인됨: 8 / 18** (임시저장·공식 활동 검색·최근 역할·경험 저장·질문 생성·질문 읽기·공개·연락처 검사 12/28). 경험 수정은 하영 확인 뒤 9
 
 ---
 
