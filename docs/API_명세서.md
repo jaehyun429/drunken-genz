@@ -197,6 +197,7 @@ RLS: 본인만. 저장할 때 `experience_id`도 본인 경험이어야 함. 공
 | done_dismissed | bool | 자동 판정이 틀렸을 때 사용자가 "아니에요" — 앱이 바꿈. 화면 표시는 `is_done and not done_dismissed` 또는 `linked_experience_id is not null` |
 | saved | bool | 담기 — 앱이 바꿈 |
 | memo | text | imagine 메모 — 앱이 바꿈 |
+| done_answer | text | '이미 해봤어요'를 누르고 남기는 답 (EXP-01b-2-③, 선택). 1~80자, nullable, 더 적어보기 질문에는 못 씀 — 앱이 바꿈. 길이와 AI 입력 여부는 `TODO(기획)` (지금: 서버는 이 칸을 안 읽음) `[v0.3.13]` |
 | linked_experience_id | uuid | 해봤어요 직접 연결 — 앱이 바꿈. 내 경험만 가리킬 수 있음 (트리거) |
 | notify_on_related | bool | 관련 경험 0개일 때 "새 경험이 생기면 알려드릴까요?" 좋아요 — 앱이 바꿈 (지은 11/14) |
 | related_new | bool | 새 관련 경험이 붙었음 표시. 서버가 켜고 앱이 끔 |
@@ -205,7 +206,7 @@ RLS: 본인만. 저장할 때 `experience_id`도 본인 경험이어야 함. 공
 | generation | int | 재생성 회차 |
 | created_at | timestamptz | |
 
-RLS: 본인만. 앱이 update 할 수 있는 컬럼은 `saved` `memo` `linked_experience_id` `done_dismissed` `notify_on_related` `related_new` 여섯 개 — 컬럼 권한(GRANT)으로 막음. insert·delete 는 서버만. 담기 20개 제한은 앱이 먼저 카운트 읽고 막고, DB 트리거는 2차 방어 (`QUESTION_SAVE_LIMIT`).
+RLS: 본인만. 앱이 update 할 수 있는 컬럼은 `saved` `memo` `done_answer` `linked_experience_id` `done_dismissed` `notify_on_related` `related_new` 일곱 개 — 컬럼 권한(GRANT)으로 막음. insert·delete 는 서버만. 담기 20개 제한은 앱이 먼저 카운트 읽고 막고, DB 트리거는 2차 방어 (`QUESTION_SAVE_LIMIT`).
 
 **질문 개수** `[v0.3.2]`: 경험 하나당 **4개 고정** (11/14 기획 변경). 더 적어보기 0~2개 + 나머지는 해볼 것·상상해보기 (각 1개 이상). 나머지가 4개면 2+2, 3개면 해볼 것 2 + 상상해보기 1, 2개면 1+1. 진행 중 활동도 활동 단위로 4개. 모델이 4개를 못 채우면 있는 만큼만 저장 (`TODO(기획)`). ~~2~4개 (11/10 회의)~~ ~~try_next 2 + imagine 2 고정~~
 
@@ -400,7 +401,7 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 | 컬럼 | 타입 |
 |---|---|
 | experience_id, user_id | uuid, 유니크 |
-| chip | text — 나도 그랬어 / 나는 반대였어 / 다른 상황이었어 |
+| chip | text — 도움이 됐어요 / 관련성이 부족해요 (프로토타입 EXP-02-⑥ 12/10) `[v0.3.13]`. 예전 나도 그랬어 / 나는 반대였어 / 다른 상황이었어 도 받음 (없앨지는 `TODO(기획)`) |
 | note | text, nullable. 1~80자 (`TODO(기획)`: 길이) `[v0.3.6]` |
 | created_at, updated_at | timestamptz `[v0.3.6]` |
 
@@ -626,11 +627,11 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 #### POST /reactions
 ```json
-{ "experience_id": "uuid", "chip": "나도 그랬어", "note": "..." | null }
+{ "experience_id": "uuid", "chip": "도움이 됐어요", "note": "..." | null }
 ```
 같은 카드 다시 보내면 교체. 작성자 알림 없음.
 - 응답 `{ "experience_id": "uuid", "chip": "...", "note": "..." | null }` `[v0.3.6]`
-- `chip` 이 셋 밖이거나 `note` 가 80자 초과 → 400 `VALIDATION_FAILED` (`details.field`). 안 보이는 카드(없음·비공개·차단) → 404. 내 카드 → 400 (`details.field = "experience_id"`, `TODO(기획)`: 내 카드 반응 허용 여부) `[v0.3.6]`
+- `chip` 이 다섯(새 둘 + 예전 셋) 밖이거나 `note` 가 80자 초과 → 400 `VALIDATION_FAILED` (`details.field`). 안 보이는 카드(없음·비공개·차단) → 404. 내 카드 → 400 (`details.field = "experience_id"`, `TODO(기획)`: 내 카드 반응 허용 여부) `[v0.3.6]`
 
 ### Q&A (소윤) `[12/27]`
 
@@ -859,6 +860,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
+- v0.3.13 (12/28, 재현) — 1.3 `question.done_answer` 추가 ('이미 해봤어요' 답, 앱이 직접 씀, 80자). 1.11 반응 칩에 '도움이 됐어요'·'관련성이 부족해요' 추가 (예전 셋도 받음). 둘 다 임시값이고 지은님 확인 전. DB 는 `011_jaehyun_done_answer_reaction.sql`
 - v0.3.12 (12/28, 재현) — `GET /search` 의 Q&A 가 검토 중인 신고를 카드 상세처럼 숨김, 항목에 `answer_hidden` 추가. 글쓰기 제한 7일이 끝나면 `restriction_lifted` 알림 (1분 작업). DB 는 안 바뀜
 - 12/27 (소윤) — 신고·차단·글쓰기 제한 구현. 0번 `WRITE_RESTRICTED`. 1.4 알림 종류 6개(분류 `moderation`). 1.12 `report`·`write_restriction`·운영자 SQL 함수. `POST /reports` 모양 바꿈(`target_type`·`target_id` → `qa_id`·`target`), `GET /reports/{id}` 신설. `CardQa.answer_hidden`. DB 는 `010_soyun_report.sql`
 - 12/27 (소윤) — 도움이 된 이유 구현. 1.10 `helpful_reason` 을 답변(`qa_id`) 단위 1인 1회로, 칩 5개(12/10 라디오)·'기타'만 글, `experience_id`·`hidden_by_owner` 뺌. `POST /qa/{id}/helpful` 응답·에러. `CardQa` 에 `i_helpful`·`helpful_count`(모두), `helpful_reasons` 는 주인만. 답변 삭제 시 이유도 지움. DB 는 `009_soyun_helpful.sql`

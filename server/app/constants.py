@@ -15,6 +15,7 @@ QUESTION_WRITE_MORE_MAX = 2      # 더 적어보기 최대. 빈 칸 우선순위
 QUESTION_CANDIDATE_MAX = 10      # 모델이 낸 후보 가운데 걸러낸 뒤 들고 있는 수. 여기서 4개를 고른다 (generate.compose)
 QUESTION_TEXT_MAX = 40           # 한 문장 길이 상한. 넘으면 버림. TODO(기획): PRD 7.2 의 [제안 수치]. 확정 전
 QUESTION_ANSWER_MAX = 80         # 더 적어보기 답 한 줄 (기능명세서 14.1). db/003 의 check 와 같은 값
+QUESTION_DONE_ANSWER_MAX = 80    # '이미 해봤어요' 답 (question.done_answer, 앱이 직접 씀). TODO(기획): 길이. db/011 의 check 와 같은 값
 QUESTION_REGEN_PER_WINDOW = 1    # 사용자 재생성: 기록당 24시간에 1번
 QUESTION_REGEN_WINDOW_H = 24     #   + 그 24시간 안에 더 적어보기에 답한 수만큼 더.
                                  # TODO(기획): 답으로 생긴 1번이 언제까지 유효한지, 새 질문이 없던 시도도 세는지 미정 (지금은 24시간, 센다)
@@ -68,7 +69,9 @@ RELATED_EMPTY_TTL_H = 1          # 재정렬(LLM)이 후보를 다 빼서 0개�
 # 탐색·카드·반응 (API 명세 2부 탐색·카드)
 CARDS_PAGE_SIZE = 20             # GET /cards 한 번에. 명세
 CARDS_GENRE_MAX = 20             # genre 쿼리 길이 상한 (분야 이름보다 넉넉히). 목록 밖의 값은 빈 결과
-REACTION_CHIPS = ("나도 그랬어", "나는 반대였어", "다른 상황이었어")   # db/006 의 check 와 같아야 함
+# 반응 칩 (EXP-02-⑥). 앞의 둘이 지은님 프로토타입(12/10), 뒤의 셋은 예전 것 (이미 쌓인 행·아직 안 바꾼 앱 때문에 받는다).
+# TODO(기획): 예전 셋을 없앨지. db/011 의 check 와 같아야 함
+REACTION_CHIPS = ("도움이 됐어요", "관련성이 부족해요", "나도 그랬어", "나는 반대였어", "다른 상황이었어")
 REACTION_NOTE_MAX = 80           # '어떤 점이 달랐나요?'(선택). TODO(기획): 길이가 명세에 없어 보강글과 같게 둠
 
 # 찾아보기 검색 (기능명세서 19장 POL-29, EXP-03a). 지은 12/17: 친 글자 그대로 찾고, 뜻이 비슷한 것은 MVP 에서 뺌
