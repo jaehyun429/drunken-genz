@@ -25,7 +25,7 @@ def test_hash_ignores_whitespace_only_changes():
 
 def test_build_messages_has_rules_and_others():
     version, system, user = build_messages(exp(), [OtherExperience(id="e2", activity_name="편의점", genre="알바", role="야간")])
-    assert version == "v7"
+    assert version == "v8"
     # v2~v4 에서 넣은 것 가운데 남긴 것 (11/14~15 Qwen 실측)
     assert "다른 사람이 다르게 행동했다면" in system and "그 활동에서 있을 수 없는 조건" in system
     assert '"-시-"를 넣지 않는다' in system
@@ -104,3 +104,24 @@ def test_출력_모양은_빈_목록을_막는다():
     assert q["minItems"] == 1
     keys = list(q["items"]["properties"])
     assert keys.index("anchor") < keys.index("change") < keys.index("text")
+
+
+# --- 같은 분야에서 아직 고르지 않은 한 일 (v8, PRD 7.2 재료 2) ---------------------
+
+def test_unpicked_did_chips_skip_what_was_picked_or_written():
+    from app.questions.prompt import unpicked_did, UNPICKED_LABEL
+    e = exp(genre="서비스·응대", did_chips=["고객 응대", "기획"], custom_chips=["재고 정리"],
+            did_notes={"고객 응대": "처음 온 손님께 메뉴 안내를 맡음"}, one_liner="반복 업무가 많았다.")
+    got = unpicked_did(e)
+    assert "고객 응대" not in got and "기획하기" not in got, "고른 칩, 고른 칩과 글자가 겹치는 칩은 뺀다"
+    assert "안내" not in got and "반복 업무" not in got, "직접 쓴 글에 나온 일은 뺀다"
+    assert got == ["일정 조율", "문제 해결", "기록·정리", "설명·안내", "발표하기", "운영 보조"]
+    assert f"{UNPICKED_LABEL}: 일정 조율, 문제 해결, 기록·정리, 설명·안내, 발표하기, 운영 보조" in record_text(e)
+    assert unpicked_did(exp(genre="알바")) == [], "목록에 없는 분야는 재료가 없다"
+    assert unpicked_did(exp(genre="기타", did_chips=["발표하기"]))[:2] == ["기획하기", "일정 조율"], "기타는 공통 칩만"
+
+
+def test_older_prompts_do_not_get_the_unpicked_line(monkeypatch):
+    from app.questions import prompt
+    monkeypatch.setattr(prompt, "QUESTION_PROMPT", "question_v7")
+    assert prompt.UNPICKED_LABEL not in record_text(exp(genre="서비스·응대"))

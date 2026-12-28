@@ -2,8 +2,9 @@
 11/14 기획 변경 (PRD 7.2·7.2.1, 기능명세서 14장): 모델은 후보를 내고, 4개를 고르는 건 compose 가 한다."""
 from __future__ import annotations
 import logging
+import re
 from .schemas import ExperienceInput, OtherExperience, GeneratedQuestion, GenerationOutcome, AXES_WRITE_MORE, think_schema
-from .prompt import build_messages, input_hash, reask_text
+from .prompt import build_messages, input_hash, reask_text, unpicked_did, uses_unpicked
 from .source import fix_source
 from . import filters
 from ..llm.client import complete_json, LLMConnectionError, LLMModelError
@@ -17,7 +18,7 @@ log = logging.getLogger("questions")
 OUTPUT_SCHEMA = think_schema(min_items=1)
 
 
-def compose(cands: list[GeneratedQuestion]) -> list[GeneratedQuestion]:
+def compose(cands: list[GeneratedQuestion], unpicked: list[str] | None = None) -> list[GeneratedQuestion]:
     """걸러낸 후보 → 화면에 나갈 4개 (PRD 7.2 구성).
        더 적어보기는 빈 칸 우선순위대로 2개까지. 나머지 자리는 해볼 것과 상상해보기가 나눠 갖는다:
        4자리면 2+2, 3자리면 해볼 것 2 + 상상해보기 1, 2자리면 1+1. 한쪽이 모자라면 다른 쪽으로 채운다.
@@ -26,6 +27,11 @@ def compose(cands: list[GeneratedQuestion]) -> list[GeneratedQuestion]:
     more = sorted((c for c in cands if c.type == "write_more"), key=lambda c: AXES_WRITE_MORE.index(c.axis))
     more = more[:QUESTION_WRITE_MORE_MAX]
     tries = [c for c in cands if c.type == "try_next"]
+    if unpicked:
+        # 고르지 않은 한 일 칩에서 나온 해볼 것은 뒤 순위 (12/28 Sonnet 7건: 하나뿐인 해볼 것 자리를 매번 차지해
+        # 직접 쓴 글에서 나온 질문이 밀렸다). 해볼 것 자리가 둘 이상일 때 나간다. PRD 7.2 도 관심 없어 안 고른 일일 수 있다고 적었다
+        keys = {re.sub(r"[\s·]", "", u) for u in unpicked}
+        tries.sort(key=lambda c: re.sub(r"[\s·]", "", c.source or "") in keys)
     imagines = [c for c in cands if c.type == "imagine"]
     rest = QUESTION_COUNT - len(more)
     n_imagine = min(len(imagines), rest // 2)
@@ -52,13 +58,14 @@ async def generate(e: ExperienceInput, others: list[OtherExperience],
        새 것이 하나도 없으면 no_new 로 돌려준다 ("새로 만들 질문이 없어요").
        걸러낸 뒤 모자라면 버린 이유를 알려주고 한 번 더 묻는다. 그래도 모자라면 있는 만큼만 낸다."""
     version, system, user = build_messages(e, others, previous)
+    unpicked = unpicked_did(e) if uses_unpicked() else []
     other_ids = {o.id for o in others}
     opts = dict(answered=frozenset(a.slot for a in e.answers), previous=tuple(previous or ()))
     fact_words = filters.same_fact_words(e)
     result = await complete_json(system, user, OUTPUT_SCHEMA)
     raw = result.data.get("questions") or []
     cands, dropped = filters.apply(raw, other_ids, fact_words, **opts)
-    final = compose(cands)
+    final = compose(cands, unpicked)
     attempts, reasks = result.attempts, 0
     while (need := shortage(final)) and reasks < QUESTION_REASK_MAX:
         reasks += 1
@@ -76,7 +83,7 @@ async def generate(e: ExperienceInput, others: list[OtherExperience],
         cands, more = filters.apply([c.model_dump() for c in cands] + fresh, other_ids, fact_words,
                                     cap=2 * QUESTION_CANDIDATE_MAX, **opts)
         dropped += repeats + more
-        final = compose(cands)
+        final = compose(cands, unpicked)
     no_new = False
     if previous is not None and not any(q.type != "write_more" for q in final):
         # 다시 만들기인데 새 해볼 것·상상해보기가 없다. 모델이 안 냈거나 이전 질문과 겹쳐 버린 것이면 '새 질문 없음',

@@ -242,3 +242,16 @@ def test_same_fact_drop_triggers_a_reask(monkeypatch):
     # 둘 다 그 종류의 하나뿐이라 상상해보기를 남기고, 해볼 것을 다시 받는다
     assert [(x.type, x.text) for x in out.questions] == [("imagine", first[1]["text"]), ("try_next", second[0]["text"])]
     assert out.dropped == [(first[0]["text"], "같은 사실을 두 번 물음")]
+
+
+def test_compose_puts_unpicked_chip_questions_behind_other_try_next():
+    """고르지 않은 한 일 칩에서 나온 해볼 것은 해볼 것 자리가 남을 때만 나간다 (v8, 12/28)."""
+    chip = GeneratedQuestion(type="try_next", axis="did", text="다음엔 교안 준비까지 맡아보면 어떨까요?", source="교안 준비")
+    own = GeneratedQuestion(type="try_next", axis="did", text="다음엔 첫 시간을 놀이로 시작해보면 어떨까요?", source="한 명은 끝까지 마음을 안 열었음")
+    more = [G("write_more", "gap_action", 1), G("write_more", "gap_result", 2)]
+    im = [G("imagine", "situation", 1), G("imagine", "external", 2)]
+    out = gen.compose(more + [chip, own] + im, ["교안 준비", "개별 지도"])
+    assert own in out and chip not in out, "해볼 것 자리가 하나면 직접 쓴 글에서 나온 질문이 나간다"
+    out = gen.compose([chip, own] + im, ["교안 준비"])
+    assert chip in out and own in out, "자리가 둘이면 둘 다"
+    assert gen.compose(more + [chip] + im, ["교안 준비"])[2] is chip, "그것뿐이면 그것이 나간다"
