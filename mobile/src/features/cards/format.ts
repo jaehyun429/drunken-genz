@@ -11,6 +11,7 @@ export function cardPeriodLabel(p: Period): string | null {
   const start = `${s[1]}.${s[2]}`;
   const e = p.end ? MONTH.exec(p.end) : null;
   if (!e) return `${start}~`;
+  if (p.end === p.start) return start; // 한 달짜리 — "2026.05~05" 대신 "2026.05" (12/28 에뮬레이터)
   return e[1] === s[1] ? `${start}~${e[2]}` : `${start}~${e[1]}.${e[2]}`;
 }
 

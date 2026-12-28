@@ -18,6 +18,7 @@ describe('카드 글자', () => {
     expect(cardPeriodLabel({ start: '2025-10', end: '2025-12', hidden: false })).toBe('2025.10~12');
     expect(cardPeriodLabel({ start: '2025-11', end: '2026-02', hidden: false })).toBe('2025.11~2026.02');
     expect(cardPeriodLabel({ start: '2025-10', end: null, hidden: false })).toBe('2025.10~');
+    expect(cardPeriodLabel({ start: '2026-05', end: '2026-05', hidden: false })).toBe('2026.05');
     expect(cardPeriodLabel({ start: '2025-10', end: '2025-12', hidden: true })).toBeNull();
   });
   it('조건 jsonb → 칩 (모양 다른 값은 뺌)', () => {

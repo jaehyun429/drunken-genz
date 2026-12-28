@@ -119,6 +119,7 @@ export function ExperiencePickerSheet({
 export function periodOf(e: Pick<MyExperience, 'periodStart' | 'periodEnd'>): string {
   const s = e.periodStart.replace('-', '.');
   if (!e.periodEnd) return `${s}~`;
+  if (e.periodEnd === e.periodStart) return s;
   return e.periodEnd.slice(0, 4) === e.periodStart.slice(0, 4) ? `${s}~${e.periodEnd.slice(5)}` : `${s}~${e.periodEnd.replace('-', '.')}`;
 }
 

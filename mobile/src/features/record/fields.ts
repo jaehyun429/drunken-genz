@@ -246,6 +246,7 @@ export function periodLabel(f: Pick<RecordFields, 'periodStart' | 'periodEnd' | 
   if (!PERIOD_PATTERN.test(f.periodStart)) return '';
   const start = displayMonth(f.periodStart);
   if (f.status === 'in_progress' || !PERIOD_PATTERN.test(f.periodEnd)) return `${start}~`;
+  if (f.periodEnd === f.periodStart) return start;
   return f.periodEnd.slice(0, 4) === f.periodStart.slice(0, 4) ? `${start}~${f.periodEnd.slice(5)}` : `${start}~${displayMonth(f.periodEnd)}`;
 }
 
