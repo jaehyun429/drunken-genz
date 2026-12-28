@@ -94,20 +94,24 @@ export function readFields(raw: Record<string, unknown>): RecordFields {
 // 수정 모드: 저장된 경험 → 칸 (P2-T5a). 고칠 때 버전 확인용 updatedAt 은 draft 에 따로
 export function fieldsFromExperience(e: MyExperience): RecordFields {
   const cond = e.conditions;
+  const genre = (GENRES as readonly string[]).includes(e.genre) ? (e.genre as Genre) : null;
+  // 칩 목록이 생기기 전(12/27 전)에 자유 입력한 한 일 칩은 "직접 입력"(custom_chips)으로 옮겨 연다 — 그대로 두면 목록 밖이라 저장이 막힘 (12/28 하영 제보)
+  const listed = didChipsFor(genre);
+  const legacyDid = genre ? e.didChips.filter((c) => !listed.includes(c)) : [];
   return {
     status: e.status === 'in_progress' ? 'in_progress' : 'done',
     activityName: e.activityName,
     officialActivityId: e.officialActivityId,
     officialPeriod: e.officialPeriod,
-    genre: (GENRES as readonly string[]).includes(e.genre) ? (e.genre as Genre) : null,
+    genre,
     type: e.type && (ACTIVITY_TYPES as readonly string[]).includes(e.type) ? (e.type as ActivityType) : null,
     role: e.role,
     periodStart: e.periodStart,
     periodEnd: e.periodEnd ?? '',
     place: e.place ?? '',
-    didChips: e.didChips,
+    didChips: e.didChips.filter((c) => !legacyDid.includes(c)),
     didNotes: e.didNotes,
-    customChips: e.customChips,
+    customChips: cleanChips([...e.customChips, ...legacyDid]),
     conditions: Object.fromEntries(
       CONDITION_KEYS.map((k) => [k, Array.isArray(cond[k]) ? (cond[k] as unknown[]).filter((x): x is string => typeof x === 'string') : []]).filter(
         ([, v]) => v.length,

@@ -1,5 +1,5 @@
 // 기록 칸 검사 (P2-T5a): DB 제약과 같은 경계에서 막는지
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 
 import {
   EMPTY_FIELDS,
@@ -158,5 +158,20 @@ describe('단계·기간·한 줄 (프로토타입 REC-01~07)', () => {
     expect(oneLinerFromTemplate('~했지만 ~했어', { ...ok, emotionChips: ['힘들었다', '뿌듯했다'] })).toBe('힘들었지만 뿌듯했어');
     expect(oneLinerFromTemplate('~했지만 ~했어', { ...ok, emotionChips: ['좋았다'] })).toBe('~했지만 ~했어');
     expect(oneLinerFromTemplate('다음엔 ~해보고 싶어', ok)).toBe('다음엔 ~해보고 싶어');
+  });
+});
+
+describe('수정 모드로 열기 (12/28)', () => {
+  it('목록 밖 예전 자유 입력 한 일 칩은 직접 입력(customChips)으로 옮김 — 목록 칩이 없으면 "목록에서 1개 이상"', async () => {
+    const { fieldsFromExperience } = jest.requireActual<typeof import('./fields')>('./fields');
+    const fx = jest.requireActual<typeof import('@/api/__fixtures__/db')>('@/api/__fixtures__/db');
+    const { toMyExperience } = jest.requireActual<typeof import('@/api/dbMappers')>('@/api/dbMappers');
+    const e = toMyExperience({ ...fx.myExperienceRow, genre: '행사 운영', did_chips: ['부스운영', '기획하기'], period_end: '2026-06' });
+    const f = fieldsFromExperience(e);
+    expect(f.didChips).toEqual(['기획하기']);
+    expect(f.customChips).toEqual(['부스운영']);
+    expect(validateForSave(f)).toEqual([]);
+    const only = fieldsFromExperience(toMyExperience({ ...fx.myExperienceRow, genre: '행사 운영', did_chips: ['부스운영'], period_end: '2026-06' }));
+    expect(validateForSave(only).map((p) => p.reason)).toContain('목록에서 1개 이상 골라야 저장돼요');
   });
 });

@@ -1,5 +1,5 @@
 // 보관소 훅 (P2-T4). 내 경험을 Supabase 에서 읽기만. 화면은 이 훅만 부른다
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { repos } from '@/api';
 import { queryKeys } from '@/api/queryKeys';
@@ -24,5 +24,42 @@ export function useMyExperience(experienceId: string | undefined) {
     queryKey: queryKeys.archive.detail(userId ?? '', experienceId ?? ''),
     queryFn: () => repos.archive.getMine({ userId: userId!, id: experienceId! }),
     enabled: !!userId && !!experienceId,
+  });
+}
+
+// 상단 고정 (ARC-④) — 보관소 다시 받음
+export function useSetPinned() {
+  const { userId } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: string; pinned: boolean }) => repos.archive.setPinned({ userId: userId!, ...input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.archive.all }),
+  });
+}
+
+// 삭제 (ARC-⑥, T5b). 회차 기록·질문은 DB 가 같이 지움 → 보관소·질문·카드·공개 상태 다시 받음
+export function useDeleteExperience() {
+  const { userId } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => repos.archive.deleteMine({ userId: userId!, id }),
+    retry: 0,
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: queryKeys.archive.all }),
+        qc.invalidateQueries({ queryKey: queryKeys.myQuestions.all }),
+        qc.invalidateQueries({ queryKey: queryKeys.cards.all }),
+        qc.invalidateQueries({ queryKey: queryKeys.publish.all }),
+      ]),
+  });
+}
+
+// 내 질문 전부 (경험마다 질문 수, 담은 질문 ARC-02). Supabase 읽기, Claude 안 부름
+export function useAllMyQuestions() {
+  const { userId } = useSession();
+  return useQuery({
+    queryKey: queryKeys.myQuestions.listAll(userId ?? ''),
+    queryFn: () => repos.myQuestions.listAll({ userId: userId! }),
+    enabled: !!userId,
   });
 }

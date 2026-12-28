@@ -140,6 +140,11 @@ export function createMockQuestionStore(firstScenario: QuestionScenario = 'done'
       Object.assign(row, next);
       return toMyQuestion(row);
     },
+    async listAll() {
+      await mockDelay();
+      get('exp-1');
+      return [...states.values()].flatMap((s) => s.questions).map(toMyQuestion);
+    },
     async savedCount() {
       await mockDelay();
       return savedRows();

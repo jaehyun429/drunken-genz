@@ -45,6 +45,10 @@ export function createRealMyQuestionsRepo(db: () => Db = getDb): MyQuestionsRepo
       if (!row) throw new AppError('NOT_FOUND', '내 질문 아님 또는 없음');
       return toMyQuestion(row);
     },
+    async listAll({ userId }) {
+      const rows = unwrapDb(await db().from('question').select('*').eq('user_id', userId).order('created_at', { ascending: false }).order('id'));
+      return rows.map(toMyQuestion);
+    },
     async savedCount({ userId }) {
       const res = await db().from('question').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('saved', true);
       if (res.error) throw fromDbError(res.error);

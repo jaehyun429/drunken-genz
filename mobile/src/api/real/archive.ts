@@ -46,5 +46,13 @@ export function createRealArchiveRepo(db: () => Db = getDb, pageSize = ARCHIVE_P
       if (!row) throw versionConflict(); // 0행 = 그 사이 바뀜 (또는 지워짐·남의 것)
       return toMyExperience(row);
     },
+    async setPinned({ userId, id, pinned }) {
+      const rows = unwrapDb(await db().from('experience').update({ pinned }).eq('id', id).eq('user_id', userId).select('id'));
+      if (!rows.length) throw new AppError('NOT_FOUND', '내 경험 아님 또는 없음');
+    },
+    async deleteMine({ userId, id }) {
+      const rows = unwrapDb(await db().from('experience').delete().eq('id', id).eq('user_id', userId).select('id'));
+      if (!rows.length) throw new AppError('NOT_FOUND', '내 경험 아님 또는 없음');
+    },
   };
 }

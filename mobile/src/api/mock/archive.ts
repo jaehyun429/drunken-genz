@@ -95,5 +95,19 @@ export function createMockArchiveRepo(rows: Row[] = [...fx.archiveRows, fx.other
       rows[i] = JSON.stringify(next) === JSON.stringify(rows[i]) ? next : { ...next, updated_at: nowTimestamp() };
       return toMyExperience(rows[i]);
     },
+    async setPinned({ userId, id, pinned }) {
+      await mockDelay();
+      scenarioError();
+      const i = rows.findIndex((r) => r.id === id && r.user_id === userId);
+      if (i < 0) throw new AppError('NOT_FOUND', 'mock: 내 경험 아님 또는 없음');
+      rows[i] = { ...rows[i], pinned };
+    },
+    async deleteMine({ userId, id }) {
+      await mockDelay();
+      scenarioError();
+      const i = rows.findIndex((r) => r.id === id && r.user_id === userId);
+      if (i < 0) throw new AppError('NOT_FOUND', 'mock: 내 경험 아님 또는 없음');
+      rows.splice(i, 1);
+    },
   };
 }

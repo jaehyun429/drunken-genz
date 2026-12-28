@@ -233,8 +233,8 @@ export function RecordStepStub({ id, step }: { id: ScreenKey; step: RecordStep }
       <View style={{ borderTopWidth: 1, borderColor: WIRE.line, padding: 16, gap: 8 }}>
         {saving ? <Text style={{ color: WIRE.sub }}>저장 중… (다시 누르지 않아도 돼요)</Text> : null}
         {error ? <SaveError error={error} onRetry={save} onReload={() => void reload()} /> : null}
-        {!saveStep && stepProblems.length && hasTyped(step, fields) ? <Text style={{ color: WIRE.sub, fontSize: 13 }}>{stepProblems[0].reason}</Text> : null}
-        {saveStep && problems.length ? (
+        {!saveStep && !editId && stepProblems.length && hasTyped(step, fields) ? <Text style={{ color: WIRE.sub, fontSize: 13 }}>{stepProblems[0].reason}</Text> : null}
+        {(saveStep || editId) && problems.length ? (
           // 빠진 칸을 누르면 그 단계로 (12/27 — 중간 저장이 왜 안 되는지 모르고 막히던 문제)
           <View style={{ gap: 4 }}>
             <Text style={{ color: WIRE.sub, fontSize: 13 }}>저장하려면 이걸 채워 주세요</Text>
@@ -245,6 +245,12 @@ export function RecordStepStub({ id, step }: { id: ScreenKey; step: RecordStep }
                 </Text>
               </Pressable>
             ))}
+          </View>
+        ) : null}
+        {/* 수정 모드: 어느 단계에서든 저장 (한 칸만 고치러 들어오니까 — ROUTING R-3, 12/28 하영 제보 "수정이 안 됨") */}
+        {editId && !saveStep ? (
+          <View style={{ flexDirection: 'row' }}>
+            <WireButton title={saving ? '저장 중…' : '저장하기'} kind="secondary" disabled={!canSave} onPress={save} />
           </View>
         ) : null}
         <BottomButtons step={step} ready={stepReady(step, fields)} canSave={canSave} onBack={goBack} onNext={goNext} onSave={save} />

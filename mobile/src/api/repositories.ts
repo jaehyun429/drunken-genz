@@ -57,6 +57,8 @@ export interface MyQuestionsRepo {
   getOne(params: { userId: string; id: string }): Promise<MyQuestion>;
   // 담기·메모·해봤어요 연결·알림 (EXP-01a·b·c). 담기 20개 넘으면 DB 트리거가 QUESTION_SAVE_LIMIT
   update(params: { userId: string; id: string; patch: QuestionPatch }): Promise<MyQuestion>;
+  // 내 질문 전부 (보관소: 경험마다 질문 수, 담은 질문 ARC-02). 읽기만
+  listAll(params: { userId: string }): Promise<MyQuestion[]>;
   // 담은 질문 수 (EXP-01a "담은 질문 N개")
   savedCount(params: { userId: string }): Promise<number>;
 }
@@ -141,6 +143,10 @@ export interface ArchiveRepo {
   createMine(params: { userId: string; input: ExperienceInput }): Promise<MyExperience>;
   // 저장 후 수정. lastUpdatedAt = 마지막으로 받은 updated_at 글자 그대로. 그 사이 바뀌었으면(0행) VERSION_CONFLICT
   updateMine(params: { userId: string; id: string; input: ExperienceInput; lastUpdatedAt: string }): Promise<MyExperience>;
+  // 상단 고정 (ARC-④). pinned 만 바꿈 — 버전 확인 안 함 (내용 수정이 아니라서)
+  setPinned(params: { userId: string; id: string; pinned: boolean }): Promise<void>;
+  // 삭제 (ARC-⑥, T5b). 회차 기록·질문은 DB 가 같이 지움(on delete cascade). 공개 중이면 DB 웹훅이 서버에 알림. 없으면 NOT_FOUND
+  deleteMine(params: { userId: string; id: string }): Promise<void>;
 }
 
 export type Repos = {

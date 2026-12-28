@@ -81,6 +81,28 @@ describe('보관소 mock — 쪽 넘김', () => {
   });
 });
 
+describe('고정·삭제 (ARC-④·⑥, 12/28)', () => {
+  it('mock: 고정하면 pinned, 삭제하면 목록에서 빠지고 다시 지우면 NOT_FOUND, 남의 것은 NOT_FOUND', async () => {
+    const repo = createMockArchiveRepo();
+    await repo.setPinned({ userId: me, id: 'exp-1', pinned: true });
+    expect((await repo.getMine({ userId: me, id: 'exp-1' })).pinned).toBe(true);
+    await repo.deleteMine({ userId: me, id: 'exp-1' });
+    await expect(repo.getMine({ userId: me, id: 'exp-1' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(repo.deleteMine({ userId: me, id: 'exp-1' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(repo.deleteMine({ userId: me, id: 'exp-other' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('real: 내 것만(eq id·user_id), 지운 행이 없으면 NOT_FOUND', async () => {
+    const del = fakeDb([{ id: 'exp-1' }]);
+    await createRealArchiveRepo(del.db).deleteMine({ userId: me, id: 'exp-1' });
+    expect(del.calls).toEqual([['from', 'experience'], ['delete'], ['eq', 'id', 'exp-1'], ['eq', 'user_id', me], ['select', 'id']]);
+    await expect(createRealArchiveRepo(fakeDb([]).db).deleteMine({ userId: me, id: 'x' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const pin = fakeDb([{ id: 'exp-1' }]);
+    await createRealArchiveRepo(pin.db).setPinned({ userId: me, id: 'exp-1', pinned: true });
+    expect(pin.calls).toContainEqual(['update', { pinned: true }]);
+  });
+});
+
 describe('cursor', () => {
   it('글자를 바꾸지 않고 왕복', () => {
     const c = makeArchiveCursor({ created_at: fx.SAME_MS_LATER, id: 'exp-a10' });
@@ -98,7 +120,7 @@ describe('cursor', () => {
 function fakeDb(rows: unknown[] | unknown | null) {
   const calls: [string, ...unknown[]][] = [];
   const builder: Record<string, unknown> = {};
-  for (const name of ['from', 'select', 'eq', 'or', 'order', 'limit', 'maybeSingle']) {
+  for (const name of ['from', 'select', 'eq', 'or', 'order', 'limit', 'maybeSingle', 'delete', 'update']) {
     builder[name] = (...args: unknown[]) => {
       calls.push([name, ...args]);
       return builder;
