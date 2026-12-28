@@ -34,6 +34,7 @@ import type {
   Reaction,
   RelatedCard,
   ReportInput,
+  GenreActivity,
   SearchResult,
   SummarizeSuggestion,
   UnpublishResult,
@@ -118,6 +119,8 @@ export interface PublishRepo {
 export interface ActivityRepo {
   // 2글자 미만이면 빈 목록
   search(q: string): Promise<ActivitySearchItem[]>;
+  // 분야로 둘러보기 (EXP-03-⑥). Claude 안 부름
+  byGenre(genre: string): Promise<GenreActivity[]>;
 }
 
 export interface PiiRepo {

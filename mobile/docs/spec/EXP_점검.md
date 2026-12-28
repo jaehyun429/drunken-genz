@@ -14,10 +14,10 @@
 | EXP-01c 관련 경험 없음 | `/explore` 안 | 🔶 | ✅ `notify_on_related` | ③ 비슷한 질문 보기 ❌ (서버 없음) |
 | EXP-01d 관련 경험 더보기 | `/question/[id]` | 🔶 | ✅ `/related` (cursor) | 장르 필터 ❌ (서버 `/related` 에 장르 인자 없음 → 앱이 받은 것 안에서 거르기 가능) |
 | EXP-01e 내 경험 고르기 | `/explore` 안 시트 | 🔶 | ✅ DB | 검색 ✅ · 유형 필터 ❌ |
-| EXP-02 카드 상세 | `/card/[id]` | 🔶 real | ✅ 재현 `/cards/{id}`·`/reactions` · 소윤 Q&A | 반응 칩이 옛 3개 (12/28 이 표 뒤 고침 → 3장) |
-| EXP-03 찾아보기 | `/search` | ❌ stub | ✅ 소윤 `GET /search` (#31) · 재현 `GET /activities/by-genre` (#58) | 이 표 뒤 붙임 → 3장 |
-| EXP-03a 검색 결과 | `/search?q=&group=` | ❌ (저장소는 real) | ✅ `GET /search` | |
-| EXP-03b 결과 없음 | `/search` 안 | ❌ | ✅ `suggestions` (#58) | |
+| EXP-02 카드 상세 | `/card/[id]` | 🔶 real | ✅ 재현 `/cards/{id}`·`/reactions` · 소윤 Q&A | 반응 칩 명세 2개로 고침 (12/28). Q&A 쓰기는 mock |
+| EXP-03 찾아보기 | `/search` | ✅ real (12/28) | ✅ 소윤 `GET /search` (#31) · 재현 `GET /activities/by-genre` (#58) | 이 표 뒤 붙임 → 3장 |
+| EXP-03a 검색 결과 | `/search?q=&group=` | ✅ real | ✅ `GET /search` | |
+| EXP-03b 결과 없음 | `/search` 안 | ✅ real | ✅ `suggestions` (#58) | |
 | ACT-01·01a 활동 페이지 | **없음** ⛔ | ❌ | ✅ 재현 #55 `GET /activities/{id}/page`·`PUT·DELETE /save`·`GET /activities/saved` | **ROUTING 에 주소 없음 → 하영 결정** |
 | ANA-01 분석 | `/analysis` | ✅ real | ✅ 재현 #53·#54·#58 | ①배너·01a·⑤·④탭 → 3장 |
 | ANA-01b 문장 수정 | `/analysis` 안 | ✅ | ✅ `/analysis/feedback` edit 1~60자 | '직접 수정' 표시 → 3장 |

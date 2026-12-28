@@ -25,6 +25,13 @@ export const QA_PER_CARD_MAX = 3; // Q&A 카드당
 export const QA_TEXT_MIN = 10;
 export const QA_TEXT_MAX = 100;
 
+// 찾아보기 검색 (EXP-03, server constants SEARCH_*): 띄어쓰기 빼고 2글자부터, 40자까지. 최근 검색어는 폰에 10개
+export const SEARCH_MIN_CHARS = 2;
+export const SEARCH_MAX_CHARS = 40;
+export const SEARCH_RECENT_MAX = 10; // TODO(기획): 개수 명세에 없음
+export const SEARCH_SEED_MAX = 8; // '내 기록에서 찾아보기' 칩 수. TODO(기획)
+export const SEARCH_FEW_EXPERIENCES = 5; // 공식 활동 경험 수가 이보다 적으면 서버가 null → '경험이 아직 적어요'
+
 // 공식 활동 검색: 2글자부터, 최대 5개 (CLAUDE.md 6장)
 export const ACTIVITY_SEARCH_MIN_CHARS = 2;
 export const ACTIVITY_SEARCH_MAX = 5;

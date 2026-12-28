@@ -1,4 +1,4 @@
-// 찾아보기 검색 GET /search (EXP-03a, 재현). app-types 재생성 전이라 명세 2부 기준 (src/api/manual-types.ts)
+// 찾아보기 검색 GET /search (EXP-03a, 소윤 #31 · 재현 #58 suggestions). 응답 모양은 자동 생성 타입 (app-types)
 import type { Card, QaStatus } from './card';
 import type { OrUnknown } from './common';
 
@@ -36,4 +36,9 @@ export type SearchResult = {
   activities: SearchGroup<SearchActivity> | null;
   content: SearchGroup<SearchContent> | null;
   qa: SearchGroup<SearchQa> | null;
+  // 결과가 하나도 없을 때 '혹시 이 활동인가요?' — 글자가 비슷한 공식 활동 최대 3개 (EXP-03b-②, #58)
+  suggestions: SearchActivity[];
 };
+
+// 분야로 둘러보기 (EXP-03-⑥, GET /activities/by-genre #58). 공개 경험 많은 순
+export type GenreActivity = { id: string; name: string; organizer: string | null; genre: string | null; type: string | null; experienceCount: number | null };

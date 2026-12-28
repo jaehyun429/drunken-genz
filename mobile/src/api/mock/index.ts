@@ -18,6 +18,7 @@ import * as fx from '../__fixtures__/server';
 import { toAnalysisPreview } from '../dbMappers';
 import {
   toActivitySearch,
+  toGenreActivities,
   toAnalysis,
   toCriteria,
   toAnswerResult,
@@ -145,6 +146,11 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
           return toSearchResult({ activities: empty, content: empty, qa: empty, suggestions: [] });
         }
         const all = clone(fx.searchAll);
+        // mock: '축체'(오타)면 결과 없음 + 혹시 이 활동인가요 (EXP-03b)
+        if (compact(q).includes('축체')) {
+          const none = { items: [], total: 0, next_cursor: null };
+          return toSearchResult({ activities: none, content: none, qa: none, suggestions: [{ ...fx.searchAll.activities.items[0], name: '대학 축제 운영', matches: [] }] });
+        }
         if (group === 'all') return toSearchResult(all);
         return toSearchResult({
           activities: group === 'activities' ? all.activities : null,
@@ -286,6 +292,10 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
         if (compact(q).includes('과준')) return toActivitySearch({ items: clone(fx.activitySearch.items).filter((a) => a.name.includes('과제전')) });
         const items = fx.activitySearch.items.filter((a) => compact(a.name).includes(compact(q)));
         return toActivitySearch({ items: clone(items).slice(0, ACTIVITY_SEARCH_MAX) });
+      },
+      async byGenre(genre) {
+        await mockDelay();
+        return toGenreActivities({ items: fx.activitySearch.items.filter((a) => a.genre === genre).map(({ id, name, organizer, genre: g, type, record_count }) => ({ id, name, organizer, genre: g, type, experience_count: record_count })) });
       },
     },
 

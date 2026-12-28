@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.46 · 최종 갱신: 2026-12-28
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.47 · 최종 갱신: 2026-12-28
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -235,6 +235,10 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - TODO(기획): 작성 중 보관 명세 30일(POL-02) vs 지금 7일(CLAUDE.md 6장)
 - [x] **REC-08·09·09a** (12/28 하영 요청) 기록 확인(정리 확인) 화면: 버블을 눌러 끄고 켜고 맞아요 때 저장, 더 적어보기 답, 원문, 수정할게요·건너뛰기 (`useRecordReview`·`RecordReviewScreen`, AI 는 `/summarize` 없어 고른 버블만). 진행 중 활동 상세: 흐름 요약 자리·회차 목록·+ 오늘 기록·끝으로 바꾸기 (`useActivityLogs`). 회차 기록 추가 DB 기준 (`useLogNew`·`LogNewScreen`, 저장소 `repos.logs`). 에뮬레이터 real 읽기만 확인, 저장은 안 누름. 자세한 것 `docs/spec/REC_점검.md` "12/28 오후 갱신"
 - [x] **ARC-01 3D 블록 탑** (12/28, 3D 세션 L3 합침) `feat/3d-lab` 1bda288 을 merge, `docs/lab3d-handoff/ArchiveScreen.patch` 적용. 기본 3D, `?view=list` 로 리스트. `BLOCKS_SUPPORTED` 가 false 인 폰(지금 native 전부, expo-gl 전)은 늘 리스트. 나무 블록 = 폰 임시저장 + 진행 중 (TODO(디자인) D-10). 카드 버튼: 완성 → 경험 상세, 미완성 → 임시저장은 `/record`, 진행 중은 `/record/activity?editId=`. 앱은 `@/three`·`features/archive/blocks` 만 import, `src/three` 는 3D 세션 담당. 목록이 20개씩이라 탑도 불러온 20개까지만. 리스트 카드 ⋯·질문 링크를 카드 Pressable 밖으로 (웹 button 중첩 경고). 웹 real 확인: 6개 쌓임 → 길게 누르기 → 카드 → 이어서 작성하기 → 리스트 전환
+- [x] **EXP 점검 + 붙이기** (12/28 저녁, 하영이 기능명세서 EXP·ANA·PUB·VAL·EXP-DT·ACT 붙여 줌) `docs/spec/EXP_점검.md` 요소별 표
+  - ✅ EXP-02-⑥ 반응 칩 명세 2개 + 내 카드는 '도움이 됐어요 N' + 옛 반응은 글로 (서버 #51)
+  - ✅ EXP-03 `/search` 찾아보기 real: 검색창·최근 검색(폰)·내 기록에서·담은 질문으로·장르로 둘러보기(`GET /activities/by-genre` #58) / 결과 묶음 + 필터 칩 + 더보기·더 불러오기 / 결과 없음 + 혹시 이 활동인가요(`suggestions`). 탐색 탭 머리말 '내 질문에서 / 찾아보기'. 로직 `useSearchScreen` / view `SearchScreen`. 에뮬레이터 real: '축제' 2개·'개발·IT' 4개·경영·마케팅 공식 활동·'멋쟁사자' → 멋쟁이사자처럼 대학
+  - ⛔ 결정 대기: `/activity/[id]`(ACT-01, 서버 #55 다 있음) · `/reach`(VAL-01, 서버 없음) · expo-print(EXP-DT, 네이티브)
 - [ ] **폰 3D (expo-gl)** (회의 뒤, 12/28 계획만 — 아직 설치·빌드 안 함)
   - 패키지: `npx expo install expo-gl` → SDK 58 표(`expo/bundledNativeModules.json`)와 공식 문서 권장 **`~58.0.4`**. `expo-asset ~58.0.21` 은 이미 있음. r3f 9.8.2 peer = `expo-gl >=11`, `expo-asset >=8.4`, `expo-file-system >=11`(모두 optional), `react >=19 <19.4`(우리 19.3 ✅), `react-native >=0.78`(0.88 ✅) → `expo-file-system` 도 `npx expo install` 로 SDK 58 버전(`~58.0.18`). 근거: docs.expo.dev gl-view (v58.0.0), r3f 설치 문서 React Native 절
   - 코드: `src/three/r3f.native.ts` 에서 `@react-three/fiber/native` (r3f 문서: native 는 이 경로로), `BlockScene.native.tsx` 를 웹 BlockScene 과 같은 props 로. metro `assetExts` 에 png·jpg·glb 는 이미 기본+glb ✅. GLB 안 텍스처는 RN 에서 사라지는 문제 → 지금처럼 형태 GLB·텍스처 PNG 분리 유지 (SPEC 8장). **3D 세션 담당 (`src/three`)** — 앱 쪽은 `ArchiveScreen` 의 리스트 전환만
@@ -351,6 +355,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-28 | v2.0.47: EXP 점검표, 반응 칩 명세 2개, EXP-03 찾아보기 real |
 | 2026-12-28 | v2.0.46: 해봤어요 답 done_answer (B-08), 홈 분석 카드(DB 만)·보관소 '내 분석' 링크 |
 | 2026-12-28 | v2.0.45: main(#50~#58) 합침·타입 다시 뽑음, T9 분석 real (패턴·근거·응답 4개·선택 기준 문장·다시 분석) |
 | 2026-12-28 | v2.0.44: "폰 3D (expo-gl)" Task 계획, 탑 전용 조회 메모 |

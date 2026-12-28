@@ -57,6 +57,11 @@ function QuestionsExplore() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: WIRE.white }} edges={['top']}>
       <ScreenHeader title="탐색" />
+      {/* EXP-03-① 내 질문에서 / 찾아보기 — 찾아보기는 별도 주소 /search (ROUTING R-7) */}
+      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16 }}>
+        <Chip label="내 질문에서" selected onPress={() => undefined} />
+        <Chip label="찾아보기" onPress={() => router.push('/search' as Href)} />
+      </View>
       <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
         {list.isPending ? (
           <Text>불러오는 중…</Text>

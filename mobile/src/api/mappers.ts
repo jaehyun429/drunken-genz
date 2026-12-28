@@ -37,6 +37,7 @@ import {
   type SearchContent,
   type SearchGroup,
   type SearchQa,
+  type GenreActivity,
   type SearchResult,
   type SummarizeSuggestion,
   type UnpublishResult,
@@ -305,7 +306,12 @@ export function toSearchResult(raw: S['SearchOut']): SearchResult {
     activities: toGroup(raw.activities, toSearchActivity),
     content: toGroup(raw.content, toSearchContent),
     qa: toGroup(raw.qa, toSearchQa),
+    suggestions: (raw.suggestions ?? []).map(toSearchActivity),
   };
+}
+
+export function toGenreActivities(raw: S['ActivityListOut']): GenreActivity[] {
+  return raw.items.map((a) => ({ id: a.id, name: a.name, organizer: a.organizer, genre: a.genre, type: a.type, experienceCount: a.experience_count }));
 }
 
 // ── 서버 미구현 7개 (소윤, manual-types) ──
