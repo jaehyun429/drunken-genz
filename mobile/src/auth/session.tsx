@@ -146,6 +146,11 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
     setAuthHooks({
       getAccessToken: async () => (await db.auth.getSession()).data.session?.access_token ?? null,
       onUnauthenticated: () => void db.auth.signOut(),
+      // 서버 401 이면 로그아웃 전에 한 번 갱신 (client.ts 가 여러 401 을 한 번으로 묶음)
+      refreshSession: async () => {
+        const { data, error } = await db.auth.refreshSession();
+        return !error && !!data.session;
+      },
     });
 
     let alive = true;

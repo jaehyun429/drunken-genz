@@ -14,8 +14,10 @@ export type ApiClient = Client<paths>;
 export type AuthHooks = {
   // Supabase 세션의 access_token. 없으면 헤더를 안 붙인다 (P2-T3 에서 supabase.auth.getSession 연결)
   getAccessToken: () => Promise<string | null> | string | null;
-  // 401 UNAUTHENTICATED → signOut → 가드가 (auth) 로 (ROUTING 6장). P2-T3 에서 연결
+  // 401 UNAUTHENTICATED → (갱신해도 안 되면) signOut → 가드가 (auth) 로 (ROUTING 6장). P2-T3 에서 연결
   onUnauthenticated: () => void;
+  // 401 을 받으면 먼저 세션을 한 번 갱신해 본다 (supabase.auth.refreshSession). 성공이면 true. 없으면 바로 로그아웃
+  refreshSession?: () => Promise<boolean>;
 };
 
 const noAuth: AuthHooks = { getAccessToken: () => null, onUnauthenticated: () => {} };
@@ -37,7 +39,44 @@ async function readBody(response: Response): Promise<unknown> {
   }
 }
 
-function errorMiddleware(baseUrl: string, getHooks: () => AuthHooks): Middleware {
+// 401 처리 (12/28, 오래 켜 둔 뒤 로그아웃되던 문제): 서버 401 → 세션 갱신 1번 → 같은 요청 1번 다시 → 또 401 이면 그때 로그아웃
+// 동시에 401 이 여러 개 와도 갱신은 하나로 묶는다 (같은 refresh token 을 두 번 쓰면 Supabase 가 세션을 끊을 수 있어서). 갱신 10초 제한
+const devLog = (...args: unknown[]) => {
+  if (__DEV__) console.warn('[세션]', ...args);
+};
+const pathOf = (url: string) => url.replace(/^.*\/v1\//, '/v1/').replace(/\?.*$/, '');
+
+function errorMiddleware(baseUrl: string, getHooks: () => AuthHooks, retryFetch: () => typeof fetch): Middleware {
+  // 다시 보낼 때 쓸 요청 사본 (본문은 한 번 보내면 못 읽음)
+  const copies = new WeakMap<Request, Request>();
+  let refreshing: Promise<boolean> | null = null;
+  const refreshOnce = (hooks: AuthHooks): Promise<boolean> => {
+    if (!hooks.refreshSession) return Promise.resolve(false);
+    refreshing ??= withTimeout(hooks.refreshSession(), TOKEN_TIMEOUT_MS, '로그인 갱신')
+      .catch(() => false)
+      .finally(() => {
+        refreshing = null;
+      });
+    return refreshing;
+  };
+
+  // 응답 검사: 에러면 AppError 를 던지고, 401 이면 (재시도 뒤에만) 로그아웃
+  const check = async (request: Request, response: Response, logoutOn401: boolean): Promise<AppError | null> => {
+    if (!response.ok) {
+      const error = fromServerResponse(response.status, await readBody(response.clone()));
+      if (error.code === 'UNAUTHENTICATED' && logoutOn401) {
+        devLog('서버 401 → 로그아웃', request.method, pathOf(request.url), error.message);
+        getHooks().onUnauthenticated();
+      }
+      return error;
+    }
+    // 2xx 인데 JSON 이 아님 = 서버가 아닌 무언가가 답함 (ngrok 안내 화면 등)
+    if (response.status !== 204 && !isJsonResponse(response)) {
+      return new AppError('NETWORK', `JSON 이 아닌 응답 (${response.headers.get('content-type') ?? '없음'})`, { status: response.status });
+    }
+    return null;
+  };
+
   return {
     async onRequest({ request }) {
       if (!baseUrl) throw new AppError('NETWORK', 'EXPO_PUBLIC_API_URL 이 비어 있음 (.env.local)');
@@ -47,24 +86,26 @@ function errorMiddleware(baseUrl: string, getHooks: () => AuthHooks): Middleware
       request.headers.set(NGROK_SKIP_HEADER, 'true');
       const cost = costLabelFor(request.method, request.url);
       if (cost) countCost(cost); // 💰 개발 패널 카운터 (__DEV__ 만)
+      copies.set(request, request.clone());
       return request;
     },
     async onResponse({ request, response }) {
-      if (!response.ok) {
-        const error = fromServerResponse(response.status, await readBody(response.clone()));
-        if (error.code === 'UNAUTHENTICATED') {
-          // 12/28 원인 찾기: 오래 켜 둔 뒤 로그아웃되는 문제 (ROADMAP T9 발견). 주소만, 토큰·글은 안 찍음
-          if (__DEV__) console.warn('[세션] 서버 401 → 로그아웃', request.method, request.url.replace(/^.*\/v1\//, '/v1/').replace(/\?.*$/, ''), error.message);
-          getHooks().onUnauthenticated();
+      if (response.status === 401) {
+        const hooks = getHooks();
+        const copy = copies.get(request);
+        if (copy && (await refreshOnce(hooks))) {
+          const token = await withTimeout(hooks.getAccessToken(), TOKEN_TIMEOUT_MS, '로그인 토큰 확인');
+          if (token) copy.headers.set('Authorization', `Bearer ${token}`);
+          const retried = await retryFetch()(copy);
+          const error = await check(copy, retried, true);
+          if (error) throw error;
+          devLog('서버 401 → 갱신 성공으로 로그아웃 막음', request.method, pathOf(request.url));
+          return retried;
         }
-        throw error;
+        if (hooks.refreshSession) devLog('서버 401 → 갱신 실패', request.method, pathOf(request.url));
       }
-      // 2xx 인데 JSON 이 아님 = 서버가 아닌 무언가가 답함 (ngrok 안내 화면 등)
-      if (response.status !== 204 && !isJsonResponse(response)) {
-        throw new AppError('NETWORK', `JSON 이 아닌 응답 (${response.headers.get('content-type') ?? '없음'})`, {
-          status: response.status,
-        });
-      }
+      const error = await check(request, response, true);
+      if (error) throw error;
       return undefined;
     },
     onError({ error }) {
@@ -89,12 +130,10 @@ export function createApiClient(
   fetchImpl?: typeof fetch,
 ): ApiClient {
   // 주소가 비면 Request 를 만들다 TypeError 가 나서 미들웨어까지 못 온다 → 자리 주소를 넣고 onRequest 에서 막는다
-  const client = createClient<paths>({
-    baseUrl: baseUrl || 'http://api-url-missing.invalid',
-    // 모든 서버 요청에 시간 제한 (관련 경험 60초, 나머지 15초) — 진짜로 끊고 NETWORK(details.timeout)
-    fetch: createTimedFetch(() => fetchImpl ?? globalThis.fetch, serverTimeoutFor) as typeof fetch,
-  });
-  client.use(errorMiddleware(baseUrl, getHooks));
+  // 모든 서버 요청에 시간 제한 (관련 경험 60초, 나머지 15초) — 진짜로 끊고 NETWORK(details.timeout). 401 재시도도 같은 fetch
+  const timedFetch = createTimedFetch(() => fetchImpl ?? globalThis.fetch, serverTimeoutFor) as typeof fetch;
+  const client = createClient<paths>({ baseUrl: baseUrl || 'http://api-url-missing.invalid', fetch: timedFetch });
+  client.use(errorMiddleware(baseUrl, getHooks, () => timedFetch));
   return client;
 }
 
