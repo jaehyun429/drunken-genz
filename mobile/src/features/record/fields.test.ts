@@ -106,7 +106,9 @@ describe('칩 목록 (T5a-2)', () => {
     expect(fieldsWithProblem({ didChips: ['현장 운영'], customChips: ['부스 꾸미기'] })).toEqual([]);
     expect(fieldsWithProblem({ didChips: ['현장 운영', '인원 배치'], customChips: ['a1', 'b2'] })).toContain('didChips');
     expect(validateForSave({ ...ok, didChips: [], customChips: ['부스 꾸미기'] }).map((p) => p.reason)).toContain('목록에서 1개 이상 골라야 저장돼요');
-    expect(fieldsWithProblem({ customChips: ['가'.repeat(16)] })).toContain('customChips');
+    expect(fieldsWithProblem({ customChips: ['가'.repeat(13)] })).toContain('customChips');
+    expect(fieldsWithProblem({ customChips: ['가'.repeat(12)] })).toEqual([]);
+    expect(fieldsWithProblem({ customChips: ['가'] })).toContain('customChips'); // 2~12자 (REC-04a-①)
     // 분야를 바꿔도 직접 입력 칩과 그 보강은 남음
     const f = withGenre({ ...ok, customChips: ['부스 꾸미기'], didNotes: { '부스 꾸미기': '풍선' } }, '개발·IT');
     expect(f.customChips).toEqual(['부스 꾸미기']);

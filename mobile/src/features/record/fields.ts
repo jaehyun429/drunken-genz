@@ -19,6 +19,7 @@ import {
   ACTIVITY_NAME_MIN,
   CHIP_NOTE_MAX,
   CUSTOM_CHIP_MAX,
+  CUSTOM_CHIP_MIN,
   DID_CHIPS_MAX,
   DID_CHIPS_MIN,
   EMOTION_CHIPS_MAX,
@@ -146,7 +147,7 @@ export function validateForSave(f: RecordFields): FieldProblem[] {
   if (did.length + custom.length > DID_CHIPS_MAX) add('didChips', 'did', `주로 한 일은 ${DID_CHIPS_MAX}개까지`);
   else if (did.length < DID_CHIPS_MIN)
     add('didChips', 'did', custom.length ? '목록에서 1개 이상 골라야 저장돼요' : `주로 한 일 ${DID_CHIPS_MIN}개 이상`);
-  if (custom.some((c) => [...c].length > CUSTOM_CHIP_MAX)) add('customChips', 'did', `직접 입력은 ${CUSTOM_CHIP_MAX}자까지`);
+  if (custom.some((c) => [...c].length < CUSTOM_CHIP_MIN || [...c].length > CUSTOM_CHIP_MAX)) add('customChips', 'did', `직접 입력은 ${CUSTOM_CHIP_MIN}~${CUSTOM_CHIP_MAX}자`);
   // 목록 밖 칩 (분야를 바꿨거나 예전 자유 입력 기록을 고칠 때) — 칩 글자가 갈라지면 분석·질문이 다른 칩으로 셈
   if (f.genre && did.some((c) => !didChipsFor(f.genre).includes(c))) add('didChips', 'did', '목록에 없는 한 일 칩 — 다시 고르기');
   if (Object.values(f.didNotes).some((n) => len(n) > CHIP_NOTE_MAX)) add('didNotes', 'did', `보강 ${CHIP_NOTE_MAX}자 이하`);

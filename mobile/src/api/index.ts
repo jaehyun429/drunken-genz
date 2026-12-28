@@ -10,6 +10,7 @@ import { createRealActivityRepo } from './real/activities';
 import { createRealArchiveRepo } from './real/archive';
 import { createRealCardRepo } from './real/cards';
 import { createRealMyQuestionsRepo } from './real/myQuestions';
+import { createRealPiiRepo } from './real/pii';
 import { createRealPublishRepo } from './real/publish';
 import { createRealQuestionRepo } from './real/questions';
 import type { Repos } from './repositories';
@@ -26,7 +27,7 @@ export const repos: Repos = {
   analysis: mock.analysis, // TODO(P2-T9): real — /analysis·/analysis/feedback
   publish: real ? createRealPublishRepo() : mock.publish, // 서버 /publish/* (12/27). Claude 안 부름
   activities: SESSION_MODE.kind === 'real' ? createRealActivityRepo() : mock.activities, // GET /activities/search (Claude 안 부름)
-  pii: mock.pii, // TODO(P2-T5): real — POST /pii-check
+  pii: real ? createRealPiiRepo() : mock.pii, // POST /pii-check (정규식, Claude 안 부름)
   profiles: mock.profiles, // TODO(소윤): 서버 미구현 GET /profiles/{id}
   recordAi: mock.recordAi, // TODO(소윤): 서버 미구현 /summarize·/flow-summary
   qa: mock.qa, // TODO(소윤): 서버 미구현 /qa·/qa/{id}/answer·/helpful

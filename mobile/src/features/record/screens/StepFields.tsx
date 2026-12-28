@@ -22,6 +22,7 @@ import {
   ACTIVITY_NAME_MAX,
   CHIP_NOTE_MAX,
   CUSTOM_CHIP_MAX,
+  CUSTOM_CHIP_MIN,
   DID_CHIPS_MAX,
   EMOTION_CHIPS_MAX,
   OFFICIAL_PERIOD_MAX,
@@ -50,6 +51,7 @@ import {
   type RecordFields,
 } from '../fields';
 import { useActivitySearch } from '../hooks';
+import { useDirectChip } from '../useDirectChip';
 
 import { Chip, ChipWrap, Field, Hint, Panel, Section, SubLabel, Toast, WIRE } from '@/ui/wire';
 
@@ -393,23 +395,28 @@ function DidStep({ f, set, setAll }: Props) {
 }
 
 // "+ 직접 입력" 칩 → 누르면 그 자리에 입력칸 (프로토타입은 모달 REC-04a — 모달 모양은 디자인 때)
+// 로직(길이·연락처 검사)은 useDirectChip
 function DirectInput({ onAdd, full, onFull }: { onAdd: (chip: string) => void; full: boolean; onFull: () => void }) {
   const [open, setOpen] = useState(false);
-  const [text, setText] = useState('');
+  const d = useDirectChip(onAdd);
   if (!open) return <Chip label="+ 직접 입력" onPress={() => (full ? onFull() : setOpen(true))} />;
-  const add = () => {
-    const c = text.trim();
-    if (c) onAdd(c);
-    setText('');
-    setOpen(false);
-  };
+  const add = () => void d.submit().then((added) => added && setOpen(false));
   return (
-    <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', width: '100%' }}>
-      <View style={{ flex: 1 }}>
-        <Field value={text} onChangeText={setText} placeholder={`직접 입력 (${CUSTOM_CHIP_MAX}자)`} maxLength={CUSTOM_CHIP_MAX} autoFocus onSubmitEditing={add} />
+    <View style={{ gap: 4, width: '100%' }}>
+      <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+        <View style={{ flex: 1 }}>
+          <Field value={d.text} onChangeText={d.setText} placeholder={`직접 입력 (${CUSTOM_CHIP_MIN}~${CUSTOM_CHIP_MAX}자)`} maxLength={CUSTOM_CHIP_MAX} autoFocus onSubmitEditing={add} invalid={!!d.problem} />
+        </View>
+        <Chip label={d.checking ? '확인 중…' : '추가'} disabled={d.checking} onPress={add} />
+        <Chip
+          label="취소"
+          onPress={() => {
+            d.reset();
+            setOpen(false);
+          }}
+        />
       </View>
-      <Chip label="추가" onPress={add} />
-      <Chip label="취소" onPress={() => setOpen(false)} />
+      {d.problem ? <Hint>{d.problem}</Hint> : null}
     </View>
   );
 }

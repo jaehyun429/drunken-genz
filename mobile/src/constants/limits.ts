@@ -32,8 +32,9 @@ export const TOKEN_TIMEOUT_MS = 10_000;
 // 이만큼 넘게 기다리면 "조금 오래 걸리고 있어요". TODO(기획): 문구·기준
 export const RELATED_SLOW_NOTICE_MS = 8_000;
 
-// 직접 입력 칩 한 개 길이. DB 검사 없음 — TODO(기획): 기준 (목록 칩은 2~6자 범용어, REC-04-①)
-export const CUSTOM_CHIP_MAX = 15;
+// 직접 입력 칩 한 개 길이 — 기능정의서 REC-04a-① 2~12자 (12/28). DB 검사 없음 (명세_차이 B-17)
+export const CUSTOM_CHIP_MIN = 2;
+export const CUSTOM_CHIP_MAX = 12;
 
 // 질문 다시 만들기: 기록당 24시간에 1번 + 더 적어보기에 답할 때마다 1번 (API 명세 0번 QUESTION_REGEN_LIMIT)
 export const QUESTION_REGEN_PER_WINDOW = 1;

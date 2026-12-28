@@ -50,7 +50,7 @@ export const EMOTION_CHIPS = ['좋았다', '뿌듯했다', '재밌었다', '힘�
 export const EMOTION_FREE_INPUT = true;
 // 직접 입력 (12/27 지은님 프로토타입 REC-04·06 "+ 직접 입력"):
 //   한 일 → experience.custom_chips (서버가 did_chips 와 합쳐 읽음). 상황·감정 → situation_chips·emotion_chips 에 글자 그대로
-// TODO(기획): 직접 입력 칩 길이 (DB 검사 없음, 임시 CUSTOM_CHIP_MAX), 한 일을 직접 입력만 골랐을 때 (DB did_chips 1개 이상 → 명세_차이 B-06)
+// 직접 입력은 2~12자 + 연락처 검사 (REC-04a-①, useDirectChip). TODO(기획): 부적절어 기준(B-17), 한 일을 직접 입력만 골랐을 때 (DB did_chips 1개 이상 → B-06)
 
 // 분야에 맞는 한 일 칩 (공통 + 분야별). 분야를 안 골랐으면 빈 목록 — 분야부터 고르게
 export function didChipsFor(genre: Genre | null): readonly string[] {
