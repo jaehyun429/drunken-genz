@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.42 · 최종 갱신: 2026-12-28
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.43 · 최종 갱신: 2026-12-28
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -234,6 +234,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - 에뮬레이터 real(읽기만): 목록 5개·질문 수·장르별·메뉴·담은 질문 2개·경험 상세·수정 모드 진입·빠진 칸 링크 → 4단계. 고정·삭제·수정 저장은 안 누름
   - TODO(기획): 작성 중 보관 명세 30일(POL-02) vs 지금 7일(CLAUDE.md 6장)
 - [x] **REC-08·09·09a** (12/28 하영 요청) 기록 확인(정리 확인) 화면: 버블을 눌러 끄고 켜고 맞아요 때 저장, 더 적어보기 답, 원문, 수정할게요·건너뛰기 (`useRecordReview`·`RecordReviewScreen`, AI 는 `/summarize` 없어 고른 버블만). 진행 중 활동 상세: 흐름 요약 자리·회차 목록·+ 오늘 기록·끝으로 바꾸기 (`useActivityLogs`). 회차 기록 추가 DB 기준 (`useLogNew`·`LogNewScreen`, 저장소 `repos.logs`). 에뮬레이터 real 읽기만 확인, 저장은 안 누름. 자세한 것 `docs/spec/REC_점검.md` "12/28 오후 갱신"
+- [x] **ARC-01 3D 블록 탑** (12/28, 3D 세션 L3 합침) `feat/3d-lab` 1bda288 을 merge, `docs/lab3d-handoff/ArchiveScreen.patch` 적용. 기본 3D, `?view=list` 로 리스트. `BLOCKS_SUPPORTED` 가 false 인 폰(지금 native 전부, expo-gl 전)은 늘 리스트. 나무 블록 = 폰 임시저장 + 진행 중 (TODO(디자인) D-10). 카드 버튼: 완성 → 경험 상세, 미완성 → 임시저장은 `/record`, 진행 중은 `/record/activity?editId=`. 앱은 `@/three`·`features/archive/blocks` 만 import, `src/three` 는 3D 세션 담당. 목록이 20개씩이라 탑도 불러온 20개까지만. 리스트 카드 ⋯·질문 링크를 카드 Pressable 밖으로 (웹 button 중첩 경고). 웹 real 확인: 6개 쌓임 → 길게 누르기 → 카드 → 이어서 작성하기 → 리스트 전환
 - [ ] **T6b** 질문 담기·메모·해봤어요·`notify_on_related` (DB update, 컬럼 권한 db/002) + 더 적어보기 답 화면 `/question/[id]/answer` (`POST /questions/{id}/answer`, 답하면 다시 만들기 +1)
 - [ ] **T6c** 관련 경험 `POST /related` (서버, 웹은 CORS 허용 뒤)
 - [ ] ~~**T6** 질문~~ → T6a·T6b·T6c 로 나눔 (12/27). 원래 줄: `question`·`question_batch` 읽기, 담기·메모, `/questions/regenerate`·`/retry`·`/{id}/answer`, `/related`
@@ -338,6 +339,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-28 | v2.0.43: feat/3d-lab 합침, ARC-01 3D 블록 탑(웹만, `?view=block|list`)·⋯ 카드 밖으로 |
 | 2026-12-28 | v2.0.42: REC-08 기록 확인·REC-09 진행 중 상세·REC-09a 회차 기록 추가 |
 | 2026-12-28 | v2.0.41: ARC-01·02 내 경험·담은 질문·경험 상세·⋯ 메뉴(삭제 포함), 수정 모드 저장 버튼 모든 단계 |
 | 2026-12-28 | v2.0.40: 직접 입력 2~12자·연락처 검사 real, 회의 뒤 1순위 후보(알림 권한 + 리마인드) 메모 |

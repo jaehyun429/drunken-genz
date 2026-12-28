@@ -1,5 +1,6 @@
 // /archive — 내 경험 view (ARC-01 내 경험 · ARC-02 담은 질문, 12/28). 로직은 useArchive·useExperienceMenu — 디자인(P3)이 오면 이 파일만 갈아엎는다
-import { useState } from 'react';
+import { router, useIsFocused, useLocalSearchParams, type Href } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,15 +10,23 @@ import { splitMemo } from '@/features/explore/memo';
 import { useUpdateQuestion } from '@/features/question/hooks';
 import { startRecordForQuestion } from '@/features/record/startForQuestion';
 import type { MyExperience, MyQuestion } from '@/models';
+import { BLOCKS_SUPPORTED } from '@/three';
 import { Box, Chip, ChipWrap, Hint, LinkText, Sheet, SubLabel, TypeTag, WIRE, WireButton } from '@/ui/wire';
 
+import { BlockView, type BlockItem } from '../blocks/BlockView';
+import { ViewToggle, type ArchiveView } from '../blocks/ViewToggle';
 import { useArchive, VISIBILITY_LABEL, type SavedFilter } from '../useArchive';
 import { useExperienceMenu } from '../useExperienceMenu';
 
 export function ArchiveScreen() {
   const a = useArchive();
+  // ARC-① 3D ↔ 리스트 (ROUTING 4.2 ?view=). 3D 가 안 되는 기기(폰, expo-gl 전)는 늘 리스트
+  const params = useLocalSearchParams<{ view?: string }>();
+  const view: ArchiveView = BLOCKS_SUPPORTED && params.view !== 'list' ? 'block' : 'list';
+  const showBlocks = view === 'block' && a.section === 'experiences' && a.list.isSuccess;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: WIRE.white }} edges={['top']}>
+      {showBlocks ? <BlocksPart a={a} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 }}>
         <Text style={{ flex: 1, fontSize: 22, fontWeight: '700', color: WIRE.ink }}>내 경험</Text>
         <LinkText title="+ 기록" onPress={a.newRecord} />
@@ -27,9 +36,16 @@ export function ArchiveScreen() {
         <Tab label={`내 경험 ${a.total}`} active={a.section === 'experiences'} onPress={() => a.setSection('experiences')} />
         <Tab label={`담은 질문 ${a.keptCount}`} active={a.section === 'questions'} onPress={() => a.setSection('questions')} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
-        {a.section === 'experiences' ? <ExperiencesPart a={a} /> : <SavedPart a={a} />}
-      </ScrollView>
+      {BLOCKS_SUPPORTED && a.section === 'experiences' ? (
+        <View style={{ paddingHorizontal: 16, paddingTop: 12, alignItems: 'flex-end' }}>
+          <ViewToggle view={view} onChange={(next) => router.setParams({ view: next })} />
+        </View>
+      ) : null}
+      {showBlocks ? null : (
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+          {a.section === 'experiences' ? <ExperiencesPart a={a} /> : <SavedPart a={a} />}
+        </ScrollView>
+      )}
     </SafeAreaView>
   );
 }
@@ -41,6 +57,39 @@ function Tab({ label, active, onPress }: { label: string; active: boolean; onPre
     <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={onPress} style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: active ? 2 : 0, borderColor: WIRE.ink }}>
       <Text style={{ fontSize: 16, fontWeight: active ? '700' : '400', color: active ? WIRE.ink : WIRE.sub }}>{label}</Text>
     </Pressable>
+  );
+}
+
+const DRAFT_ID = 'draft';
+
+// ARC-01 3D 뷰. 화면 전체 뒤에 깔리고 머리말·탭은 그 위에 얹힌다
+function BlocksPart({ a }: { a: A }) {
+  const focused = useIsFocused();
+  const [menuFor, setMenuFor] = useState<MyExperience | null>(null);
+  const menu = useExperienceMenu(() => setMenuFor(null));
+  const { experiences, draftName } = a;
+  // TODO(디자인): D-10 나무 블록 = 폰 임시저장 + 진행 중 (임시)
+  const items = useMemo<BlockItem[]>(
+    () => [
+      ...(draftName ? [{ id: DRAFT_ID, title: draftName, genre: '작성 중', done: false, tags: { status: '작성 중', visibility: '나만 보기' } }] : []),
+      ...experiences.map((e) => ({
+        id: e.id,
+        title: e.activityName,
+        genre: e.genre,
+        done: e.status !== 'in_progress',
+        tags: { status: e.status === 'in_progress' ? '진행 중' : '끝', visibility: VISIBILITY_LABEL[e.visibility] ?? '나만 보기' },
+      })),
+    ],
+    [experiences, draftName],
+  );
+  // 임시저장은 기록 화면으로, 저장된 진행 중 경험은 수정 화면으로 (⋯ 메뉴의 "수정"과 같은 주소)
+  const continueWriting = (id: string) =>
+    id === DRAFT_ID ? a.resumeDraft() : router.push({ pathname: '/record/activity', params: { editId: id } } as unknown as Href);
+  return (
+    <>
+      <BlockView items={items} active={focused} onOpen={a.openExperience} onContinue={continueWriting} onMenu={(id) => setMenuFor(experiences.find((e) => e.id === id) ?? null)} />
+      <MenuSheet e={menuFor} items={menuFor ? menu.itemsFor(menuFor) : []} onClose={() => setMenuFor(null)} />
+    </>
   );
 }
 
@@ -96,25 +145,26 @@ function ExperiencesPart({ a }: { a: A }) {
 }
 
 // ARC-⑤ 경험 카드: 제목·기간·역할, 상태·공개 범위·분야 태그, "이 경험에서 나온 질문 N ›". 누르면 경험 상세
+// 카드 몸통·⋯·질문 링크는 형제로 둔다 (Pressable 안에 Pressable 이면 웹에서 button 안 button 경고)
 function ExperienceCard({ e, count, a, onMenu }: { e: MyExperience; count: number; a: A; onMenu: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={e.activityName} onPress={() => a.openExperience(e.id)} style={{ borderWidth: 1, borderColor: WIRE.line, borderRadius: 12, padding: 14, gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={{ flex: 1, fontSize: 17, fontWeight: '700', color: WIRE.ink }}>{e.activityName}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${e.activityName} 메뉴`} onPress={onMenu} hitSlop={12}>
-          <Text style={{ fontSize: 20, color: WIRE.sub }}>⋯</Text>
-        </Pressable>
-      </View>
-      <Text style={{ fontSize: 13, color: WIRE.sub }}>{[periodOf(e), e.role].join(' · ')}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {[e.status === 'in_progress' ? '진행 중' : '끝', VISIBILITY_LABEL[e.visibility] ?? '나만 보기', e.genre].map((t) => (
-          <Text key={t} style={{ backgroundColor: '#E2E2E6', borderRadius: 4, paddingHorizontal: 8, paddingVertical: 3, fontSize: 13, color: WIRE.ink }}>
-            {t}
-          </Text>
-        ))}
-      </View>
+    <View style={{ borderWidth: 1, borderColor: WIRE.line, borderRadius: 12, padding: 14, gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={e.activityName} onPress={() => a.openExperience(e.id)} style={{ gap: 8, paddingRight: 28 }}>
+        <Text style={{ fontSize: 17, fontWeight: '700', color: WIRE.ink }}>{e.activityName}</Text>
+        <Text style={{ fontSize: 13, color: WIRE.sub }}>{[periodOf(e), e.role].join(' · ')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {[e.status === 'in_progress' ? '진행 중' : '끝', VISIBILITY_LABEL[e.visibility] ?? '나만 보기', e.genre].map((t) => (
+            <Text key={t} style={{ backgroundColor: '#E2E2E6', borderRadius: 4, paddingHorizontal: 8, paddingVertical: 3, fontSize: 13, color: WIRE.ink }}>
+              {t}
+            </Text>
+          ))}
+        </View>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${e.activityName} 메뉴`} onPress={onMenu} hitSlop={12} style={{ position: 'absolute', top: 12, right: 14 }}>
+        <Text style={{ fontSize: 20, color: WIRE.sub }}>⋯</Text>
+      </Pressable>
       <LinkText title={`이 경험에서 나온 질문 ${count} ›`} onPress={() => a.openQuestions(e.id)} />
-    </Pressable>
+    </View>
   );
 }
 
