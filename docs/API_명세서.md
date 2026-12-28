@@ -35,7 +35,6 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
 | 409 | `PUBLISH_PREVIEW_STALE` | 미리보기와 확정 결과가 달라짐 |
 | 429 | `QUESTION_REGEN_LIMIT` | AI 질문 재생성 횟수 초과. 기록당 24시간에 1번 + 더 적어보기에 답할 때마다 1번. `details.limit`, `details.window_hours` `[v0.3.2]` |
 | 429 | `QUESTION_SAVE_LIMIT` | 질문 담기 20개 초과 |
-| 429 | `ACTIVITY_SAVE_LIMIT` | 활동 담기 50개 초과 `[v0.3.15]` |
 | 429 | `ANALYSIS_CRITERIA_LIMIT` | 선택 기준 문장 새로 받기 하루 3회 초과 `[v0.3.14]` |
 | 429 | `QA_DAILY_LIMIT` | Q&A 하루 5개 초과 |
 | 429 | `QA_PER_CARD_LIMIT` | Q&A 카드당 3개 초과 |
@@ -419,7 +418,7 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 | notified_at | timestamptz, nullable. 마지막으로 알린 시각 |
 | created_at | timestamptz |
 
-활동 담기 (POL-28). **앱은 내 것 읽기만** (RLS), 쓰기는 `PUT`·`DELETE /activities/{id}/save`. 한 사람 50개까지 (`TODO(기획)`). DB 는 `012_jaehyun_saved_activity.sql`
+활동 담기 (POL-28). **앱은 내 것 읽기만** (RLS), 쓰기는 `PUT`·`DELETE /activities/{id}/save`. 한도 없음 (POL-28, `[v0.3.16]` 에서 50개 제한을 뺌). DB 는 `012_jaehyun_saved_activity.sql`
 
 ### 1.12 block, report, write_restriction (소윤) `[12/27]`
 
@@ -603,13 +602,15 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
   "activity": { "id": "uuid", "name": "...", "organizer": "..." | null, "genre": "..." | null, "type": "..." | null, "experience_count": 12 | null },
   "few": false, "saved": false, "notify": false,
   "reviews": { "items": [ PublicCard ], "total": 7, "next_cursor": null } | null,
-  "qa":      { "items": [ CardQa + { "experience_id": "uuid" } ], "total": 3, "next_cursor": null } | null
+  "qa":      { "items": [ CardQa + { "experience_id": "uuid" } ], "total": 3, "next_cursor": null } | null,
+  "similar": [ { "id", "name", "organizer", "genre", "type", "experience_count" } ]
 }
 ```
-- 후기(`reviews`) = 그 활동을 공식 활동으로 고른 공개 카드. 최신 공개 순. 내 카드와 차단 관계는 뺌 (`/cards` 와 같음)
-- `qa` = 그 카드들에 달린 Q&A. 답변 있는 것 먼저 → 나도 궁금해요 많은 순 → 최신. 숨김 규칙은 카드 상세와 같음 (차단, 검토 중인 신고)
+- 후기(`reviews`) = 그 활동을 공식 활동으로 고른 공개 카드. 내 카드와 차단 관계는 뺌 (`/cards` 와 같음). 순서는 최신 공개 순 — 명세 ACT-01-④ 는 '관련 높은 순'인데 무엇과의 관련인지 없어 임시 (`TODO(기획)`)
+- `qa` = 그 카드들에 달린 Q&A. '나도 궁금해요' 많은 순, 같으면 최신순 (ACT-01-⑤, POL-12) `[v0.3.16]`. 숨김 규칙은 카드 상세와 같음 (차단, 검토 중인 신고)
 - `group`: 없거나 `all` 이면 두 묶음을 2개씩 (`next_cursor` 는 늘 null). `reviews` / `qa` 면 그 묶음만 20개씩 + `next_cursor`, 다른 묶음은 null (`/search` 와 같은 방식)
-- `experience_count` 는 공개된 기록만 세고 5개 미만이면 null. `few` 가 true 면 앱이 ACT-01a '경험이 아직 적어요, 알려드릴까요?'
+- `experience_count` 는 공개된 기록만 세고 5개 미만이면 null
+- **`few` 가 true (공개 기록 5개 미만) 면 `reviews`·`qa` 는 `group` 과 상관없이 null** `[v0.3.16]` (ACT-01a-①, POL-18: 경험이 적은 활동은 모아 보여주지 않음). 대신 `similar` 에 같은 분야의 공식 활동을 공개 경험이 많은 순으로 최대 5개 (ACT-01a-③ '비슷한 활동'). `few` 가 false 면 `similar` 는 빈 목록. 앱은 ACT-01a '아직 이 활동의 경험이 적어요, 알려드릴까요?'
 - `saved`·`notify`: 내가 담았는지, 새 경험 알림을 켰는지
 - 없는 활동, 공식(verified)이 아닌 활동 → 404
 - 경로(POL-30)는 어떤 데이터로 만드는지 미결이라 없음. 비용·사전 지식 칸도 없음 (하영 명세_차이 B-09)
@@ -620,7 +621,10 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 ```
 - 본문은 없어도 됨 (`notify` 기본 false). 이미 담았으면 `notify` 만 바뀜. ACT-01a 의 '알려드릴까요? 좋아요' = `notify: true` 로 담기
 - 응답 `{ "activity_id": "uuid", "saved": true, "notify": false }`. DELETE 는 `saved: false`
-- 50개 초과 → 429 `ACTIVITY_SAVE_LIMIT` (`details.limit`). 없는 활동 → 404
+- 한도 없음 (POL-28) `[v0.3.16]`. 없는 활동 → 404
+
+#### GET /activities/by-genre?genre= — 분야로 둘러보기 `[v0.3.16 신규]` (EXP-03-⑥)
+- 응답 `{ "items": [ { "id", "name", "organizer", "genre", "type", "experience_count" } ] }`. 그 분야(`official_activity.genre` 글자 일치)의 공식 활동, 공개 경험이 많은 순, 최대 50개. 없는 분야는 빈 목록
 
 #### GET /activities/saved — 담은 활동 `[v0.3.15 신규]` (보관소 '담은 활동')
 - 응답 `{ "items": [ { "id", "name", "organizer", "genre", "type", "experience_count", "notify", "saved_at" } ] }`. 최근에 담은 순, 전부 (페이지 없음)
@@ -642,6 +646,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - 한 칸에 여러 번 걸리면 여러 개. 공식 활동이 별칭으로만 걸리면 `matches` 는 빈 목록
 - 맞추는 규칙: 띄어쓰기·대소문자 무시, 검색어에 초성(ㄱ~ㅎ)이 있으면 초성끼리 (`/activities/search` 와 같음). 2글자 미만이면 세 묶음 다 빈 결과, 40자 초과는 400
 - `group`: 없거나 `all` 이면 세 묶음을 3개씩 (`total` 은 전체 개수, `next_cursor` 는 늘 null). `activities` / `content` / `qa` 면 그 묶음만 20개씩 + `next_cursor`, 나머지 묶음은 null. '더보기'는 `group` 을 바꿔 처음부터 부른다
+- `suggestions` `[v0.3.16]`: `group` 없이 불렀고 세 묶음이 모두 0개일 때 글자가 비슷한 공식 활동 최대 3개 (EXP-03b-② '혹시 이 활동인가요?'). 항목은 `activities.items` 와 같은 모양이고 `matches` 는 빈 목록. 그 밖에는 빈 목록. 초성 검색에는 안 줌. 닮음 기준(pg_trgm 0.3)은 임시
 - 순서: 공식 활동은 앞부분 일치 → 비슷한 정도. 내용 일치는 걸린 칸의 무게(활동명·역할·한 일·직접 입력 칩 > 상황 칩·한 줄·보강글 > 분야) → 앞부분 일치 → 걸린 칸 수 → 최신 공개. Q&A 는 질문에서 걸린 것 먼저, 그다음 최신. 인기·조회수 순 없음 (POL-23)
 - 찾는 곳은 **공개 스냅샷**(가림 처리가 끝난 값)뿐이다. 역할은 흐린 뒤 카드에 보이는 값으로 찾는다 — 넓힌 직책이 보이는 카드는 원래 직책으로 안 걸린다. 기간·장소·학교명·감정 칩·AI 태그는 찾지 않는다
 - 내 카드, 나와 차단 관계인 사람의 카드·Q&A 질문자는 뺀다 (`/cards` 와 같음). `experience_count` 는 공개된 기록만 세고 5개 미만이면 null (앱: '경험이 아직 적어요')
@@ -654,6 +659,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 ```json
 { "question_id": "uuid", "filter": "all" | "same_role" | "different_role" | "genre:{장르}", "cursor": "..." | null, "limit": 10 }
 ```
+- 역할 필터(`same_role`·`different_role`)는 기능명세서 12/17 에서 화면에서 빠짐 (EXP-01d-③, 자유 입력이라 같은 역할을 묶을 수 없음). 값은 계속 받지만 앱은 `all` 과 `genre:` 만 쓰면 됨 `[v0.3.16]`
 ```json
 { "items": [ { "card": PublicCard, "reason": "..." | null } ], "next_cursor": "..." | null }
 ```
@@ -792,7 +798,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 {
   "locked": false, "record_count": 5,
   "patterns": [ { "id": "uuid", "text": "...", "evidence": [ { "experience_id": "uuid", "activity_name": "...", "log_id": null, "log_date": null } ], "feedback": null, "edited_text": null, "reask": null, "reask_new_count": null } ],
-  "criteria": { "private": "…요." | null, "public": "…요." | null, "retry_left": 3 },
+  "criteria": { "private": "…요." | null, "public": "…요." | null, "retry_left": 3, "feedback": "yes" | "edit" | "later" | null, "edited_private": "..." | null, "edited_public": "..." | null, "reask": false },
   "saved_questions": [ ... ],
   "last_updated": "...", "has_new_records": false, "reask_count": 0
 }
@@ -815,9 +821,20 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - `reask_count` (추가 필드): 내려준 패턴 가운데 `reask` 가 있는 수 → 홈 분석 요약 '다시 확인할 패턴이 N개 있어요'. `locked` 면 0
 - 다시 분석(`force`)은 하나뿐이고 확인 중·숨긴 패턴까지 전체를 다시 봄. 남긴 패턴의 근거도 이때 다시 세서 새 기록이 붙음. 패턴별 업데이트는 없음
 - 아니에요 패턴을 다시 보여주는 조건: 전체 기록 5개 이상 + 아니에요 뒤에 쓴 기록 1개 이상에 같은 내용이 있음. 패턴마다 한 번만. `TODO(기획)`: "기록 5개 이후"를 전체 기록 수로, "더 반복"을 새 기록 1개 이상으로 읽었음. "근거가 늘었다"는 다시 분석할 때 새 기록이 그 패턴의 근거로 붙은 것으로 읽었음
-- `criteria` `[v0.3.14]`: 선택 기준 문장 (ANA-01-④, 임시 기준 12/28). `private` 는 보이는 패턴들을 묶은 나만 보기 문장, `public` 은 같은 내용을 무엇을 보고 고르는지의 말로 다시 쓴 공개용 문장 (PRD 7.1 톤 5번). 각 60자 이내, "~요." 로 끝남. 보이는 패턴이 2개 미만이거나 모델이 기준을 못 찾으면 둘 다 null, 공개용만 null 일 수도 있음. 분석이 새로 계산된 뒤 처음 읽을 때 한 번 만들고 그 뒤로는 저장된 것을 줌. 만들다 실패해도 분석은 200 으로 나가고 문장만 null. `retry_left` 는 오늘 새 문장을 더 받을 수 있는 횟수. 공개용 문장이 어디에 공개되는지는 미정이라 서버는 만들어 주기만 함 (`TODO(기획)`)
+- `criteria` `[v0.3.14]`: 선택 기준 문장 (ANA-01-④, 임시 기준 12/28). `private` 는 보이는 패턴들을 묶은 나만 보기 문장, `public` 은 같은 내용을 무엇을 보고 고르는지의 말로 다시 쓴 공개용 문장 (PRD 7.1 톤 5번). 각 60자 이내, "~요." 로 끝남. 보이는 패턴이 2개 미만이거나 모델이 기준을 못 찾으면 둘 다 null, 공개용만 null 일 수도 있음. 분석이 새로 계산된 뒤 처음 읽을 때 한 번 만들고 그 뒤로는 저장된 것을 줌. 만들다 실패해도 분석은 200 으로 나가고 문장만 null. `retry_left` 는 오늘 새 문장을 더 받을 수 있는 횟수. 공개용 문장은 내보내기의 '공개용 분석 문장'(EXP-DT-②)에 쓰임. 그 밖에 어디에 공개되는지는 명세에 없어 서버는 만들어 주기만 함 (`TODO(기획)`). `feedback`·`edited_*`·`reask` 는 아래 `POST /analysis/criteria/feedback` `[v0.3.16]`. 응답한 문장(`feedback` 이 null 이 아님)은 다시 분석해도 새로 만들지 않고 남김. 보관소 '내 분석'은 앱이 `analysis_run.criteria` 를 직접 읽어 `feedback in ('yes','edit')` 인 것만 보여 주면 됨
+- 모델 입력 `[v0.3.16]`: 기록(칩·한 줄·보강글), 회차 기록에 더해 **본인이 답한 질문**을 넣음 (POL-07, POL-11, 14.1). 더 적어보기 답은 그 기록에, '이미 해봤어요'로 이은 질문과 남긴 답(`done_answer`)은 이어 둔 기록에 붙여 보냄. 그래서 답을 남기거나 질문을 이으면 `has_new_records` 가 켜짐. 담기만 한 질문은 `saved_questions` 로만 주고 모델에는 안 넣음. Q&A·반응은 읽지 않음
 - `saved_questions`: 담은 질문. `question` 테이블 컬럼 그대로 (`id, experience_id, source_activity_name, type, axis, text, source, memo, is_done, done_dismissed, linked_experience_id, related_new, created_at`)
 - LLM 실패 → 503 `AI_UNAVAILABLE`, `details.reason` = `connection` | `model`. 저장된 결과는 그대로
+
+#### POST /analysis/criteria/feedback `[v0.3.16]`
+선택 기준 문장의 응답 버튼 (ANA-01-④, 15장). 아니에요는 아래 `/retry`.
+```json
+{ "feedback": "yes" | "edit" | "later", "edited_private": "..." | null, "edited_public": "..." | null }
+```
+- 응답 `{ "criteria": { ... } }` (`POST /analysis` 의 `criteria` 와 같은 모양)
+- `yes`·`edit`: 문장을 남김 (보관소 '내 분석'). `edit` 는 두 문장 가운데 보낸 것만 바꾸고 각 1~60자 (ANA-01b-① 와 같게). 원래 문장(`private`·`public`)은 그대로 두고 고친 문장은 `edited_*` 에 — 화면은 고친 문장을 먼저 보여 주면 됨
+- `later`: 문장을 그대로 두고, 다시 분석했을 때 보이는 패턴의 근거 수 합이 응답할 때보다 늘었으면 `reask: true` (15장 '근거가 늘었으면 다시 제안'). 응답하면 꺼짐
+- 문장이 아직 없으면 404. `/retry` (아니에요)를 부르면 응답과 고친 문장은 지워짐
 
 #### POST /analysis/criteria/retry `[v0.3.14]`
 선택 기준 문장에 '아니에요' → 새 문장 (기능명세서 15장: 하루 3회). 본문 없음.
@@ -909,6 +926,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
+- v0.3.16 (12/28, 재현) — 노션 기능명세서와 다시 맞춤 (이슈 #57). 활동 담기 한도 없앰 (POL-28, 에러 `ACTIVITY_SAVE_LIMIT` 삭제. v0.3.15 에서 같은 날 넣었고 쓰는 곳이 없음). 활동 페이지: Q&A 는 '나도 궁금해요' 많은 순, 공개 기록 5개 미만이면 `reviews`·`qa` null + `similar` (ACT-01a). `GET /activities/by-genre` 신설 (EXP-03-⑥). `GET /search` 에 `suggestions` (EXP-03b-②). 선택 기준 문장 응답 `POST /analysis/criteria/feedback`, `criteria` 에 `feedback`·`edited_private`·`edited_public`·`reask`. 분석 모델 입력에 본인이 답한 질문. DB 는 안 바뀜
 - v0.3.15 (12/28, 재현) — 활동 페이지 `GET /activities/{id}/page`, 활동 담기 `PUT`·`DELETE /activities/{id}/save`, `GET /activities/saved` 신설 (19장 ACT-01·ACT-01a, POL-28). 1.11a `saved_activity`, 알림 종류 `activity_new`, 에러 `ACTIVITY_SAVE_LIMIT`. `GET /cards/{id}` 에 `helpful_reactions` (내 카드의 '도움이 됐어요' 수). 기준은 임시값이고 지은님 확인 전. DB 는 `012_jaehyun_saved_activity.sql`
 - v0.3.14 (12/28, 재현) — 분석의 선택 기준 문장 (ANA-01-④): `criteria.private`·`public` 을 실제로 채움, `criteria.retry_left` 추가, `POST /analysis/criteria/retry` 신설, 에러 `ANALYSIS_CRITERIA_LIMIT`. 기준은 임시값이고 지은님 확인 전. 분석 프롬프트는 v3 (#53). DB 는 안 바뀜
 - v0.3.13 (12/28, 재현) — 1.3 `question.done_answer` 추가 ('이미 해봤어요' 답, 앱이 직접 씀, 80자). 1.11 반응 칩에 '도움이 됐어요'·'관련성이 부족해요' 추가 (예전 셋도 받음). 둘 다 임시값이고 지은님 확인 전. DB 는 `011_jaehyun_done_answer_reaction.sql`

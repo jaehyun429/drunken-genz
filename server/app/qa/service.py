@@ -79,7 +79,7 @@ async def list_for_card(conn: asyncpg.Connection, viewer: uuid.UUID, experience_
 
 async def list_for_activity(conn: asyncpg.Connection, viewer: uuid.UUID, activity_id: uuid.UUID) -> list[dict]:
     """공식 활동 하나의 공개 카드들에 달린 Q&A (활동 페이지 ACT-01, 재현 12/28). 항목은 CardQa + experience_id.
-       답변 있는 것 먼저 → 나도 궁금해요 많은 순 → 최신. 숨김은 list_for_card 와 같고, 카드 주인과 차단 관계인 카드도 뺀다."""
+       나도 궁금해요 많은 순, 같으면 최신순 (ACT-01-⑤, POL-12). 숨김은 list_for_card 와 같고, 카드 주인과 차단 관계인 카드도 뺀다."""
     hidden = ("exists (select 1 from report r where r.qa_id = q.id and r.target = 'question' and r.status = 'pending' "
               "        and (r.reporter_id = $2 or r.reporter_id = e.user_id))")
     owner_blocked = ("exists (select 1 from block b where (b.user_id = $2 and b.blocked_id = e.user_id) "
@@ -88,7 +88,7 @@ async def list_for_activity(conn: asyncpg.Connection, viewer: uuid.UUID, activit
         _SELECT + "join experience_public p on p.experience_id = q.experience_id "
         "where p.published_snapshot->'official_activity'->>'id' = $1 "
         f"  and not {_ASKER_BLOCKED} and not {owner_blocked} and not {hidden} "
-        "order by q.answer is null, curious_count desc, q.created_at desc, q.id", str(activity_id), viewer)
+        "order by curious_count desc, q.created_at desc, q.id", str(activity_id), viewer)
     return [{**_item(r, viewer), "experience_id": str(r["experience_id"])} for r in rows]
 
 

@@ -21,8 +21,11 @@ def _join(xs) -> str:
     return ", ".join(x for x in (_norm(x) for x in (xs or [])) if x)
 
 
-def experience_text(row) -> str:
-    """경험 한 건. 질문 생성의 record_text 와 같은 재료지만 감정을 재료로 쓰고 회차 기록은 따로 센다."""
+def experience_text(row, answers: list[tuple[str, str]] | None = None, done: list[tuple[str, str | None]] | None = None) -> str:
+    """경험 한 건. 질문 생성의 record_text 와 같은 재료지만 감정을 재료로 쓰고 회차 기록은 따로 센다.
+       answers = 이 기록의 더 적어보기 (질문, 답). 답은 기록 원문에 더해지는 글이다 (기능명세서 14.1, POL-07 '답한 질문').
+       done = '이미 해봤어요'로 이 기록에 이은 질문 (질문, 남긴 답 또는 None). 이 연결은 분석 근거로 쓴다 (POL-11).
+       둘 다 보강글과 같은 `  - ` 꼴로 적어 프롬프트가 직접 쓴 글로 읽게 한다."""
     status = "진행 중" if row["status"] == "in_progress" else "끝남"
     period = _norm(row["period_start"]) + (" ~ " + _norm(row["period_end"]) if row["period_end"] else "")
     lines = [f"활동: {_norm(row['activity_name'])} ({_norm(row['genre'])}, {status})",
@@ -51,6 +54,13 @@ def experience_text(row) -> str:
         lines.append("한 줄: " + _norm(row["one_liner"]))
     if row["ai_tags"]:
         lines.append("AI 태그: " + _join(row["ai_tags"]))
+    answers = [(q, a) for q, a in (answers or []) if _norm(a)]
+    if answers:
+        lines.append("더 적어본 것:")
+        lines += [f"  - {_norm(q)} → {_norm(a)}" for q, a in answers]
+    if done:
+        lines.append("이 기록으로 이미 해봤다고 한 질문:")
+        lines += [f"  - {_norm(q)}" + (f" → {_norm(a)}" if _norm(a) else "") for q, a in done]
     return "\n".join(lines)
 
 

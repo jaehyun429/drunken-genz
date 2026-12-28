@@ -24,7 +24,7 @@ def to_records(data: list[dict]) -> list[Record]:
     out = []
     for i, d in enumerate(data, 1):
         row = defaultdict(lambda: None, d)
-        out.append(Record(key=f"e{i}", experience_id=d["id"], activity_name=d["activity_name"], text=experience_text(row)))
+        out.append(Record(key=f"e{i}", experience_id=d["id"], activity_name=d["activity_name"], text=experience_text(row, d.get("more_answers"), d.get("done_questions"))))   # 답한 질문은 있을 때만 (12/28)
         for j, lg in enumerate(sorted(d.get("logs") or [], key=lambda x: x["log_date"]), 1):
             out.append(Record(key=f"e{i}.l{j}", experience_id=d["id"], activity_name=d["activity_name"],
                               text=log_text(d["activity_name"], defaultdict(lambda: None, lg)),
