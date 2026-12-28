@@ -41,6 +41,7 @@ export type ScreenKey =
   | 'settingsNotifications'
   | 'settingsReminder'
   | 'search'
+  | 'activity'
   | 'profileEdit'
   | 'export'
   | 'devGallery'
@@ -400,13 +401,26 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     data: [{ via: 'DB', detail: 'notification_setting.reminders (days 0=일 … 6=토)' }],
     exits: [BACK],
   },
+  activity: {
+    specId: 'ACT-01', name: '활동 페이지', route: '/activity/[id]', presentation: 'push',
+    data: [
+      { via: 'API', detail: 'GET /activities/{id}/page (?group=reviews|qa&cursor=) · PUT·DELETE /activities/{id}/save (재현 #55)' },
+    ],
+    exits: [
+      { label: '후기 → 카드 상세', to: 'card', params: { id: MOCK_ID.card } },
+      { label: '해봤어요 → 기록', to: 'recordActivity' },
+    ],
+  },
   search: {
     specId: 'EXP-03a', name: '찾아보기 검색', route: '/search', presentation: 'push',
     data: [
       { via: 'API', detail: 'GET /search?q=&group=&cursor= (PR #31)' },
       { via: 'local', detail: '최근 검색어' },
     ],
-    exits: [{ label: '결과 → 카드 상세', to: 'card', params: { id: MOCK_ID.card } }],
+    exits: [
+      { label: '결과 → 카드 상세', to: 'card', params: { id: MOCK_ID.card } },
+      { label: '공식 활동 → 활동 페이지', to: 'activity', params: { id: 'act-1' } },
+    ],
   },
   profileEdit: {
     specId: 'PRF-⑩', name: '프로필 편집', route: '/profile-edit', presentation: 'modal',

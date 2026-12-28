@@ -18,13 +18,13 @@
 | EXP-03 찾아보기 | `/search` | ✅ real (12/28) | ✅ 소윤 `GET /search` (#31) · 재현 `GET /activities/by-genre` (#58) | 이 표 뒤 붙임 → 3장 |
 | EXP-03a 검색 결과 | `/search?q=&group=` | ✅ real | ✅ `GET /search` | |
 | EXP-03b 결과 없음 | `/search` 안 | ✅ real | ✅ `suggestions` (#58) | |
-| ACT-01·01a 활동 페이지 | **없음** ⛔ | ❌ | ✅ 재현 #55 `GET /activities/{id}/page`·`PUT·DELETE /save`·`GET /activities/saved` | **ROUTING 에 주소 없음 → 하영 결정** |
+| ACT-01·01a 활동 페이지 | `/activity/[id]` (ROUTING v0.3.16) | ✅ real (12/28) | ✅ 재현 #55 `GET /activities/{id}/page`·`PUT·DELETE /save` | 경로(②)·비용·사전 지식은 서버에 없음. 보관소 '담은 활동' 섹션 없음 (`GET /activities/saved`) |
 | ANA-01 분석 | `/analysis` | ✅ real | ✅ 재현 #53·#54·#58 | ①배너·01a·⑤·④탭 → 3장 |
 | ANA-01b 문장 수정 | `/analysis` 안 | ✅ | ✅ `/analysis/feedback` edit 1~60자 | '직접 수정' 표시 → 3장 |
 | PUB-01·02 공개 | `/experience/[id]/publish` | ✅ real | ✅ 소윤 `/publish/*` | ③ 소규모 안내 ❌ (미리보기 응답에 칸 없음) |
 | PUB-03 인증·증빙 | 없음 | ❌ | ❌ | MVP 나중 (CLAUDE.md 13장) |
 | VAL-01 내 경험이 닿은 곳 | **없음** ⛔ | ❌ | ❌ 서버 API 없음 (`helpful_reason`·`question` 담김은 DB 에) | ROUTING 8장 미결 "reach 화면" |
-| EXP-DT 내보내기 | `/export` | ❌ stub | 서버 없음 (설계상 앱 expo-print) | **expo-print 설치 = 네이티브 → 개발 빌드 다시** |
+| EXP-DT 내보내기 | `/export` | ❌ stub | 서버 없음 (설계상 앱 expo-print) | **회의 뒤 폰 3D 와 같은 빌드로** (expo-print 네이티브) |
 
 ## 2. 요소별
 
@@ -77,19 +77,19 @@
 | EXP-03a-⑤ | 관련도 순만 | 서버 순서 그대로 | | ✅ |
 | EXP-03b-①② | 결과 없음 + 혹시 이 활동인가요? | 문구 + `suggestions` 최대 3개 | `suggestions` (#58) | ✅ (3장, 탭 → ACT-01 ⛔) |
 
-### ACT-01 활동 페이지 ⛔
+### ACT-01 활동 페이지 — 12/28 연결 (`/activity/[id]`)
 
 | ID | 요소 | 백엔드 | 상태 |
 |---|---|---|---|
 | ACT-01-① | 공식 활동 정보 | `ActivityPageOut.activity` (이름·주최·분야·유형·경험 수). 비용·사전 지식 없음 (B-09) | 🔶 서버 |
 | ACT-01-② | 경로 (전 → 다음) | 응답에 없음 | ❌ 서버 |
-| ACT-01-③ | 활동 담기 / 해봤어요 | `PUT·DELETE /activities/{id}/save`, `saved`·`notify` · 해봤어요 → REC-01 공식 활동 미리 선택 (앱) | ✅ 서버 |
-| ACT-01-④ | 후기 2개 + 더보기 | `reviews` (PublicCard cursor) | ✅ 서버 |
-| ACT-01-⑤ | Q&A 나도 궁금해요 순 2개 | `qa` | ✅ 서버 |
-| ACT-01a-①~④ | 경험 적음·알려드릴까요·비슷한 활동·먼저 남기기 | `few: true` 면 `reviews`·`qa` null + `similar` | ✅ 서버 |
+| ACT-01-③ | 활동 담기 / 해봤어요 | `PUT·DELETE /activities/{id}/save`, `saved`·`notify` · 해봤어요 → REC-01 공식 활동 미리 선택 (`startRecordForActivity`, draft 칸) | ✅ real 코드 (담기는 안 누름) · 기록 미리 선택 에뮬레이터 확인 |
+| ACT-01-④ | 후기 2개 + 더보기 | `reviews` (PublicCard cursor, `?group=reviews`) | ✅ 앱 (화면 안 더 불러오기) |
+| ACT-01-⑤ | Q&A 나도 궁금해요 순 2개 | `qa` (`?group=qa`) → 카드 `?qa=` | ✅ 앱 |
+| ACT-01a-①~④ | 경험 적음·알려드릴까요·비슷한 활동·먼저 남기기 | `few: true` 면 `reviews`·`qa` null + `similar` | ✅ real 확인 (12/28 「멋쟁이사자처럼 대학」: 경험 적음·비슷한 활동 5개) |
 | — | 보관소 '담은 활동' | `GET /activities/saved` | ✅ 서버 · 보관소 섹션 없음 |
 
-→ **서버는 다 있음. 앱에 주소가 없음**: ROUTING 에 `/activity/[id]` 를 넣을지 (EXP-03-⑥·03a-②·03b-② 가 여기로 감)
+→ 찾아보기 공식 활동 행·장르로 둘러보기·혹시 이 활동인가요가 여기로 옴. 전부 Claude 안 부름 (💰 카운터 대상 없음)
 
 ### ANA 분석
 
@@ -132,10 +132,10 @@
 
 | 무엇 | 누가 | 왜 |
 |---|---|---|
-| `/activity/[id]` 라우트 (ACT-01) | 하영 (ROUTING) | 서버는 다 있음. 찾아보기의 공식 활동·장르·혹시 이 활동인가요가 여기로 감 |
+| ~~`/activity/[id]` 라우트 (ACT-01)~~ | ✅ 12/28 하영 OK, ROUTING v0.3.16 | |
 | `/reach` 라우트 (VAL-01) | 하영 → 재현·소윤 (서버 API) | ROUTING 8장 미결. 서버 API 없음 |
 | `expo-print` 설치 (EXP-DT) | 하영 | 네이티브 모듈 → 개발 빌드 다시 (폰 3D expo-gl 과 같이 하면 한 번에) |
-| 반응 칩 옛 3개 정리 (B-07) | 지은 → 재현 | 명세는 2개. 앱은 12/28 부터 명세 2개만 보냄, DB 는 5개 다 받음 |
+| 반응 칩 (B-07) | 지은 확인 | **명세대로 2개로 바꿈** (12/28). DB 는 옛 3개도 받음 — 옛 칩 정리는 재현 |
 | 공개 소규모 안내 칸 (PUB-02-③) | 소윤 | 미리보기 응답에 '같은 활동 5개 미만' 표시가 없음 |
 | 비슷한 질문 보기 (EXP-01c-③) | 지은 → 재현 | "조건을 넓혀"의 뜻, 서버 없음 |
 | 담은 질문으로 찾기의 "변수" (EXP-03-⑤) | 지은 | `axis` 가 비어 있는 질문이 많음 |

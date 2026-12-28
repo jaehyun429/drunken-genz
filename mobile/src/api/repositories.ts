@@ -34,6 +34,8 @@ import type {
   Reaction,
   RelatedCard,
   ReportInput,
+  ActivityPage,
+  ActivitySaveState,
   GenreActivity,
   SearchResult,
   SummarizeSuggestion,
@@ -121,6 +123,11 @@ export interface ActivityRepo {
   search(q: string): Promise<ActivitySearchItem[]>;
   // 분야로 둘러보기 (EXP-03-⑥). Claude 안 부름
   byGenre(genre: string): Promise<GenreActivity[]>;
+  // 활동 페이지 (ACT-01). group 이 없으면 후기·Q&A 2개씩, reviews·qa 면 그 묶음만 cursor 로. Claude 안 부름
+  page(activityId: string, opts?: { group?: 'reviews' | 'qa'; cursor?: string }): Promise<ActivityPage>;
+  // 활동 담기 (POL-28). 다시 보내면 notify 만 바뀜
+  save(activityId: string, notify: boolean): Promise<ActivitySaveState>;
+  unsave(activityId: string): Promise<ActivitySaveState>;
 }
 
 export interface PiiRepo {

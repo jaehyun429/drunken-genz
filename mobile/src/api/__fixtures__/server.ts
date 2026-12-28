@@ -364,3 +364,33 @@ export const flowSummary = {
   summary: '처음엔 포스터만 맡았다가 3주차부터 일정까지 챙기게 됐어요',
   log_count: 4,
 } satisfies FlowSummaryRaw;
+
+// 활동 페이지 (ACT-01, 재현 #55)
+export const activityPage = {
+  activity: { id: 'act-1', name: '대학 축제 운영', organizer: '총학생회', genre: '행사 운영', type: '학생회·행사', experience_count: 12 },
+  few: false,
+  saved: false,
+  notify: false,
+  reviews: { items: [cardBlurred], total: 12, next_cursor: 'r2' },
+  qa: {
+    items: [
+      {
+        id: 'qa-1', experience_id: 'card-1', question: '스태프는 몇 명이었나요?', answer: '열 명쯤이요', answer_hidden: false, status: 'answered',
+        created_at: '2026-12-20T09:00:00Z', answered_at: '2026-12-21T09:00:00Z', answer_edited: false, asker_nickname: '익명의 두더지',
+        is_mine: false, curious_count: 4, i_curious: false, i_helpful: false, helpful_count: 1, helpful_reasons: [],
+      },
+    ],
+    total: 1,
+    next_cursor: null,
+  },
+  similar: [],
+} satisfies S['ActivityPageOut'];
+
+export const activityPageFew = {
+  ...activityPage,
+  activity: { ...activityPage.activity, id: 'act-2', name: '예비창업패키지', genre: '경영·마케팅', experience_count: null },
+  few: true,
+  reviews: null,
+  qa: null,
+  similar: [{ id: 'act-1', name: '대학 축제 운영', organizer: '총학생회', genre: '행사 운영', type: '학생회·행사', experience_count: 12 }],
+} satisfies S['ActivityPageOut'];

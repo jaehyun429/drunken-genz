@@ -68,8 +68,8 @@ export function useSearchScreen() {
       setInput('');
       router.setParams({ q: '', group: 'all' });
     },
-    // 공식 활동 → 활동 페이지(ACT-01)는 ROUTING 에 주소가 아직 없음 (EXP_점검 4장 결정 대기)
-    activityPageReady: false,
+    // 공식 활동 → 활동 페이지 (ACT-01, ROUTING v0.3.16)
+    openActivity: (id: string) => router.push(`/activity/${id}` as Href),
     openCard: (id: string) => router.push(`/card/${id}` as Href),
     openQa: (cardId: string, qaId: string) => router.push(`/card/${cardId}?qa=${qaId}` as Href),
     back: () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href)),

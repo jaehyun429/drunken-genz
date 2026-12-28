@@ -42,6 +42,8 @@ export const queryKeys = {
     status: (experienceId: string) => ['publish', 'status', experienceId] as const,
   },
   activities: (q: string) => ['activities', q] as const,
+  // 활동 페이지 (ACT-01). group 별 더 불러오기는 따로
+  activityPage: (activityId: string, group: 'top' | 'reviews' | 'qa' = 'top') => ['activity-page', activityId, group] as const,
   profiles: {
     all: ['profiles'] as const,
     detail: (userId: string) => ['profiles', userId] as const,

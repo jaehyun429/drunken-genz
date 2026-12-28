@@ -1,5 +1,5 @@
 // /search — 찾아보기 view (EXP-03 · 03a · 03b). 로직은 useSearchScreen — 디자인(P3)이 오면 이 파일만 갈아엎는다
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isAppError } from '@/api';
@@ -181,13 +181,14 @@ function Group({ title, total, more, onMore, children }: { title: string; total:
   );
 }
 
-// 공식 활동 행 (EXP-03a-②): 활동명·분야·경험 수. 탭 → ACT-01 (주소 결정 전이라 아직 못 감)
+// 공식 활동 행 (EXP-03a-②): 활동명·분야·경험 수. 탭 → ACT-01 /activity/[id]
 function ActivityRow({ a, s }: { a: Pick<SearchActivity, 'id' | 'name' | 'genre' | 'organizer' | 'experienceCount'>; s: S }) {
   return (
-    <Box>
-      <Text style={{ fontWeight: '600', color: WIRE.ink }}>{a.name}</Text>
-      <Text style={{ fontSize: 13, color: WIRE.sub }}>{[a.genre, a.organizer, experienceCountLabel(a.experienceCount)].filter(Boolean).join(' · ')}</Text>
-      {s.activityPageReady ? null : <Text style={{ fontSize: 12, color: WIRE.sub }}>활동 페이지는 준비 중이에요</Text>}
-    </Box>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${a.name} 활동 페이지`} onPress={() => s.openActivity(a.id)}>
+      <Box>
+        <Text style={{ fontWeight: '600', color: WIRE.ink }}>{a.name} ›</Text>
+        <Text style={{ fontSize: 13, color: WIRE.sub }}>{[a.genre, a.organizer, experienceCountLabel(a.experienceCount)].filter(Boolean).join(' · ')}</Text>
+      </Box>
+    </Pressable>
   );
 }

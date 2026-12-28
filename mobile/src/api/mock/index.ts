@@ -19,6 +19,8 @@ import { toAnalysisPreview } from '../dbMappers';
 import {
   toActivitySearch,
   toGenreActivities,
+  toActivityPage,
+  toActivitySave,
   toAnalysis,
   toCriteria,
   toAnswerResult,
@@ -84,6 +86,7 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
   const helpfulSentCards = new Set<string>();
   const patterns: S['Pattern'][] = clone(fx.analysisOut.patterns);
   const criteria: S['Criteria'] = clone(fx.analysisOut.criteria);
+  const savedActivities: Record<string, { notify: boolean }> = {};
   // 공개 상태 (기록별)
   const publishState: Record<string, { hash: string; status: S['CardDetail']['card'] & { visibility: string } }> = {};
 
@@ -292,6 +295,22 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
         if (compact(q).includes('과준')) return toActivitySearch({ items: clone(fx.activitySearch.items).filter((a) => a.name.includes('과제전')) });
         const items = fx.activitySearch.items.filter((a) => compact(a.name).includes(compact(q)));
         return toActivitySearch({ items: clone(items).slice(0, ACTIVITY_SEARCH_MAX) });
+      },
+      async page(activityId) {
+        await mockDelay();
+        const base = activityId === 'act-1' ? fx.activityPage : activityId === 'act-2' ? fx.activityPageFew : null;
+        if (!base) throw notFound();
+        return toActivityPage({ ...clone(base), saved: !!savedActivities[activityId], notify: savedActivities[activityId]?.notify ?? false });
+      },
+      async save(activityId, notify) {
+        await mockDelay();
+        savedActivities[activityId] = { notify };
+        return toActivitySave({ activity_id: activityId, saved: true, notify });
+      },
+      async unsave(activityId) {
+        await mockDelay();
+        delete savedActivities[activityId];
+        return toActivitySave({ activity_id: activityId, saved: false, notify: false });
       },
       async byGenre(genre) {
         await mockDelay();

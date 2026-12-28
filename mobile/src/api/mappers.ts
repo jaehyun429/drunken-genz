@@ -37,6 +37,9 @@ import {
   type SearchContent,
   type SearchGroup,
   type SearchQa,
+  type ActivityPage,
+  type ActivityQa,
+  type ActivitySaveState,
   type GenreActivity,
   type SearchResult,
   type SummarizeSuggestion,
@@ -348,3 +351,34 @@ export function toSummarize(raw: SummarizeRaw): SummarizeSuggestion {
 export function toFlowSummary(raw: FlowSummaryRaw): FlowSummary {
   return { summary: raw.summary ?? null, logCount: raw.log_count };
 }
+
+// ── 활동 페이지 (ACT-01, 재현 #55) ──
+const toActivityInfo = (a: S['ActivityInfo']): GenreActivity => ({ id: a.id, name: a.name, organizer: a.organizer, genre: a.genre, type: a.type, experienceCount: a.experience_count });
+
+function toActivityQa(q: S['ActivityQa']): ActivityQa {
+  return {
+    id: q.id,
+    experienceId: q.experience_id,
+    question: q.question,
+    answer: q.answer_hidden ? null : q.answer,
+    answerHidden: q.answer_hidden,
+    status: pickEnum(q.status, QA_STATUSES, 'ActivityQa.status'),
+    askerNickname: q.asker_nickname,
+    curiousCount: q.curious_count,
+    helpfulCount: q.helpful_count,
+  };
+}
+
+export function toActivityPage(raw: S['ActivityPageOut']): ActivityPage {
+  return {
+    activity: toActivityInfo(raw.activity),
+    few: raw.few,
+    saved: raw.saved,
+    notify: raw.notify,
+    reviews: raw.reviews ? { items: raw.reviews.items.map(toCard), total: raw.reviews.total, nextCursor: raw.reviews.next_cursor } : null,
+    qa: raw.qa ? { items: raw.qa.items.map(toActivityQa), total: raw.qa.total, nextCursor: raw.qa.next_cursor } : null,
+    similar: (raw.similar ?? []).map(toActivityInfo),
+  };
+}
+
+export const toActivitySave = (raw: S['ActivitySaveOut']): ActivitySaveState => ({ activityId: raw.activity_id, saved: raw.saved, notify: raw.notify });

@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.47 · 최종 갱신: 2026-12-28
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.48 · 최종 갱신: 2026-12-28
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -240,7 +240,8 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - ✅ EXP-03 `/search` 찾아보기 real: 검색창·최근 검색(폰)·내 기록에서·담은 질문으로·장르로 둘러보기(`GET /activities/by-genre` #58) / 결과 묶음 + 필터 칩 + 더보기·더 불러오기 / 결과 없음 + 혹시 이 활동인가요(`suggestions`). 탐색 탭 머리말 '내 질문에서 / 찾아보기'. 로직 `useSearchScreen` / view `SearchScreen`. 에뮬레이터 real: '축제' 2개·'개발·IT' 4개·경영·마케팅 공식 활동·'멋쟁사자' → 멋쟁이사자처럼 대학
   - ✅ ANA-01-① AI 사용 범위 배너 + 자세히(01a) · ④ 나만 보기/공개용 탭·'새 문장 N/3'·새 문장 못 찾으면 '지금 기록으로는…' · ⑤ 다음에 해볼 것(담은 질문 → 관련 경험) · 01b '직접 수정'. 에뮬레이터 real 확인
   - 발견: 하영 계정 패턴 1개가 12/28 18:49 에 '아니에요'(hidden) — Claude 는 안 눌렀음, 하영 확인 대기
-  - ⛔ 결정 대기: `/activity/[id]`(ACT-01, 서버 #55 다 있음) · `/reach`(VAL-01, 서버 없음) · expo-print(EXP-DT, 네이티브)
+  - ✅ ACT-01·01a `/activity/[id]` (ROUTING v0.3.16, 하영 OK): 재현 #55 `page`·`save`. 정보·담기·해봤어요(공식 활동 미리 선택 draft)·후기·Q&A(화면 안 더 불러오기)·경험 적음(알려드릴까요·비슷한 활동·먼저 남기기). 찾아보기 공식 활동 행·장르·혹시 이 활동인가요 → 여기. 에뮬레이터 real: 멋쟁이사자처럼 대학(경험 적음) · 기록 미리 선택. 남은 것: 경로(서버 없음)·보관소 '담은 활동' 섹션·1단계에 공식 활동 이름 표시('연결됨'으로만 보임)
+  - 보류 (회의 안건): `/reach`(VAL-01, 서버·기획 없음) · EXP-DT 내보내기(폰 3D 와 같은 빌드, 회의 뒤) · 반응 칩 2개(지은 확인) · Q&A 는 하영이 QA 명세 주면 같은 방식으로
 - [ ] **폰 3D (expo-gl)** (회의 뒤, 12/28 계획만 — 아직 설치·빌드 안 함)
   - 패키지: `npx expo install expo-gl` → SDK 58 표(`expo/bundledNativeModules.json`)와 공식 문서 권장 **`~58.0.4`**. `expo-asset ~58.0.21` 은 이미 있음. r3f 9.8.2 peer = `expo-gl >=11`, `expo-asset >=8.4`, `expo-file-system >=11`(모두 optional), `react >=19 <19.4`(우리 19.3 ✅), `react-native >=0.78`(0.88 ✅) → `expo-file-system` 도 `npx expo install` 로 SDK 58 버전(`~58.0.18`). 근거: docs.expo.dev gl-view (v58.0.0), r3f 설치 문서 React Native 절
   - 코드: `src/three/r3f.native.ts` 에서 `@react-three/fiber/native` (r3f 문서: native 는 이 경로로), `BlockScene.native.tsx` 를 웹 BlockScene 과 같은 props 로. metro `assetExts` 에 png·jpg·glb 는 이미 기본+glb ✅. GLB 안 텍스처는 RN 에서 사라지는 문제 → 지금처럼 형태 GLB·텍스처 PNG 분리 유지 (SPEC 8장). **3D 세션 담당 (`src/three`)** — 앱 쪽은 `ArchiveScreen` 의 리스트 전환만
@@ -259,7 +260,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - [x] **T9** 분석 real (12/28, 재현 안내: main #53 분석 v3·#54 선택 기준·#58 받고 타입 다시 뽑기): main 합침(충돌 없음) · `app-types/server-api.ts` 는 main 의 b055a07 판(재현 재생성, 실행 중 서버 openapi 와 같은 주소 확인) · `npm run gen:types:supabase` (011 `done_answer`·012 활동 담기). 저장소 `real/analysis.ts` — `POST /analysis`(force)·`/feedback`·`/criteria/feedback`·`/criteria/retry`. 화면 `/analysis` = `useAnalysisScreen` + `AnalysisScreen`: 잠김(기록 3개 미만) · 패턴 처음 3개 + 더보기 · 근거 → 경험 상세 · 맞아요/수정할게요(1~60자)/아니에요/아직 모르겠어요 · 다시 묻는 카드(근거 늘었음·새 기록 N개) · 새 기록 있으면 다시 분석 · 선택 기준 문장(나만 보기·공개용, 아니에요 = 새 문장 하루 3회 `ANALYSIS_CRITERIA_LIMIT`). 응답은 캐시만 고쳐 `/analysis` 를 다시 안 부름. 시간 제한 60초(`ANALYSIS_TIMEOUT_MS`), 💰 카운터는 `/analysis`·`/criteria/retry` 만 (feedback 은 Claude 안 부름). 에러 코드 16개로 (`ANALYSIS_CRITERIA_LIMIT`·`WRITE_RESTRICTED`). 에뮬레이터 real: 기록 6개 → 패턴 1개·근거 3개 (선택 기준은 패턴 2개부터라 안 보임), 응답 버튼은 안 누름
   - 12/28 이어서: ✅ 해봤어요 답 `done_answer` (B-08) · ✅ 홈 분석 카드 (`useAnalysisCard` + `AnalysisCard`, DB `analysis_run`·`analysis_pattern` + 기록 수만 — 저장된 분석이 없으면 한 줄 없이 '분석 보러 가기', 3개 미만 잠김) · ✅ 보관소 머리말 '내 분석' → `/analysis` (ROUTING 8장 결정 대기) · 분석 결과 5분 캐시(`ANALYSIS_STALE_MS`)
   - 남은 것: 보관소 '내 분석' 섹션 자체(결정 뒤), 반응 칩 새 2개(B-07, 011)
-  - 발견: 앱을 몇 시간 켜 둔 뒤 에뮬레이터에서 로그아웃 상태가 됨 (다시 켜면 자동 로그인 됨). 추정: 서버 401 → `onUnauthenticated` 가 signOut (session.tsx). → 12/28 고침: 서버 401 이면 `refreshSession` 1번(동시 401 은 1번으로 묶음, 10초 제한) → 같은 요청 1번 다시 → 또 401 이면 로그아웃 (`client.ts`, `authRefresh.test.ts`). 개발 로그 `[세션]` 에 '갱신 성공으로 로그아웃 막음'·'갱신 실패'·Supabase 이벤트(SIGNED_OUT 등) — 다음에 나면 원인이 서버 401 인지 Supabase 갱신 실패인지 보임
+  - 발견: 앱을 몇 시간 켜 둔 뒤 에뮬레이터에서 로그아웃 상태가 됨 (다시 켜면 자동 로그인 됨). 추정: 서버 401 → `onUnauthenticated` 가 signOut (session.tsx). → 12/28 원인 확인: **서버 401** (앱은 아직 유효하다고 본 토큰을 서버가 거절, 개발 로그 '갱신 성공으로 로그아웃 막음 GET /v1/search·POST /v1/analysis'). 고침: 서버 401 이면 `refreshSession` 1번(동시 401 은 1번으로 묶음, 10초 제한) → 같은 요청 1번 다시 → 또 401 이면 로그아웃 (`client.ts`, `authRefresh.test.ts`). 개발 로그 `[세션]` 에 '갱신 성공으로 로그아웃 막음'·'갱신 실패'·Supabase 이벤트(SIGNED_OUT 등) — 다음에 나면 원인이 서버 401 인지 Supabase 갱신 실패인지 보임
 - [ ] **T10** 프로필·알림함·알림 설정·회차 기록 (DB 직접)
 - [ ] **T10b** 원격 푸시 (P1-T7 에서 옮김): 푸시 토큰 → `push_device` upsert(시작·포그라운드 복귀, 로그아웃 시 delete) · 서버 알림 코드(`jaehyun/notification` 머지 필요) · FCM v1(Firebase)·APNs(유료 Apple Developer) 인증 정보 · EAS projectId
   - 완료 기준: 서버가 보낸 실제 푸시를 개발 빌드에서 눌러 5장 표대로 이동
@@ -357,6 +358,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-28 | v2.0.48: 401 갱신 후 재시도, ACT-01 /activity/[id] real |
 | 2026-12-28 | v2.0.47: EXP 점검표, 반응 칩 명세 2개, EXP-03 찾아보기 real |
 | 2026-12-28 | v2.0.46: 해봤어요 답 done_answer (B-08), 홈 분석 카드(DB 만)·보관소 '내 분석' 링크 |
 | 2026-12-28 | v2.0.45: main(#50~#58) 합침·타입 다시 뽑음, T9 분석 real (패턴·근거·응답 4개·선택 기준 문장·다시 분석) |
