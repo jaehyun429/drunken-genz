@@ -255,3 +255,164 @@
   6. 더 적어보기 답 저장 위치(REC-08-②) — 명세 "보강 원문" vs 서버 `question.answer` (지은 → 재현)
   7. 직접 입력 칩 길이·부적절어(REC-04a-①) — 명세 2~12자 vs 앱 임시 15자, 부적절어 목록 없음 (지은; B-06 에 붙여도 됨)
   8. 활동명으로 분야 추천(REC-02-①) — 후순위(CLAUDE.md 13장)와 명세 충돌 여부 (지은)
+
+---
+
+## 5. 화면·라우트 점검 (ROUTING.md v0.3.14 대조, 12/28)
+
+> 실제 파일은 `mobile/` 기준. "구현상"은 코드(`src/navigation/screens.ts` exits·`RecordStubs.tsx`·`useRecordSaved.ts`)와 12/28 에뮬레이터 딥링크(`/record`·`/experience/{id}/log/new`·`/experience/{id}/summarize`)로 확인
+
+| 명세 화면 ID | ROUTING 주소 | 표시 방식 | 실제 파일 | 있음? | 명세상 들어옴 → 나감 | 구현상 들어옴 → 나감 | 뒤로·닫기 | 차이 |
+|---|---|---|---|---|---|---|---|---|
+| 이어서 쓰기 (POL-02) | `/record` | full (기록 Stack 첫 화면) | `app/(app)/record/index.tsx` → `RecordEntry` | ✅ | 기록하기·알림 → "이어서 쓰기 / 새로 쓰기" | 홈 "기록하기"·draft 알림·탐색 "새 기록 남기기" → draft 있으면 이어서/새로 쓰기, 없으면 바로 `/record/activity` | (선택 화면 자체는 뼈대 ScreenStub) | 선택 화면이 뼈대 모양 (P3) |
+| REC-01 | `/record/activity` | full | `record/activity.tsx` → `RecordStepStub` + `StepFields` `ActivityStep` | ✅ | 기록 시작 → 02 | → `/record/genre` (push) | ✕ = 기록 모달 닫기("임시저장하고 나갈까요?", `RecordFlow` `usePreventRemove`) | — |
+| REC-01a | (주소 없음) | 화면 안 상태 | `OfficialActivitySearch` | ✅ | 01 입력 중 → 고르면 01 | 같음 | — | — |
+| REC-01b | (주소 없음) | 화면 안 상태 | `OfficialActivitySearch` 빈 결과 글자 | 🔶 | 결과 없음 → 01c / 연결 없이 계속 | 글자만 ("활동명만 쓰고 넘어가도 돼요") | — | 새 활동 등록 없음 (B-11) |
+| REC-01c | **없음** | (명세: 모달) | 없음 | ❌ | 01a·01b → 등록 → 01 | — | — | 서버 API 없음, CLAUDE.md 6장과 충돌 (B-11) |
+| REC-02 | `/record/genre` | full | `record/genre.tsx` → `GenreStep` | ✅ | 01 → 03 | 01 → `/record/role` | ← = 이전 단계 (`router.back`, 없으면 replace) | — |
+| REC-03 | `/record/role` | full | `record/role.tsx` → `RoleStep` | ✅ | 02 → 04 | 02 → `/record/did` | ← 이전 | — |
+| REC-04 | `/record/did` | full | `record/did.tsx` → `DidStep` | ✅ | 03 → 05 / 저장 → 07a | 03 → `/record/conditions` 또는 저장 → `/record/saved` (replace) | ← 이전 | — |
+| REC-04a | (주소 없음) | 명세: 모달 / 구현: 화면 안 입력칸 | `DirectInput` | 🔶 | 04 → 추가 → 04 | 같음 (그 자리 입력) | 취소 | 모달 아님 (P3) |
+| REC-05 | `/record/conditions` | full | `record/conditions.tsx` → `ConditionsStep` | ✅ | 04 → 06 (건너뛰기·다음) | 04 → `/record/feelings` (건너뛰기·다음) + "지금 저장하기" → saved | ← 이전 | 명세에 없는 "지금 저장하기" (회의) |
+| REC-06 | `/record/feelings` | full | `record/feelings.tsx` → `FeelingsStep` | ✅ | 05 → 07 | 05 → `/record/one-liner` + "지금 저장하기" | ← 이전 | 같음 |
+| REC-07 | `/record/one-liner` | full | `record/one-liner.tsx` → `OneLinerStep` | ✅ | 06 → 저장 → 07a | 06 → 저장 → `/record/saved` | ← 이전 | — |
+| REC-07a | `/record/saved` | overlay (transparentModal, 제스처 끔) | `record/saved.tsx` → `RecordSavedScreen` + `useRecordSaved` | 🔶 | 저장 → 공개 범위 → 미리보기(PUB-02) / 정리 확인(08) / 나중에(내 경험 목록) + 진행 중이면 리마인드 | 저장 → 더 수정하기(`/record/activity?editId=`) · 홈으로(`/`) · 경험 보기(`/experience/[id]`) · (한 줄·보강 썼으면) 정리 확인. 모두 기록 모달을 닫고 이동(`finish` dismissAll + replace) | 뒤로·제스처 = 홈으로 (`BackHandler`) | 공개 범위(B-13)·리마인드 없음, "나중에" 대신 홈으로 |
+| REC-08 | `/experience/[id]/summarize` | push | `experience/[id]/summarize.tsx` → `ScreenStub` (뼈대) | 🔶 | 07a → 맞아요 → 경험 상세 / 수정할게요 → 칩 편집 | 07a "정리 확인 ›" → 뼈대 (나가는 길 "완료 → 경험 상세"만) | ← = 뒤로 | 화면 내용 없음. `/summarize` 서버 없음 |
+| REC-09 | `/experience/[id]` (경험 상세 안) | push | `experience/[id]/index.tsx` → `ExperienceStub` (뼈대) | 🔶 | 경험 상세(진행 중) → 회차 목록·흐름 요약·오늘 기록·리마인드·끝으로 바꾸기 | 경험 상세 뼈대: 수정 · 추가 기록(회차) · 질문 · 공개 설정 · 내보내기 · 리마인드 설정 버튼만 | ← 뒤로 | 회차 목록·흐름 요약·끝으로 바꾸기 없음 |
+| REC-09a | `/experience/[id]/log/new` | sheet (formSheet) | `experience/[id]/log/new.tsx` → `ScreenStub` (뼈대) | 🔶 | 09 "오늘 기록"·리마인드 푸시 → 저장 → 09 | 뼈대 시트만 (12/28 딥링크로 열림 확인) | 시트 닫기 | 입력·저장 없음 (T5c). 회차 **수정** 주소 없음 |
+| REC-EDIT (수정) | `/record/{step}?editId=` | full (같은 기록 Stack) | `RecordStepStub` 수정 모드 (`editId`, `fieldsFromExperience`, `BASE_UPDATED_AT`) | ✅ | 경험 상세 → 수정 → 저장 → 경험 상세 | 경험 상세 "수정" 또는 저장 완료 "더 수정하기" → `/record/activity?editId=` → 저장 → `/record/saved` | ✕ = "수정을 그만둘까요?" | ROUTING R-3 "고칠 단계로 바로" 는 아직 1단계부터 |
+
+**ROUTING 에 없는 명세 화면**
+- REC-01c 새 활동 등록 (모달)
+- REC-09a **회차 수정** ("이 화면을 값이 채워진 상태로 열기") — `/experience/[id]/log/new` 만 있고 수정용 주소·param 없음
+- ANA-01a (REC-07-③ "자세히") — 분석 쪽이지만 기록 화면에서 들어감
+
+**명세에 없는 구현 화면·버튼**
+- `/record` "이어서 쓸까요?" 선택 화면 — 명세는 POL-02 정책으로만 ("다음에 '이어서 쓰기' 안내")
+- 5·6단계 "지금 저장하기" (ROUTING 4.3 "4단계 이후 어디서든 저장")
+- 저장 완료의 "더 수정하기"·"홈으로"·"경험 보기" (12/27 하영 요청, ROUTING v0.3.14)
+- `/experience/[id]/questions` 이 경험의 질문 (기록 직후 질문 상태 — 명세는 홈·탐색에서)
+
+**ROUTING 고칠 후보** (고치지 않음)
+- 4.3 표의 저장 완료 행 "❓" → REC-07a, 나가는 길에 공개 범위·리마인드 넣을지 결정 뒤 반영
+- 4.4 회차 기록 수정 주소 (예: `/experience/[id]/log/[logId]`) 추가 여부
+- 4.4 정리 확인 행에 "/summarize 없이 고른 칩·원문·더 적어보기" 대체 동작 적기
+- R-3 (수정 진입 단계) 결정
+
+---
+
+## 6. 흐름 경로 점검
+
+| # | 경로 | 명세 | 구현 | 판정 |
+|---|---|---|---|---|
+| 1 | 기본 | 1→…→7 → 저장 → 07a → 08 정리 확인 → 경험 상세 | 1→…→7 → 저장 → `/record/saved` → (한 줄·보강 썼으면) 정리 확인 **뼈대** → 경험 상세. 12/28 에뮬레이터(가짜 세션)로 1→7·저장 확인, 12/27 real 저장 확인 | 🔶 (08 내용 없음) |
+| 2 | 4단계에서 바로 저장 | 04 "저장하기" → 07a | 같음 (`BottomButtons` did) — 12/28 에뮬레이터 | ✅ |
+| 3 | 5·6단계 건너뛰기 / 지금 저장하기 | 건너뛰기·다음만 | 건너뛰기·다음 + "지금 저장하기" — 12/28 에뮬레이터에서 5 건너뛰기, 6에서 지금 저장하기 | 🔶 (회의) |
+| 4 | 진행 중 → 기간 → 리마인드 | 01 진행 중 → 03 끝 달 비활성 → 07a 리마인드 제안 | 01 진행 중 → 03 "진행 중" 잠김(12/27 웹 확인) → 07a 리마인드 **없음** | 🔶 |
+| 5 | 공식 활동 | 검색 → 선택 / 결과 없음 → 새 활동 등록 / 연결 없이 계속 | 검색 → 선택(12/27 웹 가짜, 12/28 에뮬레이터 real 검색 200) / 결과 없음 → 글자 안내만 / 연결 없이 계속 ✅ | 🔶 (등록 ❓ B-11) |
+| 6 | 분야 바꾸기 | 칩 초기화 확인 | 빠질 칩이 있으면 확인 창 → 바꾸면 그 칩·보강 빠짐 (12/27 웹 확인) | ✅ |
+| 7 | 나갔다 다시 | 이어서 쓰기 안내 + 2일째 알림 | 닫기 "임시저장하고 나갈까요?" → `/record` "이어서 쓰기 / 새로 쓰기" (12/27 웹). 2일째 로컬 알림 `draftReminder.ts` — **알림 권한이 있을 때만 예약** (권한은 첫 저장 뒤에 묻는 원칙인데 그 요청이 아직 없음) | 🔶 (알림은 사실상 안 뜸) |
+| 8 | 수정 → 버전 충돌 | REC-EDIT 저장, updated_at 다르면 VERSION_CONFLICT | `?editId=` 수정 → `update … eq(updated_at)` → 0행이면 VERSION_CONFLICT → "최신 내용 다시 불러오기" (12/27 웹 가짜 `conflictOnce`). real 수정은 미확인 | 🔶 (real 미확인) |
+| 9 | 회차 기록 | 09 → 09a → 마지막 회차 → 끝으로 바꾸기 | 09a 주소만(뼈대 시트). 끝으로 바꾸기는 수정 모드로 상태·끝 달 바꾸기만 | ❌ (T5c, B-14) |
+| 10 | 저장 실패 | 기기에 보관하고 다시 시도 | draft 그대로 + "저장하지 못했어요. 쓴 내용은 폰에 남아 있어요" + 다시 시도. NETWORK 면 "확실하지 않아요"(B-03). 12/28 부터 15초 시간 제한 | ✅ (테스트·웹 가짜 확인, real 실패는 미확인) |
+| 11 | 알림·딥링크 진입 | draft 알림 → 이어쓰기, 리마인드 푸시 → 회차 기록 | `draft` → `/record` (12/28 에뮬레이터 딥링크 → 1단계), `reminder` → `/experience/{id}/log/new` (12/28 에뮬레이터 딥링크 → 뼈대 시트). 로그아웃 중 링크는 로그인 뒤로 기억 (ROUTING 6장) | 🔶 (도착 화면이 뼈대) |
+
+판정: ✅ 3 / 🔶 7 / ❌ 1 / ⛔ 0 / ❓ 0
+
+### 명세 흐름도 (색: 초록 ✅ · 노랑 🔶 · 빨강 ❌ · 회색 ⛔ 서버 대기 · 보라 ❓ 기획 결정)
+
+```mermaid
+flowchart TD
+  START([기록하기 · 알림 · 탐색 새 기록]) --> DRAFT{쓰다 만 기록?}
+  DRAFT -- 있음 --> RESUME[이어서 쓰기 / 새로 쓰기]
+  DRAFT -- 없음 --> R01
+  RESUME --> R01
+  R01[REC-01 활동 찾기] --> R01A[REC-01a 검색 결과]
+  R01A --> R01
+  R01A --> R01B[REC-01b 결과 없음]
+  R01B --> R01C[REC-01c 새 활동 등록]
+  R01B --> R01
+  R01C --> R01
+  R01 --> R02[REC-02 분류] --> R03[REC-03 역할·기간·장소] --> R04[REC-04 주로 한 일]
+  R04 --> R04A[REC-04a 직접 입력] --> R04
+  R04 -- 저장하기 --> R07A
+  R04 -- 다음 --> R05[REC-05 조건] --> R06[REC-06 상황·감정] --> R07[REC-07 한 줄]
+  R07 -- 저장하기 --> R07A[REC-07a 저장 완료]
+  R07A --> PUB[공개 범위 → 미리보기]
+  R07A --> REM[리마인드 제안 · 진행 중만]
+  R07A -- 정리 확인하기 --> R08[REC-08 정리 확인]
+  R07A -- 나중에 --> ARC[내 경험 목록]
+  R08 -- 맞아요 --> EXP[경험 상세]
+  R08 -- 수정할게요 --> EDIT[REC-EDIT 수정]
+  EXP --> EDIT --> R07A
+  EXP --> R09[REC-09 진행 중 활동·회차]
+  R09 --> R09A[REC-09a 회차 기록] --> R09
+  R09A -- 마지막 회차 --> END09[끝으로 바꾸기]
+  R09 --> FLOW[흐름 요약]
+
+  classDef ok fill:#cfe8cf,stroke:#3a7d3a,color:#111
+  classDef part fill:#fff1b8,stroke:#b38f00,color:#111
+  classDef no fill:#f6c9c9,stroke:#b33a3a,color:#111
+  classDef wait fill:#dddddd,stroke:#777777,color:#111
+  classDef ask fill:#e3d5f5,stroke:#6b4aa0,color:#111
+  class RESUME,R01,R01A,R02,R03,R04,R05,R06,R07,EDIT ok
+  class R01B,R04A,R07A,EXP,ARC part
+  class R09,R09A,END09,REM no
+  class R08,FLOW wait
+  class R01C,PUB ask
+```
+
+---
+
+## 7. 백엔드 연결 지도 (기록 파트)
+
+> "real 확인됨"은 에뮬레이터·웹(real 세션)·Node 로 실제 응답을 본 것만. 💰 = Claude 호출
+
+| 동작 | 읽기/쓰기 | 어디 | 백엔드 준비 | 앱 연결 | 💰 | 데모 가능 |
+|---|---|---|---|---|---|---|
+| 임시저장 (draft) | 쓰기 | 폰 AsyncStorage `record-draft` | 서버 없음 (설계상 폰만, CLAUDE.md 6장) | real 확인됨 (12/27 웹·12/28 에뮬레이터 이어서 쓰기) | — | ✅ |
+| 공식 활동 검색 | 읽기 | 서버 `GET /v1/activities/search` | ✅ 소윤 (main) | real 확인됨 (12/27 Node 200, 12/28 에뮬레이터 "서버 확인" ✅) | — | ✅ (팀 DB 공식 활동은 "멋쟁이사자처럼 대학" 등 적음) |
+| 최근 쓴 역할 | 읽기 | Supabase `experience` select (보관소 첫 쪽) | ✅ 소윤 (RLS 본인) | real 확인됨 (보관소 목록 12/27 웹·에뮬레이터) | — | ✅ |
+| 경험 저장 | 쓰기 | Supabase `experience` insert | ✅ 소윤 (db/000 제약·권한) | real 확인됨 (12/27 하영 저장 2건, DB 읽기 확인) | 💰 (아래 질문 생성) | ✅ (💰 1회) |
+| 질문 생성 (저장 뒤) | 쓰기(서버) | DB 트리거 → 웹훅 → 재현 서버 → `question_batch`·`question` | ✅ 재현 (Vault 12/27) | real 확인됨 (12/27 batch 완료 7~11초, 앱 질문 화면) | 💰 | ✅ |
+| 질문 상태·목록 읽기 | 읽기 | Supabase `question_batch`·`question` | ✅ 재현 (RLS) | real 확인됨 (12/27 에뮬레이터 `done` 4개) | — | ✅ |
+| 경험 수정 | 쓰기 | Supabase `experience` update `eq(updated_at)` | ✅ 소윤 (`experience_touch_updated_at_trg`) | real 코드 있음 (가짜 세션에서 충돌까지 확인, real 미확인) | — (insert 만 질문 생성) | 🔶 |
+| 저장 완료 요약 | 읽기 | Supabase `experience` (`useMyExperience`) | ✅ 소윤 | real 코드 있음 (가짜 세션 에뮬레이터 확인) | — | 🔶 |
+| 연락처 검사 (직접 입력·공개 전) | 읽기 | 서버 `POST /v1/pii-check` | ✅ 소윤 (main) | **mock만** (`repos.pii` = mock, `src/api/index.ts`) | — | ❌ |
+| 공개 (07a-② 대신 경험 상세에서) | 쓰기(서버) | 서버 `/v1/publish/preview`·`/confirm` → 웹훅 → 임베딩 | ✅ 소윤·재현 | real 확인됨 (12/27 하영 「테스트용3」 익명 공개, 임베딩 1024차원) | — | ✅ |
+| 정리 확인 AI (칩 뽑기) | 읽기(서버) | 서버 `POST /summarize` | ❌ 없음 (소윤 미구현) | mock만 (`repos.recordAi`) | (생기면 💰) | ❌ |
+| 더 적어보기 답 저장 | 쓰기(서버) | 서버 `POST /v1/questions/{id}/answer` → `question.answer` | ✅ 재현 | real 코드 있음 (`real/questions.ts`, 화면 없음) | — | ❌ (화면 없음) |
+| 리마인드 설정 저장 | 쓰기 | Supabase `notification_setting.reminders` (db/001:130) | ✅ 재현 (발송 #40) | 없음 | — | ❌ |
+| 푸시 권한·토큰 | 쓰기 | Supabase `push_device` | ✅ 재현 (db/001) | 없음 (TODO P2-T10b) | — | ❌ |
+| 회차 기록 저장 | 쓰기 | Supabase `experience_log` insert (앱 UUID) | ✅ 소윤 (단 칸이 명세와 다름 B-14) | 없음 (T5c) | — | ❌ |
+| 회차 기록 읽기·지우기 | 읽기·쓰기 | Supabase `experience_log` select·delete | ✅ 소윤 | 없음 | — | ❌ |
+| 흐름 요약 | 읽기(서버) | 서버 `POST /flow-summary` | ❌ 없음 (소윤 미구현) | mock만 | (생기면 💰) | ❌ |
+| 2일째 쓰다 만 기록 알림 | — | 폰 로컬 알림 (`draftReminder.ts`) | 서버 없음 (설계상) | 코드 있음, 권한이 있을 때만 예약 (권한 요청이 아직 없음) | — | ❌ |
+
+**real 확인됨: 7 / 18** (임시저장·공식 활동 검색·최근 역할·경험 저장·질문 생성·질문 읽기·공개)
+
+---
+
+## 8. 기록 데모 순서 (에뮬레이터 real, 5분)
+
+**미리 할 것** (회의 10분 전)
+1. 재현 서버(맥 + ngrok) 켜져 있는지 — 앱 설정 → "서버 확인 (GET 만)" ✅
+2. 에뮬레이터 앱 **완전히 다시 켜기** (오래 켜 둔 세션 정리. 12/28 시간 제한 넣었지만 데모는 새로)
+3. 탐색에서 「테스트 책축제 스텝」을 한 번 열어 관련 경험 캐시 데우기 (첫 조회 약 20초)
+4. 💰 카운터 0으로 (설정 → "💰 카운터 0으로")
+5. 새로 저장할지 정하기 — 저장하면 💰 1회 + 팀 DB 에 기록 1개
+
+| # | 화면 | 보여줄 것 | 데이터가 어디서 |
+|---|---|---|---|
+| 1 | 홈 → 기록하기 → 1단계 | 상태·활동명, 공식 활동 "멋쟁" 검색 → 결과 | **소윤 서버** (`/activities/search`) |
+| 2 | 2~3단계 | 분야 고르기 → 칩 바뀜, 분야 바꾸면 확인 창 · 최근 쓴 역할 칩 · 기간(진행 중이면 잠김) | 앱 + **real DB** (최근 역할) |
+| 3 | 4단계 | 공통·분야 칩, 4개째 토스트, 직접 입력, 칩별 한 줄 | 앱 |
+| 4 | 5~7단계 | 조건 4축, 상황·감정, 문장 틀 "~했지만 ~했어" | 앱 |
+| 5 | 저장하기 💰 | 저장 완료 요약 → 경험 보기 | **real DB** insert → **재현 서버** 질문 생성 (💰 1회) |
+| 6 | 경험 → 이 경험의 질문 | "준비 중" → 10초 안팎에 질문 4개 | **real DB** (`question_batch`·`question`) ← **재현 서버**가 씀 |
+| 7 | 탐색 | 미리 데운 「테스트 책축제 스텝」 해볼 것 → 관련 경험 카드 → 카드 상세 → 반응 | **재현 서버** (`/related`, `/cards`, `/reactions`) |
+| 8 | 경험 상세 → 공개 설정 | 미리보기(가림 제안) — 확정은 안 누름(이미 「테스트용3」 공개됨) | **소윤 서버** (`/publish/*`) |
+| 9 | (말로만) 아직 mock | 정리 확인 화면, 흐름 요약, 회차 기록, 연락처 검사, 리마인드 | **mock / 없음** |
+
+- 저장(5)을 빼면 💰 0회 데모: 6은 기존 「테스트 책축제 스텝」의 질문 화면으로 대신
+- 실패하면: 서버 확인 ❌ → 재현 서버 꺼짐 (NETWORK 가 정상) / "불러오는 중"이 15초 넘으면 에러 + 다시 시도가 뜸 → 다시 시도
