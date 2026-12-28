@@ -15,6 +15,7 @@ from .related.router import router as related_router
 from .analysis.router import router as analysis_router
 from .questions import sweep
 from .notifications import scheduler as notify_scheduler
+from .activity_page.router import router as activity_page_router
 from .activities import router as activities_router
 from .publish.router import router as publish_router
 from .pii import router as pii_router
@@ -48,6 +49,7 @@ if settings().cors_origins:
 app.include_router(questions_router, prefix="/v1")
 app.include_router(embedding_router, prefix="/v1")
 app.include_router(related_router, prefix="/v1")
+app.include_router(activity_page_router, prefix="/v1")   # 재현. /activities/saved 가 소윤 /activities/{id}/… 보다 먼저 맞게 앞에 둔다
 app.include_router(activities_router, prefix="/v1")   # 소윤
 app.include_router(publish_router, prefix="/v1")      # 소윤
 app.include_router(pii_router, prefix="/v1")          # 소윤

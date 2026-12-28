@@ -50,5 +50,8 @@ def body(type_: str, count: int = 1, activity_name: str | None = None, payload: 
             return "당분간 질문과 답변을 남길 수 없어요"
     if type_ == "restriction_lifted":
         return "이제 다시 질문하고 답변할 수 있어요"
+    if type_ == "activity_new":          # 공식 활동 이름은 공개된 목록의 이름이라 문구에 넣어도 된다. TODO(기획): 문구
+        a = str(p.get("activity_name") or "").strip()
+        return f"담아둔 「{a}」에 새 경험이 {count}개 올라왔어요" if a else f"담아둔 활동에 새 경험이 {count}개 올라왔어요"
     return FALLBACK      # 모르는 종류 (verification, 커피챗 등 아직 안 만드는 것)
 

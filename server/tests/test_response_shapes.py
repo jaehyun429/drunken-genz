@@ -11,6 +11,8 @@ def test_my_endpoints_declare_response_models():
             ("/v1/questions/{question_id}/answer", "post"): "AnswerOut",
             ("/v1/questions/regenerate", "post"): "BatchStarted", ("/v1/questions/retry", "post"): "BatchStarted",
             ("/v1/search", "get"): "SearchOut",
+            ("/v1/activities/saved", "get"): "SavedActivitiesOut", ("/v1/activities/{activity_id}/page", "get"): "ActivityPageOut",
+            ("/v1/activities/{activity_id}/save", "put"): "ActivitySaveOut", ("/v1/activities/{activity_id}/save", "delete"): "ActivitySaveOut",
             # 소윤
             ("/v1/activities/search", "get"): "ActivitySearch",
             ("/v1/pii-check", "post"): "PiiCheck",
