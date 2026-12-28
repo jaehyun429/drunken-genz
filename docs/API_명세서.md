@@ -403,7 +403,7 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 | 컬럼 | 타입 |
 |---|---|
 | experience_id, user_id | uuid, 유니크 |
-| chip | text — 도움이 됐어요 / 관련성이 부족해요 (프로토타입 EXP-02-⑥ 12/10) `[v0.3.13]`. 예전 나도 그랬어 / 나는 반대였어 / 다른 상황이었어 도 받음 (없앨지는 `TODO(기획)`) |
+| chip | text — 도움이 됐어요 / 관련성이 부족해요 (프로토타입 EXP-02-⑥ 12/10) `[v0.3.13]`. 이 둘로 확정, 예전 나도 그랬어 / 나는 반대였어 / 다른 상황이었어 는 새로 안 받음 `[v0.3.17]`. 이미 남긴 예전 반응은 행이 남아 `my_reaction` 으로 내려갈 수 있음 (DB 제약은 다섯 그대로) |
 | note | text, nullable. 1~80자 (`TODO(기획)`: 길이) `[v0.3.6]` |
 | created_at, updated_at | timestamptz `[v0.3.6]` |
 
@@ -680,7 +680,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 ```
 같은 카드 다시 보내면 교체. 작성자 알림 없음 (작성자는 카드 상세에서 '도움이 됐어요' 개수만 봄).
 - 응답 `{ "experience_id": "uuid", "chip": "...", "note": "..." | null }` `[v0.3.6]`
-- `chip` 이 다섯(새 둘 + 예전 셋) 밖이거나 `note` 가 80자 초과 → 400 `VALIDATION_FAILED` (`details.field`). 안 보이는 카드(없음·비공개·차단) → 404. 내 카드 → 400 (`details.field = "experience_id"`, `TODO(기획)`: 내 카드 반응 허용 여부) `[v0.3.6]`
+- `chip` 이 둘 밖이거나 (예전 셋 포함 `[v0.3.17]`) `note` 가 80자 초과 → 400 `VALIDATION_FAILED` (`details.field`). 안 보이는 카드(없음·비공개·차단) → 404. 내 카드 → 400 (`details.field = "experience_id"`, `TODO(기획)`: 내 카드 반응 허용 여부) `[v0.3.6]`
 
 ### Q&A (소윤) `[12/27]`
 
