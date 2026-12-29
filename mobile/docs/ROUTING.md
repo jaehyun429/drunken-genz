@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.18 (2026-12-29, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.19 (2026-12-29, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -246,7 +246,8 @@ app/
 |---|---|---|---|
 | `new_question` | `experience_id, qa_id` | `/card/{experience_id}?qa={qa_id}` | 내 카드 상세 → 답하기 버튼 |
 | `answer` | `experience_id, qa_id` | `/card/{experience_id}?qa={qa_id}` | |
-| `helpful` | 생성 코드 없음 | 임시 `/notifications` | 18:00 발송 규칙만 있음. 목적지 후보: reach 화면 → TODO(기획) |
+| `helpful` | `experience_id, qa_id` (db/009) | `/card/{experience_id}?qa={qa_id}` (12/29 하영 OK) | 작성자 답변에 👍 — 내 카드의 그 Q&A 로. 18:00 발송 |
+| `activity_new` | `activity_id, activity_name` (db/012) | `/activity/{activity_id}` (12/29 하영 OK) | 담아둔 활동에 새 경험. 문구는 앱 `inboxText.ts` |
 | `saved` | 생성 코드 없음 | 임시 `/notifications` | 문구 "오늘 N명이 내 경험을 담았어요"(18:00) → 남이 내 카드를 담은 알림. 목적지 후보: reach 화면 → TODO(기획) |
 | `related_found` | `question_ids[]` | 1개: `/question/{id}` · 여러 개: **임시 `/question/{question_ids[0]}`** | 대상은 `notify_on_related` 켠 질문이지 담은 질문이 아님 → 보관소 담은 질문으로 보내면 안 보일 수 있음. 여러 개일 때 목적지 → R-8 |
 | `reminder` | `experience_id` | `/experience/{id}/log/new` | **서버 푸시만** (진행 중 활동, 그 주에 회차 기록 있으면 안 보냄). 누를 때 이미 끝난 활동이면 회차 화면이 "끝난 활동이에요" |
@@ -324,6 +325,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v0.3.19 5장 알림 목적지: `helpful` → `/card/{experience_id}?qa=`, `activity_new` → `/activity/{activity_id}` (하영 OK) |
 | 2026-12-29 | v0.3.18 주소 변경 없음. 보관소 '담은 활동' 은 `?section=questions` 안 묶음(새 section 값 안 만듦), 홈 '더 적어보기' → `/question/[id]/answer` (N8) |
 | 2026-12-29 | v0.3.17 주소 변경 없음. 저장 완료 → (진행 중) 리마인드 요일·시간 `/settings/reminder/[experienceId]` 나가는 길, 푸시 권한은 리마인드 '받기' 때 처음 한 번 (N2) |
 | 2026-12-28 | v0.3.16 ACT-01 `/activity/[id]` 추가 (하영 OK): 4장 표·3장 트리·F8 흐름. id 만 주소에, 더보기는 화면 안 |

@@ -23,7 +23,8 @@ export function hrefForNotification(data: NotificationData | null | undefined): 
   const payload = (data?.payload && typeof data.payload === 'object' ? data.payload : {}) as Record<string, unknown>;
   switch (data?.type) {
     case 'new_question':
-    case 'answer': {
+    case 'answer':
+    case 'helpful': {
       const experienceId = str(payload.experience_id);
       if (!experienceId) return INBOX;
       const qaId = str(payload.qa_id);
@@ -39,9 +40,13 @@ export function hrefForNotification(data: NotificationData | null | undefined): 
       const experienceId = str(payload.experience_id);
       return experienceId ? `/experience/${seg(experienceId)}/log/new` : INBOX;
     }
+    case 'activity_new': {
+      const activityId = str(payload.activity_id);
+      return activityId ? `/activity/${seg(activityId)}` : INBOX;
+    }
     case 'draft':
       return '/record';
-    // helpful·saved: 생성 코드 없음, 목적지 TODO(기획) (reach 화면 후보). verification·커피챗: 기능 없음
+    // saved: 목적지 TODO(기획) (reach 화면 후보). verification·커피챗·신고 알림: 알림함
     default:
       return INBOX;
   }

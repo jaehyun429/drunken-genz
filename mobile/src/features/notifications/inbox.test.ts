@@ -42,6 +42,6 @@ describe('알림 행', () => {
 
   it('누르면 갈 곳은 deeplink.ts 한 곳 (푸시와 같은 규칙)', () => {
     expect(hrefForNotification({ type: 'reminder', payload: { experience_id: 'e1' } })).toBe('/experience/e1/log/new');
-    expect(hrefForNotification({ type: 'activity_new', payload: { activity_id: 'a1' } })).toBe('/notifications');
+    expect(hrefForNotification({ type: 'activity_new', payload: { activity_id: 'a1' } })).toBe('/activity/a1');
   });
 });

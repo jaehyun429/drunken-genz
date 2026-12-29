@@ -18,7 +18,8 @@ const FAKES: { label: string; data: NotificationData }[] = [
   { label: 'related_found (2개)', data: { type: 'related_found', payload: { question_ids: [MOCK_ID.question, 'q-2'] } } },
   { label: 'reminder', data: { type: 'reminder', payload: { experience_id: MOCK_ID.experience } } },
   { label: 'draft (로컬)', data: { type: 'draft', payload: {} } },
-  { label: 'helpful', data: { type: 'helpful', payload: {} } },
+  { label: 'helpful', data: { type: 'helpful', payload: { experience_id: MOCK_ID.card, qa_id: MOCK_ID.qa } } },
+  { label: 'activity_new', data: { type: 'activity_new', payload: { activity_id: 'act-1', activity_name: '대학 축제 운영' } } },
   { label: '모르는 종류', data: { type: 'brand_new_type', payload: {} } },
 ];
 
