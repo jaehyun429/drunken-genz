@@ -10,24 +10,26 @@ import { questionMemo } from '@/features/explore/memo';
 import { useUpdateQuestion } from '@/features/question/hooks';
 import { startRecordForQuestion } from '@/features/record/startForQuestion';
 import type { MyExperience, MyQuestion } from '@/models';
-import { BLOCKS_SUPPORTED } from '@/three';
+import { BLOCKS_SUPPORTED } from '@/three/lite';
 import { Box, Chip, ChipWrap, Hint, LinkText, Sheet, SubLabel, TypeTag, WIRE, WireButton } from '@/ui/wire';
 
-import { BlockView } from '../blocks/BlockView';
+import { LazyBlockView } from '../blocks/lazyBlockView';
 import { ViewToggle, type ArchiveView } from '../blocks/ViewToggle';
 import { useArchive, VISIBILITY_LABEL, type SavedFilter } from '../useArchive';
 import { useExperienceMenu } from '../useExperienceMenu';
+import { useBlocks3d } from '../useBlocks3d';
 import { DRAFT_BLOCK_ID, useTower } from '../useTower';
 
 export function ArchiveScreen() {
   const a = useArchive();
-  // ARC-① 3D ↔ 리스트 (ROUTING 4.2 ?view=). 3D 가 안 되는 기기(폰, expo-gl 전)는 늘 리스트
+  const b3d = useBlocks3d();
+  // ARC-① 3D ↔ 리스트 (ROUTING 4.2 ?view=). 3D 를 못 띄우는 기기(GL 실패·시간 초과)는 리스트 (12/29)
   const params = useLocalSearchParams<{ view?: string }>();
-  const view: ArchiveView = BLOCKS_SUPPORTED && params.view !== 'list' ? 'block' : 'list';
+  const view: ArchiveView = b3d.available && params.view !== 'list' ? 'block' : 'list';
   const showBlocks = view === 'block' && a.section === 'experiences' && a.list.isSuccess;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: WIRE.white }} edges={['top']}>
-      {showBlocks ? <BlocksPart a={a} /> : null}
+      {showBlocks ? <BlocksPart key={b3d.mountKey} a={a} b3d={b3d} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 }}>
         <Text style={{ flex: 1, fontSize: 22, fontWeight: '700', color: WIRE.ink }}>내 경험</Text>
         <View style={{ flexDirection: 'row', gap: 16 }}>
@@ -40,9 +42,15 @@ export function ArchiveScreen() {
         <Tab label={`내 경험 ${a.total}`} active={a.section === 'experiences'} onPress={() => a.setSection('experiences')} />
         <Tab label={`담은 질문 ${a.keptCount}`} active={a.section === 'questions'} onPress={() => a.setSection('questions')} />
       </View>
-      {BLOCKS_SUPPORTED && a.section === 'experiences' ? (
+      {b3d.available && a.section === 'experiences' ? (
         <View style={{ paddingHorizontal: 16, paddingTop: 12, alignItems: 'flex-end' }}>
           <ViewToggle view={view} onChange={(next) => router.setParams({ view: next })} />
+        </View>
+      ) : null}
+      {BLOCKS_SUPPORTED && b3d.failureText && a.section === 'experiences' ? (
+        <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+          <Hint>{b3d.failureText} — 리스트로 보여드려요</Hint>
+          {__DEV__ ? <LinkText title="개발용 · 3D 다시 시도" onPress={b3d.retry} /> : null}
         </View>
       ) : null}
       {showBlocks ? null : (
@@ -66,7 +74,7 @@ function Tab({ label, active, onPress }: { label: string; active: boolean; onPre
 
 
 // ARC-01 3D 뷰. 화면 전체 뒤에 깔리고 머리말·탭은 그 위에 얹힌다
-function BlocksPart({ a }: { a: A }) {
+function BlocksPart({ a, b3d }: { a: A; b3d: ReturnType<typeof useBlocks3d> }) {
   const focused = useIsFocused();
   const [menuFor, setMenuFor] = useState<MyExperience | null>(null);
   const menu = useExperienceMenu(() => setMenuFor(null));
@@ -76,7 +84,21 @@ function BlocksPart({ a }: { a: A }) {
     id === DRAFT_BLOCK_ID ? a.resumeDraft() : router.push({ pathname: '/record/activity', params: { editId: id } } as unknown as Href);
   return (
     <>
-      <BlockView items={tower.items} active={focused} onOpen={a.openExperience} onContinue={continueWriting} onMenu={(id) => void tower.experienceFor(id).then(setMenuFor)} />
+      <LazyBlockView
+        items={tower.items}
+        active={focused}
+        onOpen={a.openExperience}
+        onContinue={continueWriting}
+        onMenu={(id) => void tower.experienceFor(id).then(setMenuFor)}
+        onStats={b3d.onStats}
+        onUnavailable={b3d.onUnavailable}
+      />
+      {__DEV__ ? (
+        <View style={{ position: 'absolute', left: 8, bottom: 8, right: 8, gap: 4 }} pointerEvents="box-none">
+          {b3d.hud ? <Text style={{ fontSize: 11, color: b3d.hud.over ? '#B00020' : '#333', backgroundColor: 'rgba(255,255,255,0.7)', alignSelf: 'flex-start', paddingHorizontal: 4 }}>{b3d.hud.text}</Text> : null}
+          <LinkText title="개발용 · GL 실패 흉내" onPress={b3d.simulateFailure} />
+        </View>
+      ) : null}
       <MenuSheet e={menuFor} items={menuFor ? menu.itemsFor(menuFor) : []} onClose={() => setMenuFor(null)} />
     </>
   );

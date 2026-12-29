@@ -1,31 +1,71 @@
-// 경험 블록 탑 (웹). 천천히 돌다가 블록을 길게 누르면 위아래가 벌어지고 onSelect 를 부른다 (피그마 ARC-01·02a)
+// 경험 블록 탑 (웹·폰 같은 코드 — 3D 라이브러리는 r3f.ts / r3f.native.ts 가 플랫폼별로). 천천히 돌다가 블록을 길게 누르면 위아래가 벌어지고 onSelect 를 부른다 (피그마 ARC-01·02a)
 // 이동·카드·시트는 앱 화면이 한다
 /* eslint-disable react/no-unknown-property -- <primitive> 같은 3D 태그의 속성을 HTML 속성으로 오해한다 */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View, type ViewStyle } from 'react-native';
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Platform, Text, View, type ViewStyle } from 'react-native';
 
 import { loadBlockAssets, type BlockAssets } from './assets';
-import type { BlockSceneProps } from './BlockScene.types';
+import type { BlockSceneFailure, BlockSceneProps } from './BlockScene.types';
 import { CAMERA_TILT, cameraDistance, cameraYFor } from './camera';
 import { assignBlocks } from './display';
+import { simulateGlFailure } from './devFlags';
 import { createTowerGestures, type TowerGestures } from './gestures';
 import { towerHeight, towerLayout } from './layouts/tower';
 import { createTowerMotion, type TowerMotion } from './motion';
 import { Background, BlobShadow, Lights, useStats } from './parts';
 import { Canvas, THREE, useFrame, useThree } from './r3f';
 import { createTowerMeshes } from './towerMeshes';
-import { DEFAULT_TUNING, SCENE_CAMERA } from './tuning';
+import { DEFAULT_TUNING, SCENE_CAMERA, SCENE_START_TIMEOUT_MS } from './tuning';
 
-export const BLOCKS_SUPPORTED: boolean = true;
+export { BLOCKS_SUPPORTED } from './lite';
 
 const FILL: ViewStyle = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 };
-// 웹에서 끌 때 페이지가 같이 움직이거나 글자가 선택되지 않게
-const NO_BROWSER_GESTURE = { touchAction: 'none', userSelect: 'none', cursor: 'grab' } as unknown as ViewStyle;
+// 웹에서 끌 때 페이지가 같이 움직이거나 글자가 선택되지 않게 (폰엔 없는 속성이라 웹만)
+const NO_BROWSER_GESTURE = (Platform.OS === 'web' ? { touchAction: 'none', userSelect: 'none', cursor: 'grab' } : {}) as unknown as ViewStyle;
 const noStats = () => {};
 
-export function BlockScene({ blocks, selectedId, onSelect, active, replayKey = 0, onStats = noStats }: BlockSceneProps) {
+// 캔버스 안 에러 (GL 컨텍스트 실패·셰이더 컴파일 등). r3f 는 캔버스 안 에러를 바깥 트리로 다시 던진다
+class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    if (__DEV__) console.warn('[3D] 캔버스 에러 → 리스트로', error);
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+// 개발용 GL 실패 흉내 (devFlags)
+function FailForDev(): null {
+  if (simulateGlFailure()) throw new Error('개발용 GL 실패 흉내');
+  return null;
+}
+
+export function BlockScene({ blocks, selectedId, onSelect, active, replayKey = 0, onStats = noStats, onUnavailable }: BlockSceneProps) {
   const [assets, setAssets] = useState<BlockAssets | null>(null);
   const [failed, setFailed] = useState(false);
+  const glReady = useRef(false);
+  // 한 번만 알림 (에러·시간 초과가 겹쳐도). 콜백은 ref 로 — 바뀌어도 타이머를 다시 걸지 않게
+  const reported = useRef(false);
+  const unavailable = useRef(onUnavailable);
+  useEffect(() => {
+    unavailable.current = onUnavailable;
+  }, [onUnavailable]);
+  const [fail] = useState(() => (reason: BlockSceneFailure) => {
+    if (reported.current) return;
+    reported.current = true;
+    unavailable.current?.(reason);
+  });
+
+  // GL 컨텍스트가 시간 안에 안 생기면 이 기기에선 못 띄운다고 봄
+  useEffect(() => {
+    const timer = setTimeout(() => !glReady.current && fail('timeout'), SCENE_START_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [fail]);
   const [motion] = useState(createTowerMotion);
   const [gestures] = useState(() => createTowerGestures(motion));
 
@@ -36,22 +76,37 @@ export function BlockScene({ blocks, selectedId, onSelect, active, replayKey = 0
     let alive = true;
     loadBlockAssets().then(
       (loaded) => alive && setAssets(loaded),
-      () => alive && setFailed(true),
+      () => {
+        if (!alive) return;
+        setFailed(true);
+        fail('assets');
+      },
     );
     return () => {
       alive = false;
     };
-  }, []);
+  }, [fail]);
 
   return (
     <View style={[FILL, NO_BROWSER_GESTURE]} accessibilityLabel={`경험 블록 ${blocks.length}개`} testID="block-scene" {...gestures.panHandlers}>
       <View style={[FILL, { pointerEvents: 'none' }]}>
-        <Canvas flat dpr={[1, 2]} camera={{ near: 0.1, far: 300, fov: SCENE_CAMERA.fov }} frameloop={active ? 'always' : 'never'}>
-          <Background />
-          <Lights tuning={DEFAULT_TUNING} />
-          <BlobShadow />
-          {assets ? <Tower assets={assets} motion={motion} gestures={gestures} blocks={blocks} selectedId={selectedId} replayKey={replayKey} onStats={onStats} /> : null}
-        </Canvas>
+        <SceneBoundary onError={() => fail('error')}>
+          <Canvas
+            flat
+            dpr={[1, 2]}
+            camera={{ near: 0.1, far: 300, fov: SCENE_CAMERA.fov }}
+            frameloop={active ? 'always' : 'never'}
+            onCreated={() => {
+              glReady.current = true;
+            }}
+          >
+            <FailForDev />
+            <Background />
+            <Lights tuning={DEFAULT_TUNING} />
+            <BlobShadow />
+            {assets ? <Tower assets={assets} motion={motion} gestures={gestures} blocks={blocks} selectedId={selectedId} replayKey={replayKey} onStats={onStats} /> : null}
+          </Canvas>
+        </SceneBoundary>
       </View>
       {failed ? <Text style={{ textAlign: 'center', marginTop: 200 }}>블록을 불러오지 못했어요</Text> : null}
     </View>

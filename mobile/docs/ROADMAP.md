@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.58 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.59 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -242,7 +242,14 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - 발견: 하영 계정 패턴 1개가 12/28 18:49 에 '아니에요'(hidden) — Claude 는 안 눌렀음, 하영 확인 대기
   - ✅ ACT-01·01a `/activity/[id]` (ROUTING v0.3.16, 하영 OK): 재현 #55 `page`·`save`. 정보·담기·해봤어요(공식 활동 미리 선택 draft)·후기·Q&A(화면 안 더 불러오기)·경험 적음(알려드릴까요·비슷한 활동·먼저 남기기). 찾아보기 공식 활동 행·장르·혹시 이 활동인가요 → 여기. 에뮬레이터 real: 멋쟁이사자처럼 대학(경험 적음) · 기록 미리 선택. 남은 것: 경로(서버 없음)·보관소 '담은 활동' 섹션·1단계에 공식 활동 이름 표시('연결됨'으로만 보임)
   - 보류 (회의 안건): `/reach`(VAL-01, 서버·기획 없음) · EXP-DT 내보내기(폰 3D 와 같은 빌드, 회의 뒤) · 반응 칩 2개(지은 확인) · Q&A 는 하영이 QA 명세 주면 같은 방식으로
-- [ ] **폰 3D (expo-gl)** (회의 뒤, 12/28 계획만 — 아직 설치·빌드 안 함)
+- [x] **폰 3D (expo-gl)** (12/29 2차-a 빌드, 하영 OK) — 아래 12/28 계획대로 + 결과
+  - **결과**: `npx expo install` expo-gl ~58.0.4 · expo-file-system ~58.0.18(r3f native polyfill 이 씀) · expo-print · expo-sharing · expo-device → `npm run android:build -- --no-bundler` 50초 BUILD SUCCESSFUL. `app.json` 은 그대로 (expo install 이 넣은 expo-sharing 플러그인 = 공유받기 전용이라 되돌림)
+  - **처음 켰을 때 앱 전체가 죽음** → 원인: r3f native(CJS) 가 `require('three')` → `three.cjs` → `process.emitWarning` (Hermes 에 없음). 고침: `metro.config.js` resolveRequest 로 모든 플랫폼 `three` = `three/build/three.module.js` 한 벌 (3D 세션 메모 줄에 예외 1개 적음). 폰 번들에 three.module.js 하나, three.cjs 없음 확인
+  - **3D 가 고장 나도 앱이 안 죽게**: 3D 모듈은 보관소 3D 보기일 때만 지연 로딩 (`features/archive/blocks/lazyBlockView.tsx`, React.lazy + 불러오기 에러 경계 → `onUnavailable('load')`), `/dev/lab3d` 도 지연 로딩. 시작 때 필요한 값은 `@/three/lite` (three 안 불러옴). 테스트 `lazyBlockView.test.tsx` "3D 모듈 import 가 throw 해도 리스트". three·r3f 를 `src/three` 밖에서 import 하는 곳 없음
+  - **리스트 자동 전환**: `BlockScene onUnavailable` = 캔버스 에러 경계(error) · 에셋 실패(assets) · GL 10초 안에 안 뜸(timeout, `SCENE_START_TIMEOUT_MS`) · 불러오기(load) → 보관소가 리스트 + "이 폰에서 3D 를 띄우지 못했어요", 이번 실행 동안 기억 (`useBlocks3d`). 개발: 'GL 실패 흉내'·'3D 다시 시도'·HUD (`PERF_BUDGET` 와 비교, 넘으면 빨강, 1초에 한 번)
+  - **에뮬레이터 확인 (-gpu host, 참고용)**: 탑 뜸 · 길게 누르기 → 카드 · GL 실패 흉내 → 리스트 → 다시 시도 → 탑. **HUD: draw 8/7 (예산 넘음) · tris 5.5k/20k · fps 59~60**. 웹(헤드리스 크롬, 실제 시간): draw 7/7 · tris 4.9k · fps 60
+  - **3D 세션에 알릴 것**: 폰은 draw 8 — 웹과 데이터가 같은데 폰에만 임시저장 나무 블록이 하나 더 있음 → 나무 모양이 하나 늘면 묶음이 하나 늘어나는 듯 (SPEC 5장 '경험 수가 늘어도 draw call 은 늘면 안 된다'). 원인·고치기는 3D 세션 (src/three)
+  - 남은 것: 실기기 성능표(P6-T1, SPEC D7) · 헤드리스 크롬 `--virtual-time-budget` 은 10초 타이머를 먼저 돌려 timeout 으로 리스트가 됨 (확인 도구 문제, 실제 시간이면 정상)
   - 패키지: `npx expo install expo-gl` → SDK 58 표(`expo/bundledNativeModules.json`)와 공식 문서 권장 **`~58.0.4`**. `expo-asset ~58.0.21` 은 이미 있음. r3f 9.8.2 peer = `expo-gl >=11`, `expo-asset >=8.4`, `expo-file-system >=11`(모두 optional), `react >=19 <19.4`(우리 19.3 ✅), `react-native >=0.78`(0.88 ✅) → `expo-file-system` 도 `npx expo install` 로 SDK 58 버전(`~58.0.18`). 근거: docs.expo.dev gl-view (v58.0.0), r3f 설치 문서 React Native 절
   - 코드: `src/three/r3f.native.ts` 에서 `@react-three/fiber/native` (r3f 문서: native 는 이 경로로), `BlockScene.native.tsx` 를 웹 BlockScene 과 같은 props 로. metro `assetExts` 에 png·jpg·glb 는 이미 기본+glb ✅. GLB 안 텍스처는 RN 에서 사라지는 문제 → 지금처럼 형태 GLB·텍스처 PNG 분리 유지 (SPEC 8장). **3D 세션 담당 (`src/three`)** — 앱 쪽은 `ArchiveScreen` 의 리스트 전환만
   - 개발 빌드 **다시 만들어야 함**: expo-gl 은 네이티브 모듈인데 12/20 개발 빌드엔 없음 (Expo Go 엔 들어 있지만 우리는 개발 빌드). `npm run android:build` (JDK 17). 예상: gradle 캐시가 있어 5~15분 (실측 아님, 첫 빌드 기준 추정). 빌드 뒤 에뮬레이터에 다시 설치
@@ -294,7 +301,8 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
     - **주소를 늘리지 않음**: '담은 활동' 은 새 탭(`?section=activities`) 대신 '담은 질문' 영역 위 묶음. 따로 탭이 필요하면 ROUTING 먼저
     - 에뮬레이터 real (읽기만): 홈 '더 적어보기' 2개(AISW마에스트로) → 답하기 시트(빈 칸·0/80·저장 꺼짐) → 저장 없이 닫음 · 담은 활동은 하영 계정 `{"items":[]}` 라 안 보임(맞음)
     - **하영이 누를 것**: ① 홈 → 더 적어보기 질문 → 한 줄 → 저장 → 홈에서 빠짐 ② 찾아보기 → 활동 페이지 → 담기 → 내 경험 → 담은 질문 → 위에 '담은 활동 1' → 누르면 활동 페이지
-- **2차 (1차 뒤 하영 OK)** — 새 개발 빌드 한 번: expo-gl(폰 3D) · expo-print·expo-sharing(EXP-DT) · 푸시 토큰(T10b, EAS projectId·FCM — eas login·Firebase 는 하영 계정 단계)
+- **2차-a (12/29 끝)** expo-gl·expo-print·expo-sharing·expo-device 빌드 → 폰 3D(위)·EXP-DT 내보내기. **2차-b (대기)** 푸시 토큰·EAS projectId·Firebase — Expo·Firebase 계정 명의 정해지면
+- ~~**2차 (1차 뒤 하영 OK)** — 새 개발 빌드 한 번: expo-gl(폰 3D) · expo-print·expo-sharing(EXP-DT) · 푸시 토큰(T10b, EAS projectId·FCM — eas login·Firebase 는 하영 계정 단계)~~
 - [ ] **T10b** 원격 푸시 (P1-T7 에서 옮김): 푸시 토큰 → `push_device` upsert(시작·포그라운드 복귀, 로그아웃 시 delete) · 서버 알림 코드(`jaehyun/notification` 머지 필요) · FCM v1(Firebase)·APNs(유료 Apple Developer) 인증 정보 · EAS projectId
   - 완료 기준: 서버가 보낸 실제 푸시를 개발 빌드에서 눌러 5장 표대로 이동
 - [x] **T11** 서버 미구현 7개는 mock 저장소로 (`/profiles/{id}`·`/summarize`·`/flow-summary`·`/qa`·`/qa/{id}/answer`·`/qa/{id}/helpful`·`/reports`). 서버가 생기면 저장소만 교체
@@ -391,6 +399,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.59: 2차-a 빌드 — 폰 3D(지연 로딩·리스트 자동 전환·HUD), metro three 한 벌, EXP-DT 내보내기 PDF·텍스트 |
 | 2026-12-29 | v2.0.58: 내 경험 가볍게 전부 (탑·알림 설정 20개 제한 해결) |
 | 2026-12-29 | v2.0.57: 알림 helpful·activity_new 목적지 |
 | 2026-12-29 | v2.0.56: N8 더 적어보기 답·홈 더 적어보기·보관소 담은 활동, 1차 끝 |

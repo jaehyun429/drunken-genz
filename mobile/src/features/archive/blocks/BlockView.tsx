@@ -22,12 +22,13 @@ type Props = {
   onContinue: (id: string) => void; // 미완성: 이어서 작성하기
   onMenu?: (id: string) => void; // ⋯
   onStats?: BlockSceneProps['onStats'];
+  onUnavailable?: BlockSceneProps['onUnavailable']; // 3D 를 못 띄움 → 화면이 리스트로
 };
 
 // 카드 자리. 선택한 블록의 바닥이 늘 화면 48% 에 온다 (src/three/tuning.ts SCENE_CAMERA.selectedBottomAt)
 const CARD_TOP = '51%';
 
-export function BlockView({ items, active, replayKey, onOpen, onContinue, onMenu, onStats }: Props) {
+export function BlockView({ items, active, replayKey, onOpen, onContinue, onMenu, onStats, onUnavailable }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const blocks = useMemo(() => items.map(({ id, title, genre, done }) => ({ id, title, genre, done })).reverse(), [items]);
   // 지워진 경험이 선택돼 있으면 선택 없음으로 본다
@@ -35,7 +36,7 @@ export function BlockView({ items, active, replayKey, onOpen, onContinue, onMenu
 
   return (
     <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, overflow: 'hidden' }}>
-      <BlockScene layout="tower" blocks={blocks} selectedId={selected?.id ?? null} onSelect={setSelectedId} active={active} replayKey={replayKey} onStats={onStats} />
+      <BlockScene layout="tower" blocks={blocks} selectedId={selected?.id ?? null} onSelect={setSelectedId} active={active} replayKey={replayKey} onStats={onStats} onUnavailable={onUnavailable} />
       {selected ? (
         <BlockCard
           item={selected}

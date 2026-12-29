@@ -39,6 +39,12 @@ export const MOTION = {
 // 길게 누르기 (피그마 ARC-⑤). moveSlop 넘게 움직이면 드래그
 export const PRESS = { longMs: 350, moveSlop: 8 } as const;
 
+// 성능 예산 (SPEC 5장) — 개발 HUD 가 비교
+export const PERF_BUDGET = { calls: 7, triangles: 20_000, fpsTarget: 60, fpsFloor: 30 } as const;
+
+// GL 컨텍스트가 이 안에 안 생기면 이 기기에선 3D 를 못 띄운다고 보고 리스트로 (12/29 폰 3D). 느린 기기 첫 컴파일을 생각해 넉넉히
+export const SCENE_START_TIMEOUT_MS = 10_000;
+
 // 앱 화면 카메라. 자리는 캔버스 위에서부터의 비율 (피그마 ARC-01·02a 에서 잰 값)
 // viewHeight: 처음 화면에 담는 높이 = 지붕 + 경험 5개. 더 높은 탑은 위에서부터 보이고 세로로 끌어 내려다본다
 export const SCENE_CAMERA = { fov: 30, fill: 0.56, minWidth: 4.4, rise: 0.14, viewHeight: 9, centerAt: 0.56, selectedBottomAt: 0.48, damping: 4 } as const;
