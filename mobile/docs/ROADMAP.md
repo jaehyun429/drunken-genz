@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.51 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.52 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -272,7 +272,10 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
     - 같이: 서버 분류 `moderation`(신고·이용 제한)·`activity_new` 가 앱 채널에 없던 것 추가 → `androidChannels.test.ts` 가 서버 `NOTIFICATION_CATEGORIES` 를 읽어 같은지 검사. **채널 추가는 이미 깔린 폰에선 앱 시작 때(권한 있으면) 생김**
     - 에뮬레이터 real: 질문/답변 끔 → `{qa:false}` · 푸시 끔 → `push_enabled:false` · 미뤄둔 경험 끔·켬 · **되돌림**: `push_enabled:true`, `types:{}` (원래 값)
     - 남은 것: 진행 중 활동 목록은 보관소 첫 쪽(20개)에서만, 글자 줄을 눌러도 스위치는 안 바뀜(디자인 때)
-  - [ ] **N4** 알림함 `/notifications` (`notification` 직접 읽기·읽음 처리, 누르면 `deeplink.ts` 표대로)
+  - [x] **N4** (12/29) 알림함 `/notifications` — `notification` 직접 읽기(최신순 20개씩, cursor `created_at|id`)·읽음 처리(RLS `notification_update` + `grant update (read)`, db/002:58)·모두 읽음·당겨서 새로고침, 누르면 `deeplink.ts` 표대로(갈 곳이 알림함이면 읽음만). 푸시를 눌렀을 때도 `notification_id` 로 읽음 (`notificationRouting.ts`, 로그인 전이면 뒤에)
+    - **실제 경로**: 저장소 `repos.inbox` (`src/api/real/inbox.ts`, 문구용 내 활동 이름은 `experience` 한 번 더 읽어 붙임 — new_question·reminder·helpful 만) · 문구 `features/notifications/inboxText.ts` (서버 `text.py` 와 같은 글 — 서버 주석 "알림함 문구는 앱이 만든다") · 로직 `useInboxScreen` · view `InboxScreen` · 개발용 가짜 알림은 `DevFakeNotifications`(__DEV__) · 안 읽은 수 `useUnreadCount` (홈 종 배지는 N6) · 테스트 `inbox.test.ts`
+    - 에뮬레이터 real: 하영 계정 알림 1개(related_found) 누름 → 질문 화면 + read true · 모두 읽음 → true · **되돌림**: 개발용 '모두 안 읽음으로' 로 read false (원래 값)
+    - ROUTING 5장 표에 없는 것 (지금은 표대로 알림함에 머묾): `helpful` 은 이제 payload `experience_id·qa_id` 가 있음(db/009) → `/card/{id}?qa=` 후보 · `activity_new`(db/012) → `/activity/{activity_id}` 후보 · 신고 알림 6종 → 알림함. **하영 OK 받으면 ROUTING 먼저**
   - [ ] **N5** 내 프로필 탭 + `/profile-edit` (학교 인증 전 공개 토글 잠김, 셋 다 공개면 "특정될 수 있어요")
   - [ ] **N6** 홈 나머지 (이번 주 기록 체크 — Asia/Seoul, 주 시작 임시 월요일 TODO(기획) · 미뤄둔 경험 · 질문 2개)
   - [ ] **N7** 설정 `/settings` (로그아웃 때 `push_device` 지우기는 코드만 — 토큰은 2차)
@@ -374,6 +377,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.52: N4 알림함 |
 | 2026-12-29 | v2.0.51: N3 알림 설정, moderation 채널 |
 | 2026-12-29 | v2.0.50: N2 알림 권한 + 리마인드 (REC-07a-④·09-④) |
 | 2026-12-29 | v2.0.49: 체크박스를 실제 상태로 맞춤(T5b·T5c·T5 서버·T6b·T6c·T7·T8·P5 T1~T3), T10 을 1차 N1~N8 로 나눔, 2차 빌드 묶음, 현재 위치 갱신 |

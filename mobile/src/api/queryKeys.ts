@@ -23,6 +23,12 @@ export const queryKeys = {
     all: ['logs'] as const,
     forExperience: (userId: string, experienceId: string) => ['logs', userId, experienceId] as const,
   },
+  // 알림함 (Supabase 직접, N4)
+  inbox: {
+    all: ['inbox'] as const,
+    list: (userId: string) => ['inbox', 'list', userId] as const,
+    unread: (userId: string) => ['inbox', 'unread', userId] as const,
+  },
   // 알림 설정 (Supabase 직접, N2·N3)
   notificationSettings: (userId: string) => ['notificationSettings', userId] as const,
   cards: {

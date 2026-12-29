@@ -388,7 +388,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
       { label: 'related_found → 질문', to: 'question', params: { id: MOCK_ID.question } },
       { label: 'reminder → 회차 기록', to: 'experienceLogNew', params: { id: MOCK_ID.experience } },
     ],
-    notes: ['목적지는 ROUTING 5장 표와 같음 (deeplink.ts)', '가짜 알림 버튼: 폰은 로컬 알림을 띄우고 누르면 이동, 웹은 누른 것처럼 바로 이동'],
+    notes: ['목적지는 ROUTING 5장 표와 같음 (deeplink.ts)', '문구는 서버 text.py 와 같게 앱이 만듦 (inboxText.ts)', '가짜 알림 버튼은 __DEV__ 에서만 목록 아래 (N4)'],
   },
   settings: {
     specId: '❓', name: '설정', route: '/settings', presentation: 'push',

@@ -1,4 +1,4 @@
-// /notifications 뼈대 + 개발용 "가짜 알림 보내기" (ROADMAP P1-T7a)
+// 개발용 "가짜 알림 보내기" (ROADMAP P1-T7a) — 알림함(InboxScreen) 아래 __DEV__ 에서만 보임 (N4 부터)
 // 폰: 로컬 알림을 바로 띄운다 → 누르면 진짜 알림처럼 notificationRouting 이 이동 (Expo Go 에서 리스너 경로 확인)
 // 웹: 알림 응답이 없어서 누른 것처럼 바로 이동
 import * as Notifications from 'expo-notifications';
@@ -9,7 +9,6 @@ import { Button, Platform, Text, View } from 'react-native';
 import { scheduledDraftReminderAt } from '@/features/record/draftReminder';
 import { channelForType, requestNotificationPermission } from '@/navigation/androidChannels';
 import { hrefForNotification, type NotificationData } from '@/navigation/deeplink';
-import { ScreenStub } from '@/navigation/ScreenStub';
 import { MOCK_ID } from '@/navigation/screens';
 
 // 서버가 보내는 모양 그대로 (jaehyun/notification 브랜치의 푸시 data)
@@ -41,30 +40,19 @@ async function sendFake(data: NotificationData, delaySeconds?: number) {
   });
 }
 
-export function NotificationsStub() {
+export function DevFakeNotifications() {
   const [draftAt, setDraftAt] = useState<string | null | undefined>(undefined);
   return (
-    <ScreenStub
-      id="notifications"
-      extra={
-        <View style={{ gap: 8 }}>
-          <Text style={{ fontWeight: 'bold' }}>가짜 알림 보내기 ({Platform.OS === 'web' ? '웹: 누른 것처럼 바로 이동' : '알림이 뜨면 눌러 보기'})</Text>
-          {FAKES.map((f, i) => (
-            <Button key={`${i}-${f.label}`} title={`가짜 알림: ${f.label}`} onPress={() => void sendFake(f.data)} />
-          ))}
-          {Platform.OS !== 'web' ? (
-            <Button
-              title="10초 뒤 가짜 알림: new_question (예약 후 앱을 완전히 끄고 알림 누르기)"
-              onPress={() => void sendFake(FAKES[0].data, 10)}
-            />
-          ) : null}
-          <Button
-            title="'쓰다 만 기록' 알림 예약 확인"
-            onPress={() => void scheduledDraftReminderAt().then((at) => setDraftAt(at))}
-          />
-          {draftAt !== undefined ? <Text>예약: {draftAt ?? '없음 (draft 없음·권한 없음·웹)'}</Text> : null}
-        </View>
-      }
-    />
+    <View style={{ gap: 8 }}>
+      <Text style={{ fontWeight: 'bold' }}>개발용 · 가짜 알림 보내기 ({Platform.OS === 'web' ? '웹: 누른 것처럼 바로 이동' : '알림이 뜨면 눌러 보기'})</Text>
+      {FAKES.map((f, i) => (
+        <Button key={`${i}-${f.label}`} title={`가짜 알림: ${f.label}`} onPress={() => void sendFake(f.data)} />
+      ))}
+      {Platform.OS !== 'web' ? (
+        <Button title="10초 뒤 가짜 알림: new_question (예약 후 앱을 완전히 끄고 알림 누르기)" onPress={() => void sendFake(FAKES[0].data, 10)} />
+      ) : null}
+      <Button title="'쓰다 만 기록' 알림 예약 확인" onPress={() => void scheduledDraftReminderAt().then((at) => setDraftAt(at))} />
+      {draftAt !== undefined ? <Text>예약: {draftAt ?? '없음 (draft 없음·권한 없음·웹)'}</Text> : null}
+    </View>
   );
 }

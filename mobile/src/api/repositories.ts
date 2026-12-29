@@ -42,6 +42,7 @@ import type {
   UnpublishResult,
   NotificationSettings,
   Reminder,
+  InboxItem,
 } from '@/models';
 
 // ── 서버에 있는 것 (재현) ──
@@ -188,7 +189,17 @@ export interface NotificationSettingsRepo {
   update(params: { userId: string; pushEnabled?: boolean; type?: { key: string; on: boolean } }): Promise<NotificationSettings>;
 }
 
+// 알림함 (Supabase 직접, 내 행만 — N4). 30일 보관은 서버·pg_cron 이 지움. 앱은 read 만 바꿈
+export interface InboxRepo {
+  // 최신순 INBOX_PAGE_SIZE 씩, cursor = "created_at|id" (보관소와 같은 방식)
+  list(params: { userId: string; cursor?: string }): Promise<Page<InboxItem>>;
+  unreadCount(userId: string): Promise<number>;
+  // ids 를 읽음으로 (없으면 내 안 읽은 것 전부). read=false 는 개발용 되돌리기만
+  setRead(params: { userId: string; ids?: string[]; read: boolean }): Promise<void>;
+}
+
 export type Repos = {
+  inbox: InboxRepo;
   settings: NotificationSettingsRepo;
   archive: ArchiveRepo;
   cards: CardRepo;

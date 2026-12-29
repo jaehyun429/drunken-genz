@@ -18,6 +18,7 @@ import {
   type QuestionPatch,
   type ExperienceLog,
   type ExperienceLogInput,
+  type InboxItem,
 } from '@/models';
 import { ANALYSIS_MIN_RECORDS } from '@/constants/limits';
 import type { Json, Tables, TablesInsert, TablesUpdate } from '@/types/supabase';
@@ -291,4 +292,26 @@ export function withType(raw: Json | null | undefined, key: string, on: boolean)
   if (on) delete next[key];
   else next[key] = false;
   return next;
+}
+
+// ── 알림함 (N4, notification) ──
+export type NotificationRow = Tables<'notification'>;
+export function toInboxItem(row: Pick<NotificationRow, 'id' | 'type' | 'payload' | 'count' | 'read' | 'created_at'>, activityName: string | null = null): InboxItem {
+  return {
+    id: row.id,
+    type: row.type,
+    payload: jsonObject(row.payload, 'InboxItem.payload'),
+    count: row.count,
+    read: row.read,
+    createdAt: row.created_at,
+    activityName,
+  };
+}
+
+// 내 경험 이름을 붙일 알림의 experience_id (payload 의 경험이 내 것인 종류만 — answer·report_restored 는 남의 카드일 수 있어 뺌)
+export const OWN_EXPERIENCE_TYPES = ['new_question', 'reminder', 'helpful'] as const;
+export function ownExperienceId(row: { type: string; payload: Json }): string | null {
+  if (!(OWN_EXPERIENCE_TYPES as readonly string[]).includes(row.type) || !isPlainObject(row.payload)) return null;
+  const id = row.payload.experience_id;
+  return typeof id === 'string' && id ? id : null;
 }

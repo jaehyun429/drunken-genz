@@ -103,3 +103,6 @@ export const OFFICIAL_PERIOD_MIN = 1; // check (official_period between 1 and 99
 export const OFFICIAL_PERIOD_MAX = 99; //   〃
 // 기간 "YYYY-MM": check (period_start ~ '^\d{4}-(0[1-9]|1[0-2])$'), period_end 도 같고 period_end >= period_start
 export const PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+// 알림함 (N4). 한 쪽 줄 수 — 보관소와 같게. 보관 30일은 서버 NOTIFICATION_KEEP_DAYS
+export const INBOX_PAGE_SIZE = 20;
