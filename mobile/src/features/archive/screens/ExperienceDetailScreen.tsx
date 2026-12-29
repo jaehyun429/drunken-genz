@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { isAppError } from '@/api';
 import { CONDITION_KEYS, CONDITION_LABELS } from '@/constants/choices';
 import { periodOf } from '@/features/explore/parts';
+import { ReminderPrompt } from '@/features/notifications/screens/ReminderPrompt';
 import type { MyExperience } from '@/models';
 import { Box, Field, Hint, LinkText, ScreenHeader, SubLabel, TagBar, WIRE, WireButton } from '@/ui/wire';
 
@@ -148,11 +149,8 @@ function ActivityPart({ e }: { e: MyExperience }) {
       ))}
       {inProgress ? (
         <>
-          <Box soft>
-            <Text style={{ color: WIRE.ink }}>매주 기록 알림 받기</Text>
-            {/* TODO(ROADMAP 회의 뒤 1순위): 받기 → 요일·시간 → 푸시 권한 → notification_setting.reminders */}
-            <Text style={{ fontSize: 13, color: WIRE.sub }}>알림 권한 작업 뒤에 열려요</Text>
-          </Box>
+          {/* REC-09-④ */}
+          <ReminderPrompt experienceId={e.id} onEdit={() => router.push({ pathname: '/settings/reminder/[experienceId]', params: { experienceId: e.id } } as unknown as Href)} />
           {a.endOpen ? (
             <Box>
               <Text style={{ fontWeight: '600', color: WIRE.ink }}>이 활동을 끝으로 바꿀까요?</Text>

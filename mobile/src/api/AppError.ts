@@ -1,5 +1,5 @@
 // 서버·DB·네트워크 에러를 하나의 AppError { code } 로 (ROUTING 6장). 화면은 code 만 본다
-import { DB_CONSTRAINTS, isServerErrorCode, type ErrorCode } from '@/constants/errors';
+import { DB_CONSTRAINTS, ERROR_MESSAGES, isServerErrorCode, type ErrorCode } from '@/constants/errors';
 
 export class AppError extends Error {
   readonly code: ErrorCode;
@@ -15,6 +15,11 @@ export class AppError extends Error {
     this.status = options.status;
     this.details = options.details ?? {};
   }
+}
+
+// 화면에 보일 글자: 문구 + (코드). AppError 가 아니면 원문
+export function errorText(e: unknown): string {
+  return isAppError(e) ? `${ERROR_MESSAGES[e.code]} (${e.code})` : String(e);
 }
 
 export function isAppError(value: unknown): value is AppError {

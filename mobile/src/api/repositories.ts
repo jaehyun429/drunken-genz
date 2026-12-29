@@ -40,6 +40,8 @@ import type {
   SearchResult,
   SummarizeSuggestion,
   UnpublishResult,
+  NotificationSettings,
+  Reminder,
 } from '@/models';
 
 // ── 서버에 있는 것 (재현) ──
@@ -177,7 +179,15 @@ export interface ArchiveRepo {
   deleteMine(params: { userId: string; id: string }): Promise<void>;
 }
 
+// 알림 설정 (Supabase 직접, 내 행만 — N2·N3). 행이 없을 수 있어 쓰기는 upsert
+export interface NotificationSettingsRepo {
+  get(userId: string): Promise<NotificationSettings>;
+  // 활동 하나의 리마인드를 넣거나(reminder) 끔(null). 다른 활동 키는 그대로
+  setReminder(params: { userId: string; experienceId: string; reminder: Reminder | null }): Promise<NotificationSettings>;
+}
+
 export type Repos = {
+  settings: NotificationSettingsRepo;
   archive: ArchiveRepo;
   cards: CardRepo;
   questions: QuestionRepo;

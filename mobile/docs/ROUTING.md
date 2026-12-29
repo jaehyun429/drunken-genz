@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.16 (2026-12-28, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.17 (2026-12-29, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -165,14 +165,14 @@ app/
 | REC-05 | 조건 | `/record/conditions` | | — |
 | REC-06 | 상황·감정 | `/record/feelings` | | — |
 | REC-07 | 한 줄 | `/record/one-liner` | | — |
-| ❓ | 저장 완료 | `/record/saved` (overlay) | | 저장: DB `experience` insert **한 번** · 여기서 첫 저장이면 푸시 권한 요청 (CLAUDE.md 11장) |
+| ❓ | 저장 완료 | `/record/saved` (overlay) | | 저장: DB `experience` insert **한 번** · 진행 중이면 리마인드 제안(REC-07a-④) — '받기' 때 푸시 권한 요청 처음 한 번 (CLAUDE.md 11장 '맥락 있을 때', 12/29 하영) |
 
 - 모든 단계 params: `?editId=` (있으면 수정 모드. 저장은 `update ... eq(updated_at)` → 0행이면 `VERSION_CONFLICT`)
 - 상태: **draft 스토어**(Zustand + AsyncStorage persist, 7일). 단계 화면은 스토어만 읽고 쓴다. 서버 저장은 `saved`로 갈 때 한 번
 - **수정 모드는 draft와 칸을 따로 쓴다** (`newDraft` / `editDraft`). 같은 칸을 쓰면 쓰다 만 새 기록(폰 임시저장)을 덮어씀. 수정 모드는 persist 하지 않고, `record/index`의 "이어서 쓸까요?"도 건너뛴다
 - 4단계 이후 어느 단계에서든 "저장" → 남은 단계는 건너뜀. (12/27 지은님 프로토타입은 5·6단계 아래 버튼이 건너뛰기·다음뿐 — 앱은 작은 "지금 저장하기"로 남겨 둠, 하영 확인 대기)
 - 저장 후 이동: 한 줄·보강이 있으면 `/experience/[id]/summarize`, 없으면 `/experience/[id]` (`router.replace`, 기록 모달은 닫힘 → 뒤로가기로 기록 화면에 안 돌아감)
-- **(12/27 하영) 저장 완료 `/record/saved`** = 저장한 기록 요약 + 나가는 길 **홈으로(`/`) · 경험 보기(`/experience/[id]`) · 더 수정하기(`/record/activity?editId=`) · (한 줄·보강을 썼으면) 정리 확인(`/experience/[id]/summarize`)**. 뒤로가기·제스처 = 홈으로 (기록 단계로 돌아가지 않음 — 이미 비워진 draft 로 돌아가 저장이 막히던 문제). 모든 나가는 길은 기록 모달 전체를 닫고 이동
+- **(12/27 하영) 저장 완료 `/record/saved`** = 저장한 기록 요약 + 나가는 길 **홈으로(`/`) · 경험 보기(`/experience/[id]`) · 더 수정하기(`/record/activity?editId=`) · (한 줄·보강을 썼으면) 정리 확인(`/experience/[id]/summarize`)** · (진행 중, 12/29) 리마인드 요일·시간 바꾸기(`/settings/reminder/[experienceId]`). 뒤로가기·제스처 = 홈으로 (기록 단계로 돌아가지 않음 — 이미 비워진 draft 로 돌아가 저장이 막히던 문제). 모든 나가는 길은 기록 모달 전체를 닫고 이동
 - 단계별 라우트를 고른 이유 → R-2
 
 ### 4.4 내 경험
@@ -324,6 +324,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v0.3.17 주소 변경 없음. 저장 완료 → (진행 중) 리마인드 요일·시간 `/settings/reminder/[experienceId]` 나가는 길, 푸시 권한은 리마인드 '받기' 때 처음 한 번 (N2) |
 | 2026-12-28 | v0.3.16 ACT-01 `/activity/[id]` 추가 (하영 OK): 4장 표·3장 트리·F8 흐름. id 만 주소에, 더보기는 화면 안 |
 | 2026-12-28 | v0.3.15 HOME-01 분석 카드는 DB(`analysis_run`·`analysis_pattern`)만 읽음(Claude 안 부름), 8장 보관소 '내 분석' 임시 `/analysis` 링크 (결정 대기 유지) |
 | 2026-12-27 | v0.3.14 4.3: 저장 완료 = 요약 + 홈으로·경험 보기·더 수정하기·(정리 확인), 뒤로가기 = 홈으로 (하영 요청) |

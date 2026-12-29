@@ -249,7 +249,8 @@
 | REC-09-① | ⛔ (안내만 ✅) | 경험 상세(진행 중): 회차 2개 이상이면 "흐름 요약은 준비 중", 아니면 "기록이 쌓이면 흐름을 보여드려요". `/flow-summary` 없음 |
 | REC-09-② | 🔶 | 회차 목록 최신순, "N주차 · MM/DD"(첫 회차 주 = 1주차, TODO(기획)), 한 줄·칩. 탭해서 수정은 ROUTING 에 주소가 없어 못 함 |
 | REC-09-③ | ✅ | "+ 오늘 기록" → `/experience/[id]/log/new` |
-| REC-09-④ | ❌ | "알림 권한 작업 뒤에 열려요" 자리만 (ROADMAP 회의 뒤 1순위) |
+| REC-09-④ | ✅ | (12/29 N2) 경험 상세 제안 상자 → 받기(권한 처음 한 번) · 요일·시간 바꾸기 `/settings/reminder/[id]` · 거부면 "폰 알림은 꺼져 있어요 · 설정 열기". 에뮬레이터 real 확인 후 되돌림. 앱 안 배지는 N4 알림함 |
+| REC-07a-④ | 🔶 | (12/29 N2) 저장 완료에 같은 상자 (진행 중만). real 저장은 💰 라 하영 확인 대기 |
 | REC-09-⑤ | 🔶 | "이 활동을 끝으로 바꾸기" → 끝난 달 입력 → 상태 끝·끝 달 저장(Supabase update). 흐름 요약 확정은 서버 없음 |
 | REC-09a-① | ✅ | 활동 정보 보기만, 날짜 기본 오늘 |
 | REC-09a-② | 🔶 | **DB 기준**으로: 상황 1~2 필수·감정 1 필수·한 줄 100자 (명세와 다름 B-14) |
@@ -399,12 +400,12 @@ flowchart TD
 | 공개 (07a-② 대신 경험 상세에서) | 쓰기(서버) | 서버 `/v1/publish/preview`·`/confirm` → 웹훅 → 임베딩 | ✅ 소윤·재현 | real 확인됨 (12/27 하영 「테스트용3」 익명 공개, 임베딩 1024차원) | — | ✅ |
 | 정리 확인 AI (칩 뽑기) | 읽기(서버) | 서버 `POST /summarize` | ❌ 없음 (소윤 미구현) | mock만 (`repos.recordAi`) | (생기면 💰) | ❌ |
 | 더 적어보기 답 저장 | 쓰기(서버) | 서버 `POST /v1/questions/{id}/answer` → `question.answer` | ✅ 재현 | real 코드 있음 (12/28 기록 확인 화면, 답 저장은 안 누름) | — | 🔶 |
-| 리마인드 설정 저장 | 쓰기 | Supabase `notification_setting.reminders` (db/001:130) | ✅ 재현 (발송 #40) | 없음 | — | ❌ |
-| 푸시 권한·토큰 | 쓰기 | Supabase `push_device` | ✅ 재현 (db/001) | 없음 (TODO P2-T10b) | — | ❌ |
+| 리마인드 설정 저장 | 쓰기 | Supabase `notification_setting.reminders` (db/001:130) | ✅ 재현 (발송 #40) | `src/api/real/notificationSettings.ts` upsert (12/29 N2) | — | ✅ |
+| 푸시 권한·토큰 | 쓰기 | Supabase `push_device` | ✅ 재현 (db/001) | 권한 ✅ (`features/notifications/permission.ts`, 12/29) · 토큰은 2차 빌드 (T10b) | — | 🔶 |
 | 회차 기록 저장 | 쓰기 | Supabase `experience_log` insert (앱 UUID) | ✅ 소윤 (단 칸이 명세와 다름 B-14) | real 코드 있음 (12/28, `src/api/real/logs.ts`, 화면 있음 — 저장은 안 누름) | — | 🔶 |
 | 회차 기록 읽기 | 읽기 | Supabase `experience_log` select | ✅ 소윤 | real 확인됨 (12/28 에뮬레이터, 「테스트용3」 0개) | — | ✅ |
 | 흐름 요약 | 읽기(서버) | 서버 `POST /flow-summary` | ❌ 없음 (소윤 미구현) | mock만 | (생기면 💰) | ❌ |
-| 2일째 쓰다 만 기록 알림 | — | 폰 로컬 알림 (`draftReminder.ts`) | 서버 없음 (설계상) | 코드 있음, 권한이 있을 때만 예약 (권한 요청이 아직 없음) | — | ❌ |
+| 2일째 쓰다 만 기록 알림 | — | 폰 로컬 알림 (`draftReminder.ts`) | 서버 없음 (설계상) | 권한이 있을 때만 예약 · 리마인드 받기에서 허용되면 바로 다시 예약 (12/29 N2) | — | ✅ |
 | *(기록 밖, 12/28 저녁)* 해봤어요 답 | 쓰기 | Supabase `question.done_answer` update (db/011, 1~80자) | ✅ 재현 #51 (팀 DB 적용) | real 코드 있음 — 새 답은 `done_answer` 에만, 옛 memo `[해봤어요]` 줄은 읽기 호환 (하영 계정엔 옛 줄 0개). **답 남기기는 하영 확인 대기** | — | 🔶 |
 | *(기록 밖)* 분석 | 읽기(서버) | 서버 `POST /v1/analysis` (+ `/feedback`·`/criteria/*`) | ✅ 재현 #53·#54·#58 | real 확인됨 (12/28 에뮬레이터: 기록 6개 → 패턴 1개·근거 3개). 응답 버튼은 안 누름 | 💰 처음·다시 분석(기록 바뀜)·새 문장만 — 그 밖엔 저장된 결과 (service.py `analyze`) | ✅ |
 | *(기록 밖)* 홈 분석 카드 | 읽기 | Supabase `analysis_run`·`analysis_pattern` + `experience`·`experience_log` 수 | ✅ 재현 (RLS 본인 select) | real 확인됨 (12/28 에뮬레이터 홈: 패턴 한 줄 + 분석 보러 가기) | — (서버 안 부름) | ✅ |

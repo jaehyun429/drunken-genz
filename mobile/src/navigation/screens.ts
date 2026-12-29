@@ -239,12 +239,16 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
   },
   recordSaved: {
     specId: '❓', name: '저장 완료', route: '/record/saved', presentation: 'overlay',
-    data: [{ via: 'DB', detail: 'experience insert 한 번 · 첫 저장이면 푸시 권한 요청' }],
+    data: [
+      { via: 'DB', detail: 'experience insert 한 번' },
+      { via: 'DB', detail: '진행 중이면 리마인드 제안 → notification_setting.reminders upsert · 받기 때 푸시 권한 (처음 한 번, N2)' },
+    ],
     exits: [
       { label: '홈으로', kind: 'replace', to: 'home' },
       { label: '경험 보기', kind: 'replace', to: 'experience', params: { id: MOCK_ID.experience } },
       { label: '더 수정하기', kind: 'replace', to: 'recordActivity', params: { editId: MOCK_ID.experience } },
       { label: '한 줄·보강 썼으면 → 정리 확인', kind: 'replace', to: 'experienceSummarize', params: { id: MOCK_ID.experience } },
+      { label: '진행 중 → 리마인드 요일·시간 바꾸기', kind: 'replace', to: 'settingsReminder', params: { experienceId: MOCK_ID.experience } },
     ],
     notes: ['나가는 길은 모두 draft 를 지우고 기록 모달 전체를 닫는다 — 뒤로가기·제스처 = 홈으로 (RecordFlow finish, 12/27)'],
   },

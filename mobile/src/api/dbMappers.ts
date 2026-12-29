@@ -12,6 +12,8 @@ import {
   type MyExperience,
   type MyProfile,
   type MyQuestion,
+  type NotificationSettings,
+  type Reminder,
   type QuestionBatch,
   type QuestionPatch,
   type ExperienceLog,
@@ -242,4 +244,43 @@ export function toAnalysisPreview(input: { recordCount: number; analyzed: boolea
     topPattern: locked || !top ? null : (top.edited_text ?? top.text),
     reaskCount: locked ? 0 : visible.filter(({ p }) => p.reask != null).length,
   };
+}
+
+// ── 알림 설정 (N2·N3, 재현 db/001 notification_setting) ──
+export type NotificationSettingRow = Tables<'notification_setting'>;
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// 리마인드 하나. 모양이 다르면 null (그 키는 화면에서 '꺼짐'으로)
+export function toReminder(value: unknown): Reminder | null {
+  if (!isPlainObject(value) || !Array.isArray(value.days) || typeof value.time !== 'string') return null;
+  const time = value.time.slice(0, 5);
+  if (!HHMM.test(time)) return null;
+  const days = [...new Set(value.days.filter((d): d is number => Number.isInteger(d)).map((d) => ((d % 7) + 7) % 7))].sort();
+  return days.length ? { days, time } : null;
+}
+
+export function toReminders(value: Json): Record<string, Reminder> {
+  const out: Record<string, Reminder> = {};
+  for (const [key, v] of Object.entries(jsonObject(value, 'NotificationSettings.reminders'))) {
+    const r = toReminder(v);
+    if (r) out[key] = r;
+    else if (__DEV__) console.warn(`[모양이 다른 jsonb] reminders.${key} → 뺌`);
+  }
+  return out;
+}
+
+// 행이 없으면 DB 기본값과 같은 값 (push 켬, 분류 전부 켬, 리마인드 없음)
+export function toNotificationSettings(row: Pick<NotificationSettingRow, 'push_enabled' | 'types' | 'reminders' | 'updated_at'> | null): NotificationSettings {
+  if (!row) return { pushEnabled: true, types: {}, reminders: {}, updatedAt: null };
+  const types: Record<string, boolean> = {};
+  for (const [k, v] of Object.entries(jsonObject(row.types, 'NotificationSettings.types'))) if (typeof v === 'boolean') types[k] = v;
+  return { pushEnabled: row.push_enabled, types, reminders: toReminders(row.reminders), updatedAt: row.updated_at };
+}
+
+// reminders jsonb 에 한 활동만 넣거나 뺀다. 다른 키(모양이 달라 앱이 못 읽은 것 포함)는 그대로 둔다
+export function withReminder(raw: Json | null | undefined, experienceId: string, reminder: Reminder | null): Record<string, Json> {
+  const next: Record<string, Json> = { ...(isPlainObject(raw) ? (raw as Record<string, Json>) : {}) };
+  if (reminder) next[experienceId] = { days: [...reminder.days].sort(), time: reminder.time };
+  else delete next[experienceId];
+  return next;
 }

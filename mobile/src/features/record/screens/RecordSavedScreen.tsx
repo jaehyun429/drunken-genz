@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { conditionChips } from '@/features/cards/format';
 import { periodOf } from '@/features/explore/parts';
+import { ReminderPrompt } from '@/features/notifications/screens/ReminderPrompt';
 import { Box, Hint, LinkText, SubLabel, TagBar, WIRE, WireButton } from '@/ui/wire';
 
 import { useRecordSaved } from '../useRecordSaved';
@@ -36,6 +37,8 @@ export function RecordSavedScreen() {
             ) : null}
           </Box>
         ) : null}
+        {/* REC-07a-④ 진행 중일 때만 (상자 안에서 판단) */}
+        {s.id ? <ReminderPrompt experienceId={s.id} onEdit={s.goReminder} /> : null}
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <WireButton title="더 수정하기" kind="secondary" onPress={s.goEdit} disabled={!s.id} />

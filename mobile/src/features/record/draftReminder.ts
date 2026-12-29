@@ -16,8 +16,8 @@ const ID = 'draft-reminder';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function schedule(savedAt: number) {
-  // TODO(기획): 알림 권한은 첫 기록 저장 직후에 묻는 게 원칙(CLAUDE.md 11장)이라, 첫 기록을 쓰다 만 사람은
-  // 아직 권한이 없어 이 알림을 못 받는다. 권한이 없으면 묻지 않고 예약하지 않는다
+  // 권한이 없으면 묻지 않고 예약하지 않는다. 권한은 리마인드 '받기' 때 묻고(features/notifications/permission.ts),
+  // 허용되면 rescheduleDraftReminder 로 다시 잡는다. TODO(기획): 리마인드를 안 받는 사람은 이 알림도 못 받음
   const { granted } = await Notifications.getPermissionsAsync();
   if (!granted) return;
   const at = savedAt + DRAFT_REMINDER_DAYS * DAY_MS;
@@ -28,6 +28,13 @@ async function schedule(savedAt: number) {
     content: { body: '쓰다 만 기록이 있어요', data: { type: 'draft', payload: {} } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at), channelId: channelForType('draft') },
   });
+}
+
+// 권한을 막 받았을 때 (N2): 지금 있는 draft 로 다시 예약. 권한이 없어서 못 잡았던 것
+export function rescheduleDraftReminder(): void {
+  if (Platform.OS === 'web') return;
+  const d = useDraftStore.getState().newDraft;
+  if (d && hasContent(d)) void schedule(d.savedAt);
 }
 
 function cancel() {

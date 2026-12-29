@@ -34,6 +34,8 @@ export function useRecordSaved() {
     goHome,
     goExperience: () => id && finish({ pathname: '/experience/[id]', params: { id } } as unknown as Href),
     goEdit: () => id && finish({ pathname: '/record/activity', params: { editId: id } } as unknown as Href),
+    // 리마인드 요일·시간 바꾸기 (REC-07a-④) — 기록 모달을 닫고 설정 화면으로
+    goReminder: () => id && finish({ pathname: '/settings/reminder/[experienceId]', params: { experienceId: id } } as unknown as Href),
     goSummarize: () => id && finish({ pathname: '/experience/[id]/summarize', params: { id } } as unknown as Href),
   };
 }

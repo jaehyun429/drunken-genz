@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.49 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.50 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -196,7 +196,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - [x] **T5b** (12/28, ARC-01·02 줄에서 함 — `useExperienceMenu` ⋯ 메뉴·확인 창) 기록 삭제 (`experience` delete, 회차 기록 같이 지워짐) — 확인 창, 보관소·상세 무효화
 - [x] **T5c** (12/28 추가·읽기, REC-09·09a 줄 — 회차 수정·삭제·B-14 칩은 기획 답 뒤) 회차 기록 (`experience_log` insert·수정·삭제). id 는 화면이 열릴 때 앱이 UUID, `23505` = 성공. 끝난 경험은 추가·수정만 막힘 (ROUTING 4.4)
 - [x] **T5 서버 쪽** (12/27~28 real, REC-04a-①·ACT-01 줄) 공식 활동 검색 `/activities/search` + 운영기관 없음(12/7) + 기수 — 서버 주소가 오면
-- [x] **#44·#45·#46 머지 후** (12/28 기준선 줄에서 합침·타입 반영. Q&A 쓰기 연결은 하영이 QA 명세 준 뒤) ~~ (소윤 Q&A·도움이 된 이유·신고, 12/27 리뷰 중)**: 머지 전엔 손대지 않음
+- [x] **#44·#45·#46 머지 후** (12/28 기준선 줄에서 합침·타입 반영. Q&A 쓰기 연결은 하영이 QA 명세 준 뒤) (소윤 Q&A·도움이 된 이유·신고, 12/27 리뷰 중)**: 머지 전엔 손대지 않음
   - 타입 재생성(`npm run gen:types:supabase` + app-types)
   - #44 카드 상세 `qa[]` 새 모양 (type 빠짐, 익명 닉네임·궁금해요 수·수정됨·작성일 추가, 궁금해요 많은 순) + **`answer_hidden`** = true 면 "신고한 답변이에요"
   - #45 도움이 된 이유: 답변 👍 + 이유. 👍 는 답변마다 1번, 수는 모두에게, 이유는 카드 주인에게만
@@ -228,7 +228,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - [x] **T1-c** (12/28) 오래 켜 둔 뒤 "불러오는 중…"에서 끝없이 멈추던 문제: 모든 서버 요청 15초(관련 경험 60초)·토큰 확인 10초·Supabase 15초 시간 제한 (`src/api/timedFetch.ts`). auth lock 은 안 넣음(2.121 부터 폐기 예정, lockless 권장). 에뮬레이터 시계는 루트가 막혀 못 바꿈 → 토큰 대기가 안 끝나는 경우는 테스트로
 - [x] **기준선** (12/28) main(#44~#49) merge, CardQa `type` 삭제·새 칸(익명 닉네임·나도 궁금해요·👍·답변 수정됨·작성일·answer_hidden) 반영 — **`status` 는 생성 타입에 남아 있음(waiting·answered)**, 손 타입 9개(공식 활동·공개·연락처)를 자동 생성 타입으로 교체, 카드 상세에 "신고한 답변이에요"
 - [x] **REC-04a-①** (12/28) 칩 직접 입력 2~12자 + 연락처 검사 real (`src/api/real/pii.ts`, `src/features/record/useDirectChip.ts`). 서버 실패면 막지 않고 추가. 에뮬레이터·Node real 확인
-- [ ] → **1차 N2** 로 옮김 (12/29). 원래 줄: **회의 뒤 1순위 후보: 알림 권한 요청 + 리마인드 제안 (REC-07a-④·09-④)** — 숨은 버그: `draftReminder.ts`(2일째 "쓰다 만 기록" 로컬 알림)는 **알림 권한이 있을 때만 예약**하는데 앱 어디에도 권한 요청이 없어 사실상 안 뜸. 명세대로 리마인드 "받기" 때 권한을 물으면(처음 한 번) 이 알림도 같이 살아남. 같이: `notification_setting.reminders` 저장, 푸시 토큰 `push_device` upsert(P2-T10b)
+- [x] → **1차 N2** 로 옮김 (12/29). 원래 줄: **회의 뒤 1순위 후보: 알림 권한 요청 + 리마인드 제안 (REC-07a-④·09-④)** — 숨은 버그: `draftReminder.ts`(2일째 "쓰다 만 기록" 로컬 알림)는 **알림 권한이 있을 때만 예약**하는데 앱 어디에도 권한 요청이 없어 사실상 안 뜸. 명세대로 리마인드 "받기" 때 권한을 물으면(처음 한 번) 이 알림도 같이 살아남. 같이: `notification_setting.reminders` 저장, 푸시 토큰 `push_device` upsert(P2-T10b)
 - [x] **ARC-01·02** (12/28 하영 요청) 내 경험 탭 real: 내 경험 N | 담은 질문 N (`?section=`), 최신 기록순/장르별, 작성 중(폰 draft → 이어서 쓰기), 📌 고정 맨 위, 경험 카드(상태·공개 범위·분야 태그, "이 경험에서 나온 질문 N ›", 누르면 경험 상세), ⋯ 메뉴(수정·추가 기록(진행 중)·이 경험의 질문·공개 설정·내보내기·고정·**삭제**). 담은 질문: 전체/해볼 것/상상해보기/해봤어요, 경험별 묶음, 관련 경험 보기·해봤어요·담기 해제, 해봤어요는 아래로. 경험 상세: 기록 내용 전부 + 수정하기·질문 N개 보기·공개 설정·추가 기록·내보내기·⋯. 로직 `useArchive`·`useExperienceMenu` / view `ArchiveScreen`·`ExperienceDetailScreen`. 저장소 `setPinned`·`deleteMine`(T5b 삭제 포함), `myQuestions.listAll`
   - 수정이 안 되던 원인: 칩 목록 전 자유 입력 한 일 칩("부스운영" 등)이 목록 밖이라 저장 검사에 걸리는데, 안내가 개발 패널에만 있었고 저장 버튼은 4단계부터. → 수정 모드는 **모든 단계에 저장하기** + 막힌 이유를 눌러 그 단계로, 예전 자유 입력 칩은 열 때 **직접 입력(custom_chips)으로 옮김** (`fieldsFromExperience`)
   - 에뮬레이터 real(읽기만): 목록 5개·질문 수·장르별·메뉴·담은 질문 2개·경험 상세·수정 모드 진입·빠진 칸 링크 → 4단계. 고정·삭제·수정 저장은 안 누름
@@ -264,7 +264,9 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - [ ] **T10** 프로필·알림함·알림 설정·회차 기록 (DB 직접) → 회차 기록은 T5c 로 끝남, 나머지는 아래 **1차** 로 나눔 (12/29)
 - **1차 (12/29 하영 OK)** — 빌드 없이 앱만으로. Task 하나 = 커밋 하나, 로직 훅 + view (2.9). DB 쓰기: 내 계정의 알림 설정·리마인드·알림 읽음은 Claude 가 에뮬레이터에서 눌러 확인 후 **원래 값으로 되돌림**. 프로필 수정·남이 보는 것·💰·삭제는 하영이 누름
   - [x] **N1** ROADMAP 맞추기 (체크박스·현재 위치)
-  - [ ] **N2** 알림 권한 + 리마인드 (REC-07a-④·09-④): 리마인드 "받기" 때 권한 처음 한 번(안드로이드 채널 먼저), 허용 직후 draft 2일째 알림 다시 예약, 거부해도 `notification_setting.reminders` 저장 + "폰 알림은 꺼져 있어요 · 설정 열기". `/settings/reminder/[experienceId]`
+  - [x] **N2** (12/29) 알림 권한 + 리마인드 (REC-07a-④·09-④): 리마인드 "받기" 때 권한 처음 한 번(안드로이드 채널 먼저), 허용 직후 draft 2일째 알림 다시 예약, 거부해도 `notification_setting.reminders` 저장 + "폰 알림은 꺼져 있어요 · 설정 열기". `/settings/reminder/[experienceId]`
+    - **실제 경로**: 저장소 `repos.settings` (`src/api/real/notificationSettings.ts` 읽기 maybeSingle·쓰기 upsert, jsonb 는 한 활동 키만 바꾸고 다른 키 보존 `dbMappers.withReminder`) · 순수 함수 `features/notifications/reminder.ts`(KST 요일·시각, 기본값 = 처음 기록한 요일·시각, 시간 다듬기) · 권한 `permission.ts`(물어봤음 표시는 폰 AsyncStorage `push-permission-asked`, 허용 직후 `rescheduleDraftReminder`) · 로직 `useReminderEditor` · view `ReminderScreen`·`ReminderPrompt`(저장 완료·경험 상세)·`PermissionNote` · 테스트 `reminder.test.ts`
+    - 에뮬레이터 real: 권한 창 → 허용 → `{days:[1],time:'15:51'}` → 월·수 21:00 저장 → 권한 거부 상태에서 저장 + 안내·설정 열기 → 알림 끄기. **되돌림**: reminders `{}` (원래는 행이 없었음 — 행은 기본값으로 남음), 폰 알림 권한 허용으로 다시. 저장 완료 상자는 real 저장이 💰 라 하영 확인 대기
   - [ ] **N3** 알림 설정 `/settings/notifications` (종류별 on/off, 방해 금지)
   - [ ] **N4** 알림함 `/notifications` (`notification` 직접 읽기·읽음 처리, 누르면 `deeplink.ts` 표대로)
   - [ ] **N5** 내 프로필 탭 + `/profile-edit` (학교 인증 전 공개 토글 잠김, 셋 다 공개면 "특정될 수 있어요")
@@ -368,6 +370,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.50: N2 알림 권한 + 리마인드 (REC-07a-④·09-④) |
 | 2026-12-29 | v2.0.49: 체크박스를 실제 상태로 맞춤(T5b·T5c·T5 서버·T6b·T6c·T7·T8·P5 T1~T3), T10 을 1차 N1~N8 로 나눔, 2차 빌드 묶음, 현재 위치 갱신 |
 | 2026-12-28 | v2.0.48: 401 갱신 후 재시도, ACT-01 /activity/[id] real |
 | 2026-12-28 | v2.0.47: EXP 점검표, 반응 칩 명세 2개, EXP-03 찾아보기 real |

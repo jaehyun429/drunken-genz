@@ -12,6 +12,7 @@ import { createRealArchiveRepo } from './real/archive';
 import { createRealCardRepo } from './real/cards';
 import { createRealLogRepo } from './real/logs';
 import { createRealMyQuestionsRepo } from './real/myQuestions';
+import { createRealNotificationSettingsRepo } from './real/notificationSettings';
 import { createRealPiiRepo } from './real/pii';
 import { createRealPublishRepo } from './real/publish';
 import { createRealQuestionRepo } from './real/questions';
@@ -21,6 +22,7 @@ const mock = createMockRepos();
 const real = SESSION_MODE.kind === 'real';
 
 export const repos: Repos = {
+  settings: real ? createRealNotificationSettingsRepo() : mock.settings, // 알림 설정·리마인드 Supabase 직접 (N2·N3)
   archive: SESSION_MODE.kind === 'real' ? createRealArchiveRepo() : mock.archive, // P2-T4: 내 경험 읽기만
   cards: real ? createRealCardRepo() : mock.cards, // 서버 /cards·/related(💰 LLM 재정렬)·/reactions·/search (12/27)
   logs: real ? createRealLogRepo() : mock.logs, // 회차 기록 Supabase 직접 (REC-09·09a)
@@ -38,4 +40,4 @@ export const repos: Repos = {
 };
 
 export type { Repos } from './repositories';
-export { AppError, isAppError } from './AppError';
+export { AppError, errorText, isAppError } from './AppError';
