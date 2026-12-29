@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.60 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.61 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -287,6 +287,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - [x] **N5** (12/29) 내 프로필 탭 + `/profile-edit` — 닉네임·학교·전공·학년·한 문장(공개/나만/미입력)·받은 질문 공개 여부·프로필로 공개한 경험, 편집은 바꾼 칸만 update. 학교 인증 전엔 '남에게 보일 칸' **켜기만 잠금**(켜진 건 끌 수 있음 — 프로필 공개를 서버가 403 으로 막음 `publish/router.py:117`), 셋 다 공개면 "특정될 수 있어요"
     - **실제 경로**: 저장소 `repos.myProfile` (`src/api/real/myProfile.ts`, 쓰기 칸은 `dbMappers.toProfileUpdate` = grant update 칸만, 23505 닉네임 중복 → NICKNAME_TAKEN) · 순수 함수 `features/profile/profileForm.ts` · 로직 `useMyProfileScreen`·`useProfileEdit` · view `MyProfileScreen`·`ProfileEditScreen` · 글자 수 `limits.ts PROFILE_*`(DB check 와 같음) · 테스트 `profileForm.test.ts`
     - 에뮬레이터 real **읽기만**: 탭(닉네임·미입력·인증 안내) · 편집(스위치 5개 잠김, 글자 넣고 저장 없이 닫기). **real 저장은 하영이 누름**: 프로필 탭 → 프로필 편집 → 학교에 글자 → 저장 → 탭에 '나만'으로 보임 → (원래대로 하려면) 다시 지우고 저장
+    - 12/29 점검: 비운 칸은 이미 `null` 로 update 에 들어감 (`profilePatch` 빈 글 → null, `toProfileUpdate` 는 undefined 만 뺌). 추가: **값이 없는 칸은 공개도 꺼짐** (`effectiveShow`, 화면 스위치도). 테스트 '값 있음 → 비움 → null', '안 건드린 칸은 patch 에 없음'. 다른 편집도 같은 패턴 확인: 기록 수정은 칸 전체를 보내고 장소·끝 달·한 줄은 `blankToNull`, 보강은 빈 글 빼고 객체째, 조건은 빈 축 빼고 객체째 / 질문 메모·해봤어요 답 빈 글 → null / 리마인드 끄기 → 키 삭제
     - 남은 것: 전공 계열·학년 고르는 값 TODO(기획), 프로필로 공개한 경험은 보관소 첫 쪽(20개)에서만, 남의 프로필 `/user/[id]` 는 서버 `GET /profiles/{id}` 대기(소윤)
   - [x] **N6** (12/29) 홈 — 알림(안 읽은 수) · 기록하기 · 3D 자리(P5) · 이번 주 기록 체크(한국 시간, 월요일 시작 TODO(기획) — 새 기록 저장한 날 + 회차 날짜) · 미뤄둔 경험(폰 임시저장 → `/record`, 이번 주 회차 없고 이번 주에 처음 쓴 것도 아닌 진행 중 → `/experience/[id]/log/new`) · 질문 2개(해볼 것·상상해보기 중 해봤어요 안 한 최신 — 고르는 규칙 TODO(기획)) + 더보기 → `/explore?experienceId=` · 분석 카드
     - **실제 경로**: 저장소 `repos.home.week` (`src/api/real/home.ts`, experience 는 진행 중 + 이번 주 것만, experience_log 는 이번 주만) · 순수 함수 `features/home/week.ts` (`kstWeek`·`recordedDays`·`deferredActivities`) · 로직 `useHome` · view `HomeScreen` · 키 `homeWeek` 는 `archive` 아래라 기록 저장·삭제 때 같이 새로 고침, 회차 저장 때도 · 테스트 `week.test.ts`
@@ -400,6 +401,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.61: 프로필 비운 칸 null 확인 + 값 없으면 공개도 꺼짐 |
 | 2026-12-29 | v2.0.60: 내보내기 공개용 분석 문장 (DB 직접, 💰 없음), 하영 ①~④ 읽기 확인 |
 | 2026-12-29 | v2.0.59: 2차-a 빌드 — 폰 3D(지연 로딩·리스트 자동 전환·HUD), metro three 한 벌, EXP-DT 내보내기 PDF·텍스트 |
 | 2026-12-29 | v2.0.58: 내 경험 가볍게 전부 (탑·알림 설정 20개 제한 해결) |

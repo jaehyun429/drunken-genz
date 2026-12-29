@@ -26,17 +26,28 @@ export function profileProblems(f: ProfileForm): Partial<Record<'nickname' | 'sc
   return out;
 }
 
-// 바꾼 칸만 (아무것도 안 바꿨으면 빈 객체)
+// 값 칸 ↔ 공개 칸 (받은 질문 qa 는 값 칸 없음)
+const VALUE_OF: Partial<Record<ShowKey, 'school' | 'majorField' | 'grade' | 'bio'>> = { school: 'school', major: 'majorField', grade: 'grade', bio: 'bio' };
+const text = (v: string) => (v.trim() ? v.trim() : null);
+
+// 값이 없는 칸은 공개도 꺼짐 (값이 없는데 공개 켜짐 X — 12/29 하영)
+export function effectiveShow(f: ProfileForm): MyProfile['show'] {
+  const show = { ...f.show };
+  for (const [k, field] of Object.entries(VALUE_OF) as [ShowKey, 'school' | 'majorField' | 'grade' | 'bio'][]) if (!text(f[field])) show[k] = false;
+  return show;
+}
+
+// 바꾼 칸만 (아무것도 안 바꿨으면 빈 객체). 비운 칸은 null 로 명시 — 빼면 DB 옛 값이 남음
 export function profilePatch(before: MyProfile, f: ProfileForm): MyProfilePatch {
   const out: MyProfilePatch = {};
-  const text = (v: string) => (v.trim() ? v.trim() : null);
   if (f.nickname.trim() !== before.nickname) out.nickname = f.nickname.trim();
   if (text(f.school) !== before.school) out.school = text(f.school);
   if (text(f.majorField) !== before.majorField) out.majorField = text(f.majorField);
   if (text(f.grade) !== before.grade) out.grade = text(f.grade);
   if (text(f.bio) !== before.bio) out.bio = text(f.bio);
-  const show = (Object.keys(f.show) as ShowKey[]).filter((k) => f.show[k] !== before.show[k]);
-  if (show.length) out.show = Object.fromEntries(show.map((k) => [k, f.show[k]]));
+  const want = effectiveShow(f);
+  const show = (Object.keys(want) as ShowKey[]).filter((k) => want[k] !== before.show[k]);
+  if (show.length) out.show = Object.fromEntries(show.map((k) => [k, want[k]]));
   return out;
 }
 

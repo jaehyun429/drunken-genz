@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { errorText, isAppError } from '@/api';
 
 import { useMyProfile, useUpdateMyProfile } from './hooks';
-import { formFromProfile, identifiable, profilePatch, profileProblems, type ProfileForm, type ShowKey } from './profileForm';
+import { effectiveShow, formFromProfile, identifiable, profilePatch, profileProblems, type ProfileForm, type ShowKey } from './profileForm';
 
 export function useProfileEdit() {
   const profile = useMyProfile();
@@ -29,7 +29,9 @@ export function useProfileEdit() {
     set,
     toggleShow: (key: ShowKey) => form && setEdited({ ...form, show: { ...form.show, [key]: !form.show[key] } }),
     verified: p?.schoolVerified ?? false,
-    identifiable: form ? identifiable(form.show) : false,
+    // 화면에 보이는 공개 = 값이 없으면 꺼짐 (저장도 이 값)
+    show: form ? effectiveShow(form) : null,
+    identifiable: form ? identifiable(effectiveShow(form)) : false,
     canSave: changed && !Object.keys(problems).length && !update.isPending,
     saving: update.isPending,
     saveError: update.error

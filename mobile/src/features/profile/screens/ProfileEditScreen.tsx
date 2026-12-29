@@ -43,8 +43,8 @@ export function ProfileEditScreen() {
             {SHOW_KEYS.map((k) => (
               <View key={k} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text style={{ color: WIRE.ink }}>{SHOW_LABELS[k]}</Text>
-                {/* 인증 전: 켜기만 잠금 (이미 켜진 건 끌 수 있음) */}
-                <Switch accessibilityLabel={`${SHOW_LABELS[k]} 공개`} value={f.show[k]} onValueChange={() => void a.toggleShow(k)} disabled={!a.verified && !f.show[k]} />
+                {/* 인증 전: 켜기만 잠금 (이미 켜진 건 끌 수 있음). 값이 없는 칸은 늘 꺼짐 */}
+                <Switch accessibilityLabel={`${SHOW_LABELS[k]} 공개`} value={a.show?.[k] ?? false} onValueChange={() => void a.toggleShow(k)} disabled={!a.verified && !a.show?.[k]} />
               </View>
             ))}
             {a.identifiable ? <Hint>학교·전공·학년을 다 보여주면 누군지 특정될 수 있어요</Hint> : null}
