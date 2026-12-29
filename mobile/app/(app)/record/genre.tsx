@@ -1,6 +1,6 @@
 // ROUTING 4.3 — 화면 정의는 src/navigation/screens.ts 의 'recordGenre', 동작은 src/features/record
-import { RecordStepStub } from '@/features/record/screens/RecordStubs';
+import { RecordStepScreen } from '@/features/record/screens/RecordStepScreen';
 
 export default function Screen() {
-  return <RecordStepStub id="recordGenre" step="genre" />;
+  return <RecordStepScreen id="recordGenre" step="genre" />;
 }

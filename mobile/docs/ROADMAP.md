@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.70 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.71 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -392,6 +392,8 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - 그래서 화면 하나 = **로직 훅(controller) + 보이는 부분(view)** 으로 나눈다. 훅은 데이터·검사·상태·버튼 켜짐·이동만, view 는 훅이 준 값을 그리기만. 디자인이 오면 view 만 바꾼다
 - 검사·계산은 순수 함수(`fields.ts`, `state.ts`, `format.ts`)로 두고 테스트한다
 
+- [x] **초기 화면 로직·모양 분리** (12/29, 2.9 원칙) 기록 단계 `screens/RecordStubs.tsx` → 로직 `useRecordStep`·`useRecordEntry` + 순수 `record/step.ts` (테스트 `step.test`) + view `RecordStepScreen`·`RecordEntryScreen` / 탐색 `ExploreScreen` 안 로직 → `explore/useExplore.ts` (`useQuestionsExplore`·`useExperienceQuestionsView`·`useQuestionCard`·`useSavedSheet`). 동작 그대로 — mock 웹: 기록 1→2→3단계·저장 검사 수, 탐색 담기·실행 취소. `StepFields.tsx` 는 단계별 입력 부품(입력 상태만)이라 그대로
+
 ## 3. 현재 위치
 
 | 항목 | 값 |
@@ -410,6 +412,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.71: 기록 단계·탐색 로직·모양 분리 |
 | 2026-12-29 | v2.0.70: P6-T4 예외 점검 (오프라인·긴 글·0개·세션·딥링크) |
 | 2026-12-29 | v2.0.69: 마지막_확인.md, 개발용 계정 1 ↔ 2 |
 | 2026-12-29 | v2.0.68: Q&A Q6 신고·차단·글 삭제 안내, Q&A 1차 끝 |
