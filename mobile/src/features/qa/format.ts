@@ -1,5 +1,6 @@
 // 카드 Q&A 순수 함수 (QA-01·04) — 테스트 format.test.ts
-import { QA_RELATIVE_DAYS } from '@/constants/limits';
+import { HELPFUL_OTHER } from '@/constants/choices';
+import { HELPFUL_TEXT_MAX, QA_RELATIVE_DAYS } from '@/constants/limits';
 import type { Card, CardQa } from '@/models';
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -76,4 +77,14 @@ export function qaWriteErrorText(e: { code: string; details?: Record<string, unk
     default:
       return null;
   }
+}
+
+// 도움이 된 이유 (QA-03-②): 하나 골라야 하고 '기타'만 글 필수
+export function helpfulProblem(chip: string | null, text: string): string | null {
+  if (!chip) return '도움이 된 점을 하나 골라 주세요';
+  if (chip !== HELPFUL_OTHER) return null;
+  const n = [...text.trim()].length;
+  if (!n) return '어떤 점이 도움이 됐는지 적어 주세요';
+  if (n > HELPFUL_TEXT_MAX) return `${HELPFUL_TEXT_MAX}자까지 적을 수 있어요`;
+  return null;
 }

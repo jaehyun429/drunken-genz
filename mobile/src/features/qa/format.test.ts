@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { avatarFor, lengthProblem, qaDate, qaMenu, qaWriteErrorText, similarSearchTerm } from './format';
+import { avatarFor, helpfulProblem, lengthProblem, qaDate, qaMenu, qaWriteErrorText, similarSearchTerm } from './format';
 
 const now = Date.parse('2026-12-29T12:00:00Z');
 
@@ -48,5 +48,15 @@ describe('Q&A 쓰기', () => {
     expect(qaWriteErrorText({ code: 'FORBIDDEN' }, 'edit')).toMatch('답변이 달려서');
     expect(qaWriteErrorText({ code: 'VALIDATION_FAILED', details: { pii: ['phone'] } }, 'answer')).toMatch('연락처');
     expect(qaWriteErrorText({ code: 'UNKNOWN' }, 'ask')).toBeNull();
+  });
+});
+
+describe('도움이 된 이유 (QA-03)', () => {
+  it('하나 골라야 하고, 기타만 글 필수 80자', () => {
+    expect(helpfulProblem(null, '')).toMatch('골라');
+    expect(helpfulProblem('바로 해볼 수 있는 방법을 얻었어요', '')).toBeNull();
+    expect(helpfulProblem('기타', ' ')).toMatch('적어');
+    expect(helpfulProblem('기타', '가'.repeat(81))).toMatch('80자');
+    expect(helpfulProblem('기타', '일정표 예시')).toBeNull();
   });
 });
