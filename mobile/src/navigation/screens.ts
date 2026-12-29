@@ -171,7 +171,10 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
   },
   profile: {
     specId: 'PRF', name: '내 프로필', route: '/profile', presentation: 'tab',
-    data: [{ via: 'DB', detail: 'profile (명세 1.7). 내 공개 카드 목록은 TODO(소윤)' }],
+    data: [
+      { via: 'DB', detail: 'profile (명세 1.7) — 공개/나만/미입력 표시 (N5)' },
+      { via: 'DB', detail: 'experience visibility=profile (보관소 첫 쪽에서, 인증 전엔 늘 없음)' },
+    ],
     exits: [
       { label: '프로필 편집', to: 'profileEdit' },
       { label: '설정', to: 'settings' },
@@ -428,7 +431,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
   },
   profileEdit: {
     specId: 'PRF-⑩', name: '프로필 편집', route: '/profile-edit', presentation: 'modal',
-    data: [{ via: 'DB', detail: 'profile update (셋 다 공개하면 "특정될 수 있어요")' }],
+    data: [{ via: 'DB', detail: 'profile update 바꾼 칸만 (셋 다 공개하면 "특정될 수 있어요", 학교 인증 전엔 공개 켜기 잠금 — N5)' }],
     exits: [{ label: '저장', kind: 'back' }, BACK],
   },
   export: {

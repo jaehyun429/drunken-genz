@@ -43,6 +43,8 @@ import type {
   NotificationSettings,
   Reminder,
   InboxItem,
+  MyProfile,
+  MyProfilePatch,
 } from '@/models';
 
 // ── 서버에 있는 것 (재현) ──
@@ -198,7 +200,15 @@ export interface InboxRepo {
   setRead(params: { userId: string; ids?: string[]; read: boolean }): Promise<void>;
 }
 
+// 내 프로필 (Supabase 직접 — 명세 1.7, N5). 남의 프로필은 ProfileRepo(서버)
+export interface MyProfileRepo {
+  get(userId: string): Promise<MyProfile>;
+  // 닉네임 중복 → NICKNAME_TAKEN, 글자 수·연락처 → VALIDATION_FAILED (DB_CONSTRAINTS)
+  update(params: { userId: string; patch: MyProfilePatch }): Promise<MyProfile>;
+}
+
 export type Repos = {
+  myProfile: MyProfileRepo;
   inbox: InboxRepo;
   settings: NotificationSettingsRepo;
   archive: ArchiveRepo;

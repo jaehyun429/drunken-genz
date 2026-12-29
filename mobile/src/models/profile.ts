@@ -27,3 +27,13 @@ export type MyProfile = {
   show: { school: boolean; major: boolean; grade: boolean; bio: boolean; qa: boolean };
   updatedAt: string;
 };
+
+// 내 프로필 고치기 (N5). 바꾼 칸만. 글은 빈 값이면 null 로 저장
+export type MyProfilePatch = Partial<{
+  nickname: string;
+  school: string | null;
+  majorField: string | null;
+  grade: string | null;
+  bio: string | null;
+  show: Partial<MyProfile['show']>;
+}>;

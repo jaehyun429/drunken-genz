@@ -106,3 +106,9 @@ export const PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 // 알림함 (N4). 한 쪽 줄 수 — 보관소와 같게. 보관 30일은 서버 NOTIFICATION_KEEP_DAYS
 export const INBOX_PAGE_SIZE = 20;
+
+// 내 프로필 편집 (N5, PRF-⑩). DB check 와 같음 (소윤 db/000:288~291). TODO(기획): 전공·학년 고르는 값 목록, 한 문장 길이
+export const PROFILE_SCHOOL_MAX = 40;
+export const PROFILE_MAJOR_MAX = 40;
+export const PROFILE_GRADE_MAX = 10;
+export const PROFILE_BIO_MAX = 100;

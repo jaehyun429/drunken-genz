@@ -11,6 +11,7 @@ import {
   type ExperienceInput,
   type MyExperience,
   type MyProfile,
+  type MyProfilePatch,
   type MyQuestion,
   type NotificationSettings,
   type Reminder,
@@ -314,4 +315,22 @@ export function ownExperienceId(row: { type: string; payload: Json }): string | 
   if (!(OWN_EXPERIENCE_TYPES as readonly string[]).includes(row.type) || !isPlainObject(row.payload)) return null;
   const id = row.payload.experience_id;
   return typeof id === 'string' && id ? id : null;
+}
+
+// ── 내 프로필 고치기 (N5) — grant update 칸만 (db/000:319). school_verified 는 앱이 못 바꿈 ──
+export function toProfileUpdate(patch: MyProfilePatch): TablesUpdate<'profile'> {
+  const out: TablesUpdate<'profile'> = {};
+  const text = (v: string | null) => (v?.trim() ? v.trim() : null);
+  if (patch.nickname !== undefined) out.nickname = patch.nickname.trim();
+  if (patch.school !== undefined) out.school = text(patch.school);
+  if (patch.majorField !== undefined) out.major_field = text(patch.majorField);
+  if (patch.grade !== undefined) out.grade = text(patch.grade);
+  if (patch.bio !== undefined) out.bio = text(patch.bio);
+  const show = patch.show ?? {};
+  if (show.school !== undefined) out.show_school = show.school;
+  if (show.major !== undefined) out.show_major = show.major;
+  if (show.grade !== undefined) out.show_grade = show.grade;
+  if (show.bio !== undefined) out.show_bio = show.bio;
+  if (show.qa !== undefined) out.show_qa = show.qa;
+  return out;
 }

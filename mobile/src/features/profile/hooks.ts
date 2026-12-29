@@ -1,9 +1,10 @@
-// 남의 프로필 훅. 서버 미구현 → mock (소윤). 내 프로필은 DB 직접 (useCreateProfile)
-import { useMutation, useQuery } from '@tanstack/react-query';
+// 남의 프로필 훅. 서버 미구현 → mock (소윤). 내 프로필은 DB 직접 (useCreateProfile·useMyProfile·useUpdateMyProfile)
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { repos } from '@/api';
 import { queryKeys } from '@/api/queryKeys';
 import { useSession } from '@/auth/session';
+import type { MyProfilePatch } from '@/models';
 
 import { nicknameProblem, normalizeNickname } from './nickname';
 
@@ -25,5 +26,20 @@ export function useCreateProfile() {
       if (problem) throw problem;
       await session.createProfile(normalizeNickname(input));
     },
+  });
+}
+
+// ── 내 프로필 (Supabase 직접, N5) ──
+export function useMyProfile() {
+  const { userId } = useSession();
+  return useQuery({ queryKey: queryKeys.myProfile(userId ?? ''), queryFn: () => repos.myProfile.get(userId!), enabled: !!userId });
+}
+
+export function useUpdateMyProfile() {
+  const { userId } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: MyProfilePatch) => repos.myProfile.update({ userId: userId!, patch }),
+    onSuccess: (p) => qc.setQueryData(queryKeys.myProfile(userId ?? ''), p),
   });
 }
