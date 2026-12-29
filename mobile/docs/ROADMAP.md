@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.48 · 최종 갱신: 2026-12-28
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.49 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -193,10 +193,10 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - 2단계 공식 활동 분야 추천(누르면 선택) · 유형 다시 누르면 해제 / 3단계 최근 쓴 역할 칩(내 경험 첫 쪽) / 4단계 공통·분야 칩 나눠 보임, 4개째 토스트, "+ 직접 입력" → `custom_chips`(명세_차이 B-06), 고른 칩마다 한 줄 보강 / 5단계 조건 값(규모·방식·내 역할·자율성, 축마다 여러 개 — `choices.ts CONDITION_VALUES`) / 6단계 상황·감정 "+ 직접 입력", 상황 보강 "그때 어떤 일이 있었나요?" / 7단계 문장 틀 3개, 0 / 100, AI 사용 안내, 공개 범위 안내
   - 저장 실패: "저장하지 못했어요. 쓴 내용은 폰에 남아 있어요" + 다시 시도 (NETWORK 는 B-03 안내, 충돌은 다시 불러오기)
   - 확인: 웹 가짜 모드에서 1→7 저장, 검색 실패, 진행 중, 분야 바꾸기 확인 창, 닫기 → 이어서 쓰기 → 저장 → 다음 새 기록 빈 칸, 수정 모드 옛 칩 빼기. 브라우저 에러 0
-- [ ] **T5b** 기록 삭제 (`experience` delete, 회차 기록 같이 지워짐) — 확인 창, 보관소·상세 무효화
-- [ ] **T5c** 회차 기록 (`experience_log` insert·수정·삭제). id 는 화면이 열릴 때 앱이 UUID, `23505` = 성공. 끝난 경험은 추가·수정만 막힘 (ROUTING 4.4)
-- [ ] **T5 서버 쪽** 공식 활동 검색 `/activities/search` + 운영기관 없음(12/7) + 기수 — 서버 주소가 오면
-- [ ] **#44·#45·#46 머지 후 (소윤 Q&A·도움이 된 이유·신고, 12/27 리뷰 중)**: 머지 전엔 손대지 않음
+- [x] **T5b** (12/28, ARC-01·02 줄에서 함 — `useExperienceMenu` ⋯ 메뉴·확인 창) 기록 삭제 (`experience` delete, 회차 기록 같이 지워짐) — 확인 창, 보관소·상세 무효화
+- [x] **T5c** (12/28 추가·읽기, REC-09·09a 줄 — 회차 수정·삭제·B-14 칩은 기획 답 뒤) 회차 기록 (`experience_log` insert·수정·삭제). id 는 화면이 열릴 때 앱이 UUID, `23505` = 성공. 끝난 경험은 추가·수정만 막힘 (ROUTING 4.4)
+- [x] **T5 서버 쪽** (12/27~28 real, REC-04a-①·ACT-01 줄) 공식 활동 검색 `/activities/search` + 운영기관 없음(12/7) + 기수 — 서버 주소가 오면
+- [x] **#44·#45·#46 머지 후** (12/28 기준선 줄에서 합침·타입 반영. Q&A 쓰기 연결은 하영이 QA 명세 준 뒤) ~~ (소윤 Q&A·도움이 된 이유·신고, 12/27 리뷰 중)**: 머지 전엔 손대지 않음
   - 타입 재생성(`npm run gen:types:supabase` + app-types)
   - #44 카드 상세 `qa[]` 새 모양 (type 빠짐, 익명 닉네임·궁금해요 수·수정됨·작성일 추가, 궁금해요 많은 순) + **`answer_hidden`** = true 면 "신고한 답변이에요"
   - #45 도움이 된 이유: 답변 👍 + 이유. 👍 는 답변마다 1번, 수는 모두에게, 이유는 카드 주인에게만
@@ -228,7 +228,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - [x] **T1-c** (12/28) 오래 켜 둔 뒤 "불러오는 중…"에서 끝없이 멈추던 문제: 모든 서버 요청 15초(관련 경험 60초)·토큰 확인 10초·Supabase 15초 시간 제한 (`src/api/timedFetch.ts`). auth lock 은 안 넣음(2.121 부터 폐기 예정, lockless 권장). 에뮬레이터 시계는 루트가 막혀 못 바꿈 → 토큰 대기가 안 끝나는 경우는 테스트로
 - [x] **기준선** (12/28) main(#44~#49) merge, CardQa `type` 삭제·새 칸(익명 닉네임·나도 궁금해요·👍·답변 수정됨·작성일·answer_hidden) 반영 — **`status` 는 생성 타입에 남아 있음(waiting·answered)**, 손 타입 9개(공식 활동·공개·연락처)를 자동 생성 타입으로 교체, 카드 상세에 "신고한 답변이에요"
 - [x] **REC-04a-①** (12/28) 칩 직접 입력 2~12자 + 연락처 검사 real (`src/api/real/pii.ts`, `src/features/record/useDirectChip.ts`). 서버 실패면 막지 않고 추가. 에뮬레이터·Node real 확인
-- [ ] **회의 뒤 1순위 후보: 알림 권한 요청 + 리마인드 제안 (REC-07a-④·09-④)** — 숨은 버그: `draftReminder.ts`(2일째 "쓰다 만 기록" 로컬 알림)는 **알림 권한이 있을 때만 예약**하는데 앱 어디에도 권한 요청이 없어 사실상 안 뜸. 명세대로 리마인드 "받기" 때 권한을 물으면(처음 한 번) 이 알림도 같이 살아남. 같이: `notification_setting.reminders` 저장, 푸시 토큰 `push_device` upsert(P2-T10b)
+- [ ] → **1차 N2** 로 옮김 (12/29). 원래 줄: **회의 뒤 1순위 후보: 알림 권한 요청 + 리마인드 제안 (REC-07a-④·09-④)** — 숨은 버그: `draftReminder.ts`(2일째 "쓰다 만 기록" 로컬 알림)는 **알림 권한이 있을 때만 예약**하는데 앱 어디에도 권한 요청이 없어 사실상 안 뜸. 명세대로 리마인드 "받기" 때 권한을 물으면(처음 한 번) 이 알림도 같이 살아남. 같이: `notification_setting.reminders` 저장, 푸시 토큰 `push_device` upsert(P2-T10b)
 - [x] **ARC-01·02** (12/28 하영 요청) 내 경험 탭 real: 내 경험 N | 담은 질문 N (`?section=`), 최신 기록순/장르별, 작성 중(폰 draft → 이어서 쓰기), 📌 고정 맨 위, 경험 카드(상태·공개 범위·분야 태그, "이 경험에서 나온 질문 N ›", 누르면 경험 상세), ⋯ 메뉴(수정·추가 기록(진행 중)·이 경험의 질문·공개 설정·내보내기·고정·**삭제**). 담은 질문: 전체/해볼 것/상상해보기/해봤어요, 경험별 묶음, 관련 경험 보기·해봤어요·담기 해제, 해봤어요는 아래로. 경험 상세: 기록 내용 전부 + 수정하기·질문 N개 보기·공개 설정·추가 기록·내보내기·⋯. 로직 `useArchive`·`useExperienceMenu` / view `ArchiveScreen`·`ExperienceDetailScreen`. 저장소 `setPinned`·`deleteMine`(T5b 삭제 포함), `myQuestions.listAll`
   - 수정이 안 되던 원인: 칩 목록 전 자유 입력 한 일 칩("부스운영" 등)이 목록 밖이라 저장 검사에 걸리는데, 안내가 개발 패널에만 있었고 저장 버튼은 4단계부터. → 수정 모드는 **모든 단계에 저장하기** + 막힌 이유를 눌러 그 단계로, 예전 자유 입력 칩은 열 때 **직접 입력(custom_chips)으로 옮김** (`fieldsFromExperience`)
   - 에뮬레이터 real(읽기만): 목록 5개·질문 수·장르별·메뉴·담은 질문 2개·경험 상세·수정 모드 진입·빠진 칸 링크 → 4단계. 고정·삭제·수정 저장은 안 누름
@@ -251,17 +251,27 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - 성능 재기: 이미 있는 `onStats`(`gl.info.render.calls`·`triangles`·fps, `src/three/parts.tsx` useStats) 를 개발 모드 HUD 로 폰에서도 띄움 → SPEC 5장 예산 draw call ≤ 7·삼각형 ≤ 20k·fps 60 목표/30 하한. 경험 8/20개(첫 쪽)로 재고, 기기·출시연도와 함께 SPEC D7 표에. 에뮬레이터 `-gpu host` 숫자는 참고만, 판단은 실기기
   - 완료 기준: 개발 빌드 에뮬레이터에서 탑·길게 누르기·카드 / GL 을 일부러 실패시키면(예: 개발 플래그) 리스트로 / draw call ≤ 7
 - [ ] 메모: **탑 전용 조회** (나중 후보) — 지금 탑은 보관소 목록 첫 쪽(cursor 20개)을 그대로 써서 **20개까지만 쌓임**. 경험이 20개 넘으면 탑에 다 안 나옴 → `experience` 에서 `id·genre·status·activity_name` 만 전부 읽는 가벼운 조회(내 데이터라 앱 직접, CLAUDE.md 3장) 후보. 개수가 아주 많을 때 탑 모양·성능(SPEC 5장)은 3D 세션과 같이 정함. TODO(기획): 탑에 몇 개까지 보여줄지
-- [ ] **T6b** 질문 담기·메모·해봤어요·`notify_on_related` (DB update, 컬럼 권한 db/002) + 더 적어보기 답 화면 `/question/[id]/answer` (`POST /questions/{id}/answer`, 답하면 다시 만들기 +1)
-- [ ] **T6c** 관련 경험 `POST /related` (서버, 웹은 CORS 허용 뒤)
+- [x] **T6b** (12/27~28 담기·메모·해봤어요·done_answer real. 더 적어보기 답 화면은 **1차 N8**) 질문 담기·메모·해봤어요·`notify_on_related` (DB update, 컬럼 권한 db/002) + 더 적어보기 답 화면 `/question/[id]/answer` (`POST /questions/{id}/answer`, 답하면 다시 만들기 +1)
+- [x] **T6c** (12/27 T7b 줄에서 real) 관련 경험 `POST /related` (서버, 웹은 CORS 허용 뒤)
 - [ ] ~~**T6** 질문~~ → T6a·T6b·T6c 로 나눔 (12/27). 원래 줄: `question`·`question_batch` 읽기, 담기·메모, `/questions/regenerate`·`/retry`·`/{id}/answer`, `/related`
   - **T6 계획 때 정할 것 (12/26)**: 기록 저장 뒤 `question_batch` 행이 **아예 없는** 상태. batch 는 서버가 저장 웹훅을 받아야 생기고(DB 트리거 → pg_net, 실패해도 다시 안 보냄), 서버가 없으면 안 생긴다 → 나중에 켜진 서버의 sweep(5분마다, 저장 1분 뒤부터, 20개씩)이 만든다. 명세엔 `pending`/`done`/`failed` 만 있음. 하영 기본 생각: "batch 없음 = 준비 중, 일정 시간 지나면 '아직 준비 중이에요' 안내". 재현 확인: Vault `server_base_url` 이 가리키는 곳, 지금 팀 DB 를 sweep 하는 서버가 있는지 (있으면 저장 때 실제 LLM 호출)
-- [ ] **T7** 탐색·카드: `GET /cards`, `GET /cards/{id}`, `/reactions`, `/search`
-- [ ] **T8** 공개: `/publish/preview`·`/confirm`(409 STALE)·`/settings`·`/unpublish`·`/status`
+- [x] **T7** (12/27 T7a·T7b, 12/28 EXP-03 찾아보기) 탐색·카드: `GET /cards`, `GET /cards/{id}`, `/reactions`, `/search`
+- [x] **T8** (12/27 위 T8 줄) 공개: `/publish/preview`·`/confirm`(409 STALE)·`/settings`·`/unpublish`·`/status`
 - [x] **T9** 분석 real (12/28, 재현 안내: main #53 분석 v3·#54 선택 기준·#58 받고 타입 다시 뽑기): main 합침(충돌 없음) · `app-types/server-api.ts` 는 main 의 b055a07 판(재현 재생성, 실행 중 서버 openapi 와 같은 주소 확인) · `npm run gen:types:supabase` (011 `done_answer`·012 활동 담기). 저장소 `real/analysis.ts` — `POST /analysis`(force)·`/feedback`·`/criteria/feedback`·`/criteria/retry`. 화면 `/analysis` = `useAnalysisScreen` + `AnalysisScreen`: 잠김(기록 3개 미만) · 패턴 처음 3개 + 더보기 · 근거 → 경험 상세 · 맞아요/수정할게요(1~60자)/아니에요/아직 모르겠어요 · 다시 묻는 카드(근거 늘었음·새 기록 N개) · 새 기록 있으면 다시 분석 · 선택 기준 문장(나만 보기·공개용, 아니에요 = 새 문장 하루 3회 `ANALYSIS_CRITERIA_LIMIT`). 응답은 캐시만 고쳐 `/analysis` 를 다시 안 부름. 시간 제한 60초(`ANALYSIS_TIMEOUT_MS`), 💰 카운터는 `/analysis`·`/criteria/retry` 만 (feedback 은 Claude 안 부름). 에러 코드 16개로 (`ANALYSIS_CRITERIA_LIMIT`·`WRITE_RESTRICTED`). 에뮬레이터 real: 기록 6개 → 패턴 1개·근거 3개 (선택 기준은 패턴 2개부터라 안 보임), 응답 버튼은 안 누름
   - 12/28 이어서: ✅ 해봤어요 답 `done_answer` (B-08) · ✅ 홈 분석 카드 (`useAnalysisCard` + `AnalysisCard`, DB `analysis_run`·`analysis_pattern` + 기록 수만 — 저장된 분석이 없으면 한 줄 없이 '분석 보러 가기', 3개 미만 잠김) · ✅ 보관소 머리말 '내 분석' → `/analysis` (ROUTING 8장 결정 대기) · 분석 결과 5분 캐시(`ANALYSIS_STALE_MS`)
   - 남은 것: 보관소 '내 분석' 섹션 자체(결정 뒤), 반응 칩 새 2개(B-07, 011)
   - 발견: 앱을 몇 시간 켜 둔 뒤 에뮬레이터에서 로그아웃 상태가 됨 (다시 켜면 자동 로그인 됨). 추정: 서버 401 → `onUnauthenticated` 가 signOut (session.tsx). → 12/28 원인 확인: **서버 401** (앱은 아직 유효하다고 본 토큰을 서버가 거절, 개발 로그 '갱신 성공으로 로그아웃 막음 GET /v1/search·POST /v1/analysis'). 고침: 서버 401 이면 `refreshSession` 1번(동시 401 은 1번으로 묶음, 10초 제한) → 같은 요청 1번 다시 → 또 401 이면 로그아웃 (`client.ts`, `authRefresh.test.ts`). 개발 로그 `[세션]` 에 '갱신 성공으로 로그아웃 막음'·'갱신 실패'·Supabase 이벤트(SIGNED_OUT 등) — 다음에 나면 원인이 서버 401 인지 Supabase 갱신 실패인지 보임
-- [ ] **T10** 프로필·알림함·알림 설정·회차 기록 (DB 직접)
+- [ ] **T10** 프로필·알림함·알림 설정·회차 기록 (DB 직접) → 회차 기록은 T5c 로 끝남, 나머지는 아래 **1차** 로 나눔 (12/29)
+- **1차 (12/29 하영 OK)** — 빌드 없이 앱만으로. Task 하나 = 커밋 하나, 로직 훅 + view (2.9). DB 쓰기: 내 계정의 알림 설정·리마인드·알림 읽음은 Claude 가 에뮬레이터에서 눌러 확인 후 **원래 값으로 되돌림**. 프로필 수정·남이 보는 것·💰·삭제는 하영이 누름
+  - [x] **N1** ROADMAP 맞추기 (체크박스·현재 위치)
+  - [ ] **N2** 알림 권한 + 리마인드 (REC-07a-④·09-④): 리마인드 "받기" 때 권한 처음 한 번(안드로이드 채널 먼저), 허용 직후 draft 2일째 알림 다시 예약, 거부해도 `notification_setting.reminders` 저장 + "폰 알림은 꺼져 있어요 · 설정 열기". `/settings/reminder/[experienceId]`
+  - [ ] **N3** 알림 설정 `/settings/notifications` (종류별 on/off, 방해 금지)
+  - [ ] **N4** 알림함 `/notifications` (`notification` 직접 읽기·읽음 처리, 누르면 `deeplink.ts` 표대로)
+  - [ ] **N5** 내 프로필 탭 + `/profile-edit` (학교 인증 전 공개 토글 잠김, 셋 다 공개면 "특정될 수 있어요")
+  - [ ] **N6** 홈 나머지 (이번 주 기록 체크 — Asia/Seoul, 주 시작 임시 월요일 TODO(기획) · 미뤄둔 경험 · 질문 2개)
+  - [ ] **N7** 설정 `/settings` (로그아웃 때 `push_device` 지우기는 코드만 — 토큰은 2차)
+  - [ ] **N8** 더 적어보기 답 `/question/[id]/answer` + 보관소 '담은 활동' (`GET /activities/saved`)
+- **2차 (1차 뒤 하영 OK)** — 새 개발 빌드 한 번: expo-gl(폰 3D) · expo-print·expo-sharing(EXP-DT) · 푸시 토큰(T10b, EAS projectId·FCM — eas login·Firebase 는 하영 계정 단계)
 - [ ] **T10b** 원격 푸시 (P1-T7 에서 옮김): 푸시 토큰 → `push_device` upsert(시작·포그라운드 복귀, 로그아웃 시 delete) · 서버 알림 코드(`jaehyun/notification` 머지 필요) · FCM v1(Firebase)·APNs(유료 Apple Developer) 인증 정보 · EAS projectId
   - 완료 기준: 서버가 보낸 실제 푸시를 개발 빌드에서 눌러 5장 표대로 이동
 - [x] **T11** 서버 미구현 7개는 mock 저장소로 (`/profiles/{id}`·`/summarize`·`/flow-summary`·`/qa`·`/qa/{id}/answer`·`/qa/{id}/helpful`·`/reports`). 서버가 생기면 저장소만 교체
@@ -317,9 +327,9 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 
 **목표:** "무엇을 그리나(렌더링)"와 "어디에 놓나(레이아웃)"를 분리해서 홈과 보관소가 같은 재료를 쓴다. 기준: `블록탑_구현명세_SPEC.md`
 
-- [ ] **T1** 3D 프로토타입 코드 가져오기(있으면) → `src/three/`. 3D import는 `src/three/r3f`에서만
-- [ ] **T2** 공통 재료 추출: 블록 메시·재질, 회전 제스처, 선택 애니메이션 → `src/three/blocks/`
-- [ ] **T3** 레이아웃 인터페이스 `(blocks) => 위치·회전 배열`. `TowerLayout`(보관소: 쌓기)
+- [x] **T1** (12/28 3D 세션 feat/3d-lab 합침) 3D 프로토타입 코드 가져오기(있으면) → `src/three/`. 3D import는 `src/three/r3f`에서만
+- [x] **T2** (3D 세션, `src/three/towerMeshes.ts`·`gestures.ts`·`motion.ts`) 공통 재료 추출: 블록 메시·재질, 회전 제스처, 선택 애니메이션 → `src/three/blocks/`
+- [x] **T3** (3D 세션, `src/three/layouts`) 레이아웃 인터페이스 `(blocks) => 위치·회전 배열`. `TowerLayout`(보관소: 쌓기)
 - [ ] **T4** `HomeLayout`(홈: 흩어놓기) + 블록 탭 → 가운데로 → `/experience/[id]`
 - [ ] **T5** 안 보이는 탭의 캔버스 `frameloop` 정지 (SPEC T4)
 
@@ -344,9 +354,9 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 
 | 항목 | 값 |
 |---|---|
-| 지금 Phase | **P1 완료** (12/22). 다음은 P2 (P0 완료 12/20, CLAUDE_DESIGN 만 P3 전에) |
-| 다음 Task | 임시 기록 다시 저장 버그 (하영이 줌) → T6b / T5b 삭제 / T5c 회차 기록 / T5 서버 쪽 (12/27 T6a 완료). 💰 **real 기록 저장·수정·regenerate 는 하영 OK 없이 안 함** (저장마다 Claude 호출, 재현 키). 읽기는 자유 |
-| 막고 있는 것 | T4: 없음 (profile 있음, 경험 0개 → 빈 목록이 정상). 내 경험은 T5 에서 앱으로 직접 만듦. 공개 카드(다른 테스트 계정)는 재현 요청. 서버 경로: 재현 맥 + ngrok(꺼지면 NETWORK), **웹은 CORS 허용 대기**(재현), 배포 위치 #43 |
+| 지금 Phase | **P2 거의 끝** (12/29). 서버가 있는 영역은 Q&A 쓰기 빼고 전부 real. P3·P4 는 디자인 대기, P5 는 웹 3D 까지 (폰은 2차 빌드) |
+| 다음 Task | **1차 N2 → N8** (P2 T10 나눔). 그 뒤 2차 빌드(하영 OK). Q&A 는 하영이 QA 명세 줄 때까지 손대지 않음 |
+| 막고 있는 것 | 남의 프로필 `GET /profiles/{id}`·`/summarize`·`/flow-summary` (소윤 미구현) · VAL-01 reach (기획·서버) · 명세_차이 B-03·B-05~07·B-09~18 답 · 서버는 재현 맥 + ngrok(꺼지면 NETWORK), 배포 위치 #43 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9·R-10(패키지 이름) (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
 | 대기 중인 기획/서버 답 | D-08, D-10, ROUTING 8장 |
@@ -358,6 +368,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.49: 체크박스를 실제 상태로 맞춤(T5b·T5c·T5 서버·T6b·T6c·T7·T8·P5 T1~T3), T10 을 1차 N1~N8 로 나눔, 2차 빌드 묶음, 현재 위치 갱신 |
 | 2026-12-28 | v2.0.48: 401 갱신 후 재시도, ACT-01 /activity/[id] real |
 | 2026-12-28 | v2.0.47: EXP 점검표, 반응 칩 명세 2개, EXP-03 찾아보기 real |
 | 2026-12-28 | v2.0.46: 해봤어요 답 done_answer (B-08), 홈 분석 카드(DB 만)·보관소 '내 분석' 링크 |
