@@ -5,6 +5,10 @@ import { pickEnum } from '@/models';
 
 import * as fx from './__fixtures__/server';
 import {
+  toDeletedReport,
+  toQaCurious,
+  toReportBody,
+  toReportResult,
   toActivitySearch,
   toAnalysis,
   toCriteria,
@@ -173,5 +177,18 @@ describe('찾아보기 검색 (손으로 쓴 타입)', () => {
     expect(r.activities).toBeNull();
     expect(r.qa).toBeNull();
     expect(r.content).not.toBeNull();
+  });
+});
+
+describe('Q&A·신고 (12/29 Q1)', () => {
+  it('신고 입력 → 서버 body (qa_question/qa_answer → question/answer, 빈 note 는 null)', () => {
+    expect(toReportBody({ targetType: 'qa_answer', targetId: 'q1', reason: '홍보·광고', note: '  ', block: true })).toEqual({ qa_id: 'q1', target: 'answer', reason: '홍보·광고', note: null, block: true });
+    expect(toReportBody({ targetType: 'qa_question', targetId: 'q1', reason: '기타', note: ' 광고 ', block: false }).note).toBe('광고');
+    expect(toReportResult({ qa_id: 'q1', target: 'question', blocked: false })).toEqual({ qaId: 'q1', targetType: 'qa_question', blocked: false });
+  });
+
+  it('글 삭제 안내 · 나도 궁금해요', () => {
+    expect(toDeletedReport(fx.deletedReport)).toEqual({ reportId: 'report-deleted-1', targetType: 'qa_question', content: fx.deletedReport.content, reason: '홍보·광고', strikes: 1, restrictedUntil: null });
+    expect(toQaCurious({ qa_id: 'q1', curious_count: 3, i_curious: true })).toEqual({ qaId: 'q1', curiousCount: 3, iCurious: true });
   });
 });

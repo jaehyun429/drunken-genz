@@ -31,7 +31,3 @@ export type SummarizeRaw = {
   follow_up: string[];
 };
 export type FlowSummaryRaw = { summary: string | null; log_count: number };
-export type QaAskReq = { experience_id: string; type: string; question: string };
-export type QaAnswerReq = { answer: string };
-export type HelpfulReq = { chip: string; text: string | null };
-export type ReportReq = { target_type: string; target_id: string; reason: string; note: string | null; block: boolean };

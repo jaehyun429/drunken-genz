@@ -5,12 +5,15 @@ import {
   ACTIVITY_SEARCH_MAX,
   ACTIVITY_SEARCH_MIN_CHARS,
   QA_DAILY_MAX,
+  QA_ANSWER_MAX,
+  QA_ANSWER_MIN,
   QA_PER_CARD_MAX,
-  QA_TEXT_MAX,
-  QA_TEXT_MIN,
+  QA_QUESTION_MAX,
+  QA_QUESTION_MIN,
   QUESTION_REGEN_PER_WINDOW,
   QUESTION_REGEN_WINDOW_HOURS,
 } from '@/constants/limits';
+import { HELPFUL_CHIPS, HELPFUL_OTHER, REPORT_OTHER, REPORT_REASONS } from '@/constants/choices';
 import type { components } from '@server-api';
 
 import { AppError } from '../AppError';
@@ -26,6 +29,10 @@ import {
   toCriteria,
   toAnswerResult,
   toCardDetail,
+  toCardQa,
+  toDeletedReport,
+  toQaCurious,
+  toReportResult,
   toCardPage,
   toFeedbackPattern,
   toFlowSummary,
@@ -51,7 +58,7 @@ import { createMockMyProfileRepo } from './myProfile';
 import { createMockNotificationSettingsRepo } from './notificationSettings';
 import { createMockQuestionStore, defaultMockQuestionStore } from './questions';
 
-import { MOCK_SPECIAL_ID as SPECIAL, mockDelay } from './config';
+import { MOCK_SPECIAL_ID as SPECIAL, mockDelay, mockWriteRestrictedUntil } from './config';
 
 type S = components['schemas'];
 
@@ -81,6 +88,8 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
     'card-1': clone(fx.cardDetail),
     'card-2': clone(fx.cardDetailBlurred),
     'exp-1': clone(fx.cardDetailMine),
+    // 하루 한도 확인용 남의 카드 하나 더 (질문 없음)
+    'card-3': { ...clone(fx.cardDetail), card: { ...clone(fx.cardDetail.card), experience_id: 'card-3' }, qa: [] },
   };
   const blockedExperiences = new Set<string>();
   const blockedUsers = new Set<string>([SPECIAL.blockedUser]);
@@ -88,7 +97,6 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
   const regenLeft: Record<string, number> = {};
   const qaAskedPerCard: Record<string, number> = {};
   let qaAskedToday = 0;
-  const helpfulSentCards = new Set<string>();
   const patterns: S['Pattern'][] = clone(fx.analysisOut.patterns);
   const criteria: S['Criteria'] = clone(fx.analysisOut.criteria);
   const savedActivities: Record<string, { notify: boolean; savedAt: string }> = {};
@@ -374,76 +382,133 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
       },
     },
 
+    // 서버 server/app/qa/service.py 규칙을 흉내 (12/29 Q1). 상태는 details[카드].qa 에 직접
     qa: {
       async ask({ experienceId, question }) {
         await mockDelay();
         const d = details[experienceId];
         if (!d || blockedExperiences.has(experienceId)) throw notFound();
+        if (d.card.is_mine) throw validation('experience_id');
         if (!d.card.accept_questions) throw new AppError('FORBIDDEN', 'mock: 질문 받기 꺼짐', { status: 403 });
         const length = Array.from(question.trim()).length;
-        if (length < QA_TEXT_MIN || length > QA_TEXT_MAX) throw validation('question');
+        if (length < QA_QUESTION_MIN || length > QA_QUESTION_MAX) throw validation('question');
         if (findPii(question).length) throw validation('question', { pii: true });
-        if ((qaAskedPerCard[experienceId] ?? 0) >= QA_PER_CARD_MAX) {
-          throw new AppError('QA_PER_CARD_LIMIT', 'mock', { status: 429 });
-        }
+        if (mockWriteRestrictedUntil()) throw new AppError('WRITE_RESTRICTED', 'mock', { status: 403, details: { until: mockWriteRestrictedUntil() } });
+        if ((qaAskedPerCard[experienceId] ?? 0) >= QA_PER_CARD_MAX) throw new AppError('QA_PER_CARD_LIMIT', 'mock', { status: 429 });
         if (qaAskedToday >= QA_DAILY_MAX) throw new AppError('QA_DAILY_LIMIT', 'mock', { status: 429 });
         qaAskedPerCard[experienceId] = (qaAskedPerCard[experienceId] ?? 0) + 1;
         qaAskedToday += 1;
-        d.qa.push({
+        const item: S['CardQa'] = {
           id: `qa-new-${qaAskedToday}`,
-          question,
+          question: question.trim(),
+          answer: null,
           answer_hidden: false,
+          status: 'waiting',
           created_at: new Date().toISOString(),
+          answered_at: null,
           answer_edited: false,
-          asker_nickname: '나',
+          asker_nickname: '궁금한 두더지',
+          is_mine: true,
           curious_count: 0,
           i_curious: false,
           i_helpful: false,
           helpful_count: 0,
-          answer: null,
-          status: 'waiting',
-          answered_at: null,
-          is_mine: true,
           helpful_reasons: [],
-        });
+        };
+        d.qa.push(item);
         d.card.qa_count += 1;
+        return toCardQa(clone(item));
+      },
+      async edit(qaId, question) {
+        await mockDelay();
+        const found = findQa(qaId);
+        if (!found || !found.qa.is_mine) throw notFound();
+        if (found.qa.answer !== null) throw new AppError('FORBIDDEN', 'mock: 답변이 달린 질문', { status: 403 });
+        const length = Array.from(question.trim()).length;
+        if (length < QA_QUESTION_MIN || length > QA_QUESTION_MAX) throw validation('question');
+        found.qa.question = question.trim();
+        return toCardQa(clone(found.qa));
+      },
+      async remove(qaId) {
+        await mockDelay();
+        const found = findQa(qaId);
+        if (!found || !found.qa.is_mine) throw notFound();
+        if (found.qa.answer !== null) throw new AppError('FORBIDDEN', 'mock: 답변이 달린 질문', { status: 403 });
+        found.detail.qa = found.detail.qa.filter((q) => q.id !== qaId);
+        found.detail.card.qa_count -= 1;
       },
       async answer(qaId, answer) {
         await mockDelay();
         const found = findQa(qaId);
-        if (!found) throw notFound();
-        if (!found.detail.card.is_mine) throw new AppError('FORBIDDEN', 'mock: 카드 주인만', { status: 403 });
-        if (!answer.trim()) throw validation('answer');
-        found.qa.answer = answer;
+        if (!found || !found.detail.card.is_mine) throw notFound();
+        const length = Array.from(answer.trim()).length;
+        if (length < QA_ANSWER_MIN || length > QA_ANSWER_MAX) throw validation('answer');
+        if (findPii(answer).length) throw validation('answer', { pii: true });
+        if (mockWriteRestrictedUntil()) throw new AppError('WRITE_RESTRICTED', 'mock', { status: 403, details: { until: mockWriteRestrictedUntil() } });
+        const first = found.qa.answer === null;
+        found.qa.answer = answer.trim();
         found.qa.status = 'answered';
-        found.qa.answered_at = '2026-12-22T09:00:00Z';
+        found.qa.answered_at ??= new Date().toISOString();
+        found.qa.answer_edited = !first;
+        return toCardQa(clone(found.qa));
+      },
+      async deleteAnswer(qaId) {
+        await mockDelay();
+        const found = findQa(qaId);
+        if (!found || !found.detail.card.is_mine) throw notFound();
+        Object.assign(found.qa, { answer: null, status: 'waiting', answered_at: null, answer_edited: false, helpful_count: 0, helpful_reasons: [] });
+        return toCardQa(clone(found.qa));
+      },
+      async curious(qaId, on) {
+        await mockDelay();
+        const found = findQa(qaId);
+        if (!found) throw notFound();
+        if (found.qa.is_mine || found.detail.card.is_mine) throw validation('qa_id');
+        if (on !== found.qa.i_curious) found.qa.curious_count += on ? 1 : -1;
+        found.qa.i_curious = on;
+        return toQaCurious({ qa_id: qaId, curious_count: found.qa.curious_count, i_curious: on });
       },
       async helpful(qaId, { chip, text }) {
         await mockDelay();
         const found = findQa(qaId);
         if (!found) throw notFound();
-        // 카드당 1번 (POL-14)
-        if (helpfulSentCards.has(found.experienceId)) throw new AppError('HELPFUL_ALREADY_SENT', 'mock', { status: 409 });
-        helpfulSentCards.add(found.experienceId);
-        found.qa.helpful_reasons.push({ chip, text });
+        if (found.detail.card.is_mine || found.qa.answer === null) throw validation('qa_id');
+        if (!(HELPFUL_CHIPS as readonly string[]).includes(chip)) throw validation('chip');
+        if (chip === HELPFUL_OTHER && !text?.trim()) throw validation('text');
+        // 답변마다 1번 (서버 12/27, 명세는 1카드 1회 — 명세_차이 B-19)
+        if (found.qa.i_helpful) throw new AppError('HELPFUL_ALREADY_SENT', 'mock', { status: 409 });
+        found.qa.i_helpful = true;
+        found.qa.helpful_count += 1;
       },
     },
 
     reports: {
-      async report({ targetType, targetId, block }) {
+      async report(input) {
         await mockDelay();
-        if (!block) return;
-        // 차단하면 서로 안 보임 → 그 카드는 목록·상세에서 NOT_FOUND
-        if (targetType === 'experience') blockedExperiences.add(targetId);
-        if (targetType === 'qa') {
-          const found = findQa(targetId);
-          if (found) found.detail.qa = found.detail.qa.filter((q) => q.id !== targetId);
+        const found = findQa(input.targetId);
+        if (!found) throw notFound();
+        if (!(REPORT_REASONS as readonly string[]).includes(input.reason)) throw validation('reason');
+        if (input.reason === REPORT_OTHER && !input.note?.trim()) throw validation('note');
+        // 신고한 사람 화면에서 바로 숨김: 질문은 목록에서 빠지고, 답변은 answer_hidden (서버 list_for_card·_SELECT)
+        if (input.targetType === 'qa_question') {
+          if (found.qa.is_mine) throw validation('qa_id');
+          found.detail.qa = found.detail.qa.filter((q) => q.id !== input.targetId);
+        } else {
+          if (found.qa.answer === null || found.detail.card.is_mine) throw validation('qa_id');
+          Object.assign(found.qa, { answer: null, answer_hidden: true });
         }
-        if (targetType === 'user') blockedUsers.add(targetId);
+        // 차단하면 서로 안 보임 → 질문자면 그 사람 질문이, 카드 주인이면 그 카드가 안 보임 (mock 은 카드만 흉내)
+        if (input.block && input.targetType === 'qa_answer') blockedExperiences.add(found.experienceId);
+        return toReportResult({ qa_id: input.targetId, target: input.targetType === 'qa_answer' ? 'answer' : 'question', blocked: input.block });
+      },
+      async deleted(reportId) {
+        await mockDelay();
+        if (reportId !== SPECIAL.deletedReport) throw notFound();
+        return toDeletedReport(clone(fx.deletedReport));
       },
     },
   };
 }
 
-export { MOCK_SPECIAL_ID, setMockArchiveScenario, setMockDelay } from './config';
+export { MOCK_SPECIAL_ID, setMockArchiveScenario, setMockDelay, setMockWriteRestricted } from './config';
 export { setMockQuestionScenario, type QuestionScenario } from './questions';

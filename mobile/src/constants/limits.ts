@@ -22,8 +22,6 @@ export const ANALYSIS_CRITERIA_RETRY_PER_DAY = 3; // 선택 기준 문장 '아�
 export const QA_PER_CARD_MAX = 3; // Q&A 카드당
 
 // Q&A 질문 글자 수 (CLAUDE.md 7장 "10~100자")
-export const QA_TEXT_MIN = 10;
-export const QA_TEXT_MAX = 100;
 
 // 찾아보기 검색 (EXP-03, server constants SEARCH_*): 띄어쓰기 빼고 2글자부터, 40자까지. 최근 검색어는 폰에 10개
 export const SEARCH_MIN_CHARS = 2;
@@ -114,3 +112,13 @@ export const PROFILE_SCHOOL_MAX = 40;
 export const PROFILE_MAJOR_MAX = 40;
 export const PROFILE_GRADE_MAX = 10;
 export const PROFILE_BIO_MAX = 100;
+
+// Q&A (QA-02·04a·03·05, 12/29) — 서버 constants.py·db/008~010 check 와 같은 값 (choices.test 가 서버 파일과 비교)
+export const QA_QUESTION_MIN = 10;
+export const QA_QUESTION_MAX = 500;
+export const QA_ANSWER_MIN = 1;
+export const QA_ANSWER_MAX = 500;
+export const HELPFUL_TEXT_MAX = 80; // 도움이 된 이유 '기타'
+export const REPORT_NOTE_MAX = 80; // 신고 '기타'
+// 작성일: 7일 안은 'N일 전', 그 뒤는 날짜 (QA-01-①)
+export const QA_RELATIVE_DAYS = 7;

@@ -86,5 +86,18 @@ export type OneLinerTemplate = (typeof ONE_LINER_TEMPLATES)[number];
 // 반응 (남의 카드, EXP-02-⑥, 기능명세서 12/28): 도움이 됐어요 / 관련성이 부족해요
 // 서버·DB(#51 db/011)는 옛 세 개("나도 그랬어"·"나는 반대였어"·"다른 상황이었어")도 받지만 앱은 명세 두 개만 보냄 (명세_차이 B-07)
 export const REACTION_CHIPS = ['도움이 됐어요', '관련성이 부족해요'] as const;
+// 도움이 된 이유 라디오 5개 (QA-03-①, POL-14). 글자 그대로 저장 — 서버 HELPFUL_CHIPS·db/009 check 와 같아야 함 (choices.test)
+export const HELPFUL_CHIPS = [
+  '비슷한 상황에서 어떻게 판단할지 알게 됐어요',
+  '바로 해볼 수 있는 방법을 얻었어요',
+  '몰랐던 사정(인원·기간·비용 등)을 알게 됐어요',
+  '내 경험과 비교해볼 수 있었어요',
+  '기타',
+] as const;
+export const HELPFUL_OTHER = '기타'; // 이것만 글 필수 (QA-03-②)
+// 신고 사유 4개 (QA-05-①, POL-16). 서버 REPORT_REASONS·db/010 check 와 같아야 함
+export const REPORT_REASONS = ['부적절하거나 불쾌한 내용', '연락처·개인정보 요구', '홍보·광고', '기타'] as const;
+export const REPORT_OTHER = '기타';
+
 // 작성자에게 개수로 보이는 긍정 반응 (server constants REACTION_HELPFUL)
 export const REACTION_HELPFUL = '도움이 됐어요';

@@ -394,3 +394,13 @@ export const activityPageFew = {
   qa: null,
   similar: [{ id: 'act-1', name: '대학 축제 운영', organizer: '총학생회', genre: '행사 운영', type: '학생회·행사', experience_count: 12 }],
 } satisfies S['ActivityPageOut'];
+
+// 글 삭제 안내 (QA-05a, GET /reports/{id})
+export const deletedReport = {
+  report_id: 'report-deleted-1',
+  target: 'question',
+  content: '단톡방 링크 드릴게요 들어오세요',
+  reason: '홍보·광고',
+  strikes: 1,
+  restricted_until: null,
+} satisfies S['DeletedReport'];

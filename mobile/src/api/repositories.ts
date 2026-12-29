@@ -31,6 +31,10 @@ import type {
   PublishSettingsResult,
   PublishStatus,
   QaAskInput,
+  QaCuriousState,
+  ReportResult,
+  DeletedReport,
+  CardQa,
   Reaction,
   RelatedCard,
   ReportInput,
@@ -158,17 +162,28 @@ export interface RecordAiRepo {
   flowSummary(experienceId: string): Promise<FlowSummary>;
 }
 
+// 카드 Q&A (소윤 서버, 12/29 real). Claude 안 부름. 질문자는 익명 — 응답에 asker_id 없음
 export interface QaRepo {
-  // 질문 받기 꺼짐 403 · 하루·카드당 한도 429 · 연락처 400 VALIDATION_FAILED(details.pii)
-  ask(input: QaAskInput): Promise<void>;
-  // 카드 주인만
-  answer(qaId: string, answer: string): Promise<void>;
-  // 카드당 1번 → 409 HELPFUL_ALREADY_SENT
+  // 질문 받기 꺼짐 403 · 하루·카드당 한도 429 · 연락처 400 VALIDATION_FAILED(details.pii) · 글쓰기 제한 403 WRITE_RESTRICTED · 내 카드 400
+  ask(input: QaAskInput): Promise<CardQa>;
+  // 내 질문 수정·삭제 — 답변이 달렸으면 403 FORBIDDEN (서버도 막음, QA-01-⑥)
+  edit(qaId: string, question: string): Promise<CardQa>;
+  remove(qaId: string): Promise<void>;
+  // 카드 주인만. 이미 답이 있으면 수정('수정됨', 알림 다시 안 감)
+  answer(qaId: string, answer: string): Promise<CardQa>;
+  // 답변 삭제 → '답변을 기다리고 있어요', 받은 👍·이유도 같이 지워짐 (QA-04c)
+  deleteAnswer(qaId: string): Promise<CardQa>;
+  // 나도 궁금해요 켬·끔 (1인 1회, 내 질문·내 카드는 400)
+  curious(qaId: string, on: boolean): Promise<QaCuriousState>;
+  // 작성자 답변에 👍 + 이유. 답변마다 1번 → 409 HELPFUL_ALREADY_SENT (명세_차이 B-19)
   helpful(qaId: string, input: HelpfulInput): Promise<void>;
 }
 
 export interface ReportRepo {
-  report(input: ReportInput): Promise<void>;
+  // 신고(+차단). 같은 글을 다시 신고해도 그대로. 신고한 글은 내 화면에서 바로 숨김 (서버)
+  report(input: ReportInput): Promise<ReportResult>;
+  // 글 삭제 안내 (QA-05a). 내 글이 삭제된 신고만, 아니면 NOT_FOUND
+  deleted(reportId: string): Promise<DeletedReport>;
 }
 
 // 보관소 — 내 경험 (Supabase 직접, 읽기만. P2-T4). userId 를 받아 쿼리에도 "내 것만"을 건다 (RLS 에만 기대지 않음)

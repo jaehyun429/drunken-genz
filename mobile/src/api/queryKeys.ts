@@ -27,6 +27,8 @@ export const queryKeys = {
   },
   // 담은 활동 (서버 GET /activities/saved, N8)
   activitiesSaved: ['activities', 'saved'] as const,
+  // 글 삭제 안내 (QA-05a)
+  deletedReport: (reportId: string) => ['reports', 'deleted', reportId] as const,
   // 알림함 (Supabase 직접, N4)
   inbox: {
     all: ['inbox'] as const,
@@ -78,11 +80,6 @@ export const invalidate = {
   afterReaction: (qc: QueryClient, experienceId: string) =>
     qc.invalidateQueries({ queryKey: queryKeys.cards.detail(experienceId) }),
   // Q&A 남기기·답하기·도움 이유 → 그 카드 상세 + 목록(qa_count)
-  afterQa: (qc: QueryClient, experienceId: string) =>
-    Promise.all([
-      qc.invalidateQueries({ queryKey: queryKeys.cards.detail(experienceId) }),
-      qc.invalidateQueries({ queryKey: ['cards', 'list'] }),
-    ]),
   // 분석 피드백 → 분석
   // 공개 확정·내리기·설정 → 그 기록의 공개 상태 + 카드 전부(내 카드가 목록·상세에 보이거나 사라짐)
   // + 보관소(내 경험의 visibility·published_at 이 바뀜, P2-T4)

@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.62 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.63 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -305,7 +305,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
     - **하영이 누를 것**: ① 홈 → 더 적어보기 질문 → 한 줄 → 저장 → 홈에서 빠짐 ② 찾아보기 → 활동 페이지 → 담기 → 내 경험 → 담은 질문 → 위에 '담은 활동 1' → 누르면 활동 페이지
 - **Q&A (12/29 하영 OK, 명세 3.3 QA-01~05a)** — 대조표 `docs/spec/QA_점검.md`, ROUTING v0.3.20
   - [x] **Q0** 문서: QA_점검(서버 동작 코드 근거), 명세_차이 B-19·B-20, ROUTING(ask 전체 화면·`?answerTo=`·`/report?targetType=`·`/report/[id]`·5장 content_deleted·옛 answer 주소 replace)
-  - [ ] **Q1** 데이터 층 real (qa·reports 저장소)
+  - [x] **Q1** (12/29) 데이터 층 real — `src/api/real/qa.ts` (ask·edit·remove·answer·deleteAnswer·curious·helpful / report·deleted), 응답은 `CardQa` 그대로 받아 카드 상세 캐시의 그 질문만 갈아끼움 (`features/qa/hooks.ts patchCardQa`, 나도 궁금해요는 먼저 바꾸고 실패하면 되돌림). mock 은 서버 규칙 흉내(내 카드 400·답변 뒤 수정 403·답변마다 👍 1번·신고 즉시 숨김·글쓰기 제한). 글자 수·라디오 5·신고 사유 4 는 서버 constants.py 와 같은지 `choices.test`. 옛 `QA_TEXT_MAX 100`·유형 칸 삭제. real 공개 카드 20장엔 Q&A 0개 (읽기 확인)
   - [ ] **Q2** QA-01 카드 Q&A (방문자)
   - [ ] **Q3** QA-02 질문 남기기 (전체 화면, 수정 `?edit=`)
   - [ ] **Q4** QA-04 내 카드 (작성자) + 04a·b·c
@@ -409,6 +409,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.63: Q&A Q1 데이터 층 real |
 | 2026-12-29 | v2.0.62: Q&A Q0 (대조표·B-19·20·ROUTING v0.3.20), Q1~Q6 계획 |
 | 2026-12-29 | v2.0.61: 프로필 비운 칸 null 확인 + 값 없으면 공개도 꺼짐 |
 | 2026-12-29 | v2.0.60: 내보내기 공개용 분석 문장 (DB 직접, 💰 없음), 하영 ①~④ 읽기 확인 |

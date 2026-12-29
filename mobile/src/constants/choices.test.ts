@@ -2,6 +2,8 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import {
+  HELPFUL_CHIPS,
+  REPORT_REASONS,
   ACTIVITY_TYPES,
   COMMON_DID_CHIPS,
   DID_CHIPS_BY_GENRE,
@@ -12,6 +14,8 @@ import {
 } from './choices';
 
 // (앱 tsconfig 에 node 타입이 없어 fs·path 는 jest 로 꺼낸다. jest 는 mobile/ 에서 돈다)
+import { HELPFUL_TEXT_MAX, QA_ANSWER_MAX, QA_ANSWER_MIN, QA_DAILY_MAX, QA_PER_CARD_MAX, QA_QUESTION_MAX, QA_QUESTION_MIN, REPORT_NOTE_MAX } from './limits';
+
 const fs = jest.requireActual<{ readFileSync: (path: string, encoding: 'utf8') => string }>('fs');
 const path = jest.requireActual<{ resolve: (...parts: string[]) => string }>('path');
 const read = (...parts: string[]) => fs.readFileSync(path.resolve('..', ...parts), 'utf8');
@@ -56,5 +60,16 @@ describe('서버와 같은 칩 글자', () => {
     const situations = Object.values(SITUATION_CHIPS_BY_GENRE).flat();
     expect(serverChips.length).toBeGreaterThan(0);
     for (const c of serverChips) expect(situations).toContain(c);
+  });
+
+  it('Q&A 글자·숫자가 서버 constants.py 와 같음 (도움이 된 이유 5·신고 사유 4·글자 수)', () => {
+    const py = read('server', 'app', 'constants.py');
+    const tuple = (name: string) => [...(new RegExp(`${name} = \\(([\\s\\S]*?)\\)\\n`).exec(py)![1].matchAll(/"([^"]+)"/g))].map((m) => m[1]);
+    const num = (name: string) => Number(new RegExp(`${name} = (\\d+)`).exec(py)![1]);
+    expect([...HELPFUL_CHIPS]).toEqual(tuple('HELPFUL_CHIPS'));
+    expect([...REPORT_REASONS]).toEqual(tuple('REPORT_REASONS'));
+    expect([QA_QUESTION_MIN, QA_QUESTION_MAX, QA_ANSWER_MIN, QA_ANSWER_MAX, HELPFUL_TEXT_MAX, REPORT_NOTE_MAX, QA_DAILY_MAX, QA_PER_CARD_MAX]).toEqual(
+      ['QA_QUESTION_MIN', 'QA_QUESTION_MAX', 'QA_ANSWER_MIN', 'QA_ANSWER_MAX', 'HELPFUL_TEXT_MAX', 'REPORT_NOTE_MAX', 'QA_DAILY_MAX', 'QA_PER_CARD_MAX'].map(num),
+    );
   });
 });

@@ -31,6 +31,8 @@ export const MOCK_SPECIAL_ID = {
   activitySearchFail: '실패',
   // 내 카드의 질문 (카드 주인이 답할 수 있는 것)
   myCardQa: 'qa-3',
+  // 글 삭제 안내가 있는 신고 (QA-05a)
+  deletedReport: 'report-deleted-1',
 } as const;
 
 // 보관소 상태 흉내 (P2-T4): 가짜 세션 stub 의 버튼이 바꾼다. 'empty' = 빈 목록, 'network' = 목록·상세·저장이 NETWORK 에러
@@ -42,4 +44,13 @@ export function setMockArchiveScenario(s: ArchiveScenario) {
 }
 export function mockArchiveScenario(): ArchiveScenario {
   return archiveScenario;
+}
+
+// 글쓰기 제한 흉내 (QA·4.1.6). 켜면 질문·답변 쓰기가 403 WRITE_RESTRICTED
+let writeRestrictedUntil: string | null = null;
+export function setMockWriteRestricted(until: string | null) {
+  writeRestrictedUntil = until;
+}
+export function mockWriteRestrictedUntil(): string | null {
+  return writeRestrictedUntil;
 }

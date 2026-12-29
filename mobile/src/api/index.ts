@@ -18,6 +18,7 @@ import { createRealMyQuestionsRepo } from './real/myQuestions';
 import { createRealNotificationSettingsRepo } from './real/notificationSettings';
 import { createRealPiiRepo } from './real/pii';
 import { createRealPublishRepo } from './real/publish';
+import { createRealQaRepo, createRealReportRepo } from './real/qa';
 import { createRealQuestionRepo } from './real/questions';
 import type { Repos } from './repositories';
 
@@ -41,8 +42,8 @@ export const repos: Repos = {
   pii: real ? createRealPiiRepo() : mock.pii, // POST /pii-check (정규식, Claude 안 부름)
   profiles: mock.profiles, // TODO(소윤): 서버 미구현 GET /profiles/{id}
   recordAi: mock.recordAi, // TODO(소윤): 서버 미구현 /summarize·/flow-summary
-  qa: mock.qa, // TODO(소윤): 서버 미구현 /qa·/qa/{id}/answer·/helpful
-  reports: mock.reports, // TODO(소윤): 서버 미구현 /reports
+  qa: real ? createRealQaRepo() : mock.qa, // 소윤 /qa·/answer·/curious·/helpful (12/29 Q&A Q1). Claude 안 부름
+  reports: real ? createRealReportRepo() : mock.reports, // 소윤 /reports·/reports/{id} (12/29)
 };
 
 export type { Repos } from './repositories';

@@ -1,11 +1,12 @@
 // mock 저장소 (P2-T11): 정상 응답 + 흉내 내는 규칙 에러
 import { beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 
+import { HELPFUL_CHIPS, REPORT_REASONS } from '@/constants/choices';
 import { QA_DAILY_MAX, QA_PER_CARD_MAX } from '@/constants/limits';
 
 import type { Repos } from '../repositories';
 
-import { MOCK_SPECIAL_ID as SPECIAL, createMockRepos, setMockDelay } from './index';
+import { MOCK_SPECIAL_ID as SPECIAL, createMockRepos, setMockDelay, setMockWriteRestricted } from './index';
 
 let repos: Repos;
 beforeAll(() => setMockDelay(0));
@@ -136,50 +137,65 @@ describe('서버 미구현 7개', () => {
     expect((await repos.recordAi.flowSummary('exp-1')).logCount).toBe(4);
   });
 
-  it('질문 남기기: 질문 받기 꺼짐 403, 글자 수, 연락처, 카드당 한도', async () => {
-    await expect(repos.qa.ask({ experienceId: SPECIAL.questionsOffCard, type: '조건', question: longQuestion(1) })).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-    });
-    await expect(repos.qa.ask({ experienceId: 'card-1', type: '조건', question: '짧아요' })).rejects.toMatchObject({
-      code: 'VALIDATION_FAILED',
-      details: { field: 'question' },
-    });
-    await expect(repos.qa.ask({ experienceId: 'card-1', type: '조건', question: '연락 주세요 010-1234-5678' })).rejects.toMatchObject({
-      code: 'VALIDATION_FAILED',
-      details: { pii: true },
-    });
-    for (let i = 0; i < QA_PER_CARD_MAX; i++) await repos.qa.ask({ experienceId: 'card-1', type: '조건', question: longQuestion(i) });
-    await expect(repos.qa.ask({ experienceId: 'card-1', type: '조건', question: longQuestion(9) })).rejects.toMatchObject({
-      code: 'QA_PER_CARD_LIMIT',
-    });
+  it('질문 남기기: 질문 받기 꺼짐 403, 글자 수, 연락처, 내 카드, 카드당 한도 → 응답은 새 질문', async () => {
+    await expect(repos.qa.ask({ experienceId: SPECIAL.questionsOffCard, question: longQuestion(1) })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(repos.qa.ask({ experienceId: 'card-1', question: '짧아요' })).rejects.toMatchObject({ code: 'VALIDATION_FAILED', details: { field: 'question' } });
+    await expect(repos.qa.ask({ experienceId: 'card-1', question: '연락 주세요 010-1234-5678' })).rejects.toMatchObject({ code: 'VALIDATION_FAILED', details: { pii: true } });
+    await expect(repos.qa.ask({ experienceId: 'exp-1', question: longQuestion(1) })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    const first = await repos.qa.ask({ experienceId: 'card-1', question: longQuestion(0) });
+    expect(first).toMatchObject({ isMine: true, status: 'waiting', answer: null, curiousCount: 0 });
+    for (let i = 1; i < QA_PER_CARD_MAX; i++) await repos.qa.ask({ experienceId: 'card-1', question: longQuestion(i) });
+    await expect(repos.qa.ask({ experienceId: 'card-1', question: longQuestion(9) })).rejects.toMatchObject({ code: 'QA_PER_CARD_LIMIT' });
     expect((await repos.cards.detail('card-1')).qa).toHaveLength(2 + QA_PER_CARD_MAX);
   });
 
-  it('질문 남기기 하루 한도', async () => {
-    // 카드당 한도에 안 걸리게 내 카드(exp-1)와 card-1 에 나눠서
-    const targets = ['card-1', 'card-1', 'card-1', 'exp-1', 'exp-1', 'exp-1'];
-    for (let i = 0; i < QA_DAILY_MAX; i++) await repos.qa.ask({ experienceId: targets[i], type: '조건', question: longQuestion(i) });
-    await expect(repos.qa.ask({ experienceId: targets[QA_DAILY_MAX], type: '조건', question: longQuestion(99) })).rejects.toMatchObject({
-      code: 'QA_DAILY_LIMIT',
-    });
+  it('질문 남기기 하루 한도 · 글쓰기 제한', async () => {
+    const targets = ['card-1', 'card-1', 'card-1', 'card-3', 'card-3', 'card-3'];
+    for (let i = 0; i < QA_DAILY_MAX; i++) await repos.qa.ask({ experienceId: targets[i], question: longQuestion(i) });
+    await expect(repos.qa.ask({ experienceId: targets[QA_DAILY_MAX], question: longQuestion(99) })).rejects.toMatchObject({ code: 'QA_DAILY_LIMIT' });
+    setMockWriteRestricted('2027-01-05T00:00:00+09:00');
+    await expect(repos.qa.answer(SPECIAL.myCardQa, '답')).rejects.toMatchObject({ code: 'WRITE_RESTRICTED', details: { until: '2027-01-05T00:00:00+09:00' } });
+    setMockWriteRestricted(null);
   });
 
-  it('답하기는 카드 주인만', async () => {
-    await expect(repos.qa.answer('qa-1', '네')).rejects.toMatchObject({ code: 'FORBIDDEN' });
-    await repos.qa.answer(SPECIAL.myCardQa, '직접 정하고 싶었어요');
-    expect((await repos.cards.detail('exp-1')).qa[0]).toMatchObject({ status: 'answered', answer: '직접 정하고 싶었어요' });
+  it('내 질문 수정·삭제는 답변 전만 (QA-01-⑥)', async () => {
+    expect(await repos.qa.edit('qa-2', longQuestion(5))).toMatchObject({ id: 'qa-2', question: longQuestion(5) });
+    await expect(repos.qa.edit('qa-1', longQuestion(5))).rejects.toMatchObject({ code: 'NOT_FOUND' }); // 남의 질문
+    await repos.qa.remove('qa-2');
+    expect((await repos.cards.detail('card-1')).qa.map((q) => q.id)).toEqual(['qa-1']);
   });
 
-  it('도움이 된 이유는 카드당 1번', async () => {
-    await repos.qa.helpful('qa-1', { chip: '조건을 알게 됐어요', text: null });
-    await expect(repos.qa.helpful('qa-2', { chip: '기준이 생겼어요', text: null })).rejects.toMatchObject({
-      code: 'HELPFUL_ALREADY_SENT',
-      status: 409,
-    });
+  it('답변은 카드 주인만, 다시 보내면 수정됨, 지우면 기다림으로 + 👍 사라짐', async () => {
+    await expect(repos.qa.answer('qa-1', '네')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await repos.qa.answer(SPECIAL.myCardQa, '직접 정하고 싶었어요')).toMatchObject({ status: 'answered', answerEdited: false });
+    expect(await repos.qa.answer(SPECIAL.myCardQa, '직접 정했어요')).toMatchObject({ answer: '직접 정했어요', answerEdited: true });
+    expect(await repos.qa.deleteAnswer(SPECIAL.myCardQa)).toMatchObject({ status: 'waiting', answer: null, helpfulCount: 0 });
+  });
+
+  it('나도 궁금해요 켬·끔, 내 질문엔 못 누름', async () => {
+    expect(await repos.qa.curious('qa-1', true)).toMatchObject({ iCurious: true });
+    const off = await repos.qa.curious('qa-1', false);
+    expect(off.iCurious).toBe(false);
+    await expect(repos.qa.curious('qa-2', true)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+  });
+
+  it('도움이 된 이유: 답변마다 1번 (B-19), 기타는 글 필수', async () => {
+    await expect(repos.qa.helpful('qa-1', { chip: '기타', text: ' ' })).rejects.toMatchObject({ details: { field: 'text' } });
+    await repos.qa.helpful('qa-1', { chip: HELPFUL_CHIPS[0], text: null });
+    await expect(repos.qa.helpful('qa-1', { chip: HELPFUL_CHIPS[1], text: null })).rejects.toMatchObject({ code: 'HELPFUL_ALREADY_SENT', status: 409 });
+    await expect(repos.qa.helpful('qa-2', { chip: HELPFUL_CHIPS[0], text: null })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' }); // 답변 없음
+  });
+
+  it('신고: 질문은 내 화면에서 바로 빠짐, 답변은 숨김 표시. 삭제 안내', async () => {
+    await repos.reports.report({ targetType: 'qa_answer', targetId: 'qa-1', reason: REPORT_REASONS[2], note: null, block: false });
+    expect((await repos.cards.detail('card-1')).qa[0]).toMatchObject({ id: 'qa-1', answer: null, answerHidden: true });
+    await expect(repos.reports.report({ targetType: 'qa_question', targetId: 'qa-1', reason: '기타', note: '', block: false })).rejects.toMatchObject({ details: { field: 'note' } });
+    expect(await repos.reports.deleted(SPECIAL.deletedReport)).toMatchObject({ targetType: 'qa_question', reason: '홍보·광고', strikes: 1 });
+    await expect(repos.reports.deleted('nope')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   it('신고 + 차단하면 그 카드가 안 보임', async () => {
-    await repos.reports.report({ targetType: 'experience', targetId: 'card-1', reason: '불쾌한 내용', note: null, block: true });
+    await repos.reports.report({ targetType: 'qa_answer', targetId: 'qa-1', reason: REPORT_REASONS[0], note: null, block: true });
     expect((await repos.cards.list()).items.map((c) => c.id)).toEqual(['card-2']);
     await expect(repos.cards.detail('card-1')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
