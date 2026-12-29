@@ -20,6 +20,10 @@ export function SessionPanel() {
         </Text>
       ) : null}
       {s.error ? <Text>에러: {s.error}</Text> : null}
+      {s.session && s.hasSecondDevAccount ? (
+        // 개발용: Q&A 처럼 두 사람이 필요한 확인 (마지막_확인.md). .env.local _2 가 없으면 안 보임
+        <Button title={`계정 1 ↔ 계정 2 (지금: ${s.devAccount ? `계정 ${s.devAccount}` : '다른 계정'})`} onPress={() => void s.devSwitchAccount()} />
+      ) : null}
       {s.session ? (
         <Button title="로그아웃" onPress={() => void s.signOut()} />
       ) : __DEV__ && !s.loading ? (

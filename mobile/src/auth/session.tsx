@@ -10,7 +10,7 @@ import { createMyProfile } from '@/api/real/profile';
 import { getDb, unwrapDbMaybe } from '@/api/supabase';
 import { forgetThisDevice } from '@/features/notifications/pushDevice';
 
-import { devLoginCredentials } from './devLogin';
+import { devAccountOf, devLoginCredentials, type DevAccount } from './devLogin';
 import { fromAuthError, signUpOutcome, type SignUpResult } from './emailAuth';
 import { SESSION_MODE, type FakeSession } from './sessionMode';
 
@@ -38,6 +38,10 @@ export type SessionState = {
   signOut: () => Promise<void>;
   // real + __DEV__: 테스트 계정으로 다시 로그인 (로그아웃 뒤 확인용). 가짜 세션에서는 로그인 상태로 되돌림
   devSignIn: () => Promise<void>;
+  // real + __DEV__: 계정 1 ↔ 계정 2 (.env.local _2 가 있을 때만). 로그아웃 → 다른 계정 로그인 → 가드대로 이동. 지금 계정 번호는 devAccount
+  devSwitchAccount: () => Promise<void>;
+  devAccount: 1 | 2 | null;
+  hasSecondDevAccount: boolean;
   // 온보딩 프로필 만들기 (PRF-⑨, P2-T3b). 닉네임은 검사·앞뒤 공백 정리가 끝난 값. 실패하면 AppError 를 던진다
   // real: profile 행 insert (명세 1.7, 앱 직접) → 성공하면 profile=true 라 가드가 (app) 으로 보낸다 / 가짜: 메모리에서만
   createProfile: (nickname: string) => Promise<void>;
@@ -85,6 +89,9 @@ function FakeSessionProvider({ fake, children }: { fake: FakeSession; children: 
       error: null,
       signOut: async () => setSnapshot(fakeSnapshot('0')),
       devSignIn: async () => setSnapshot(fakeSnapshot(fake === '0' ? '1' : fake)),
+      devSwitchAccount: async () => {},
+      devAccount: null,
+      hasSecondDevAccount: false,
       createProfile: async () => setSnapshot((s) => (s.session ? { ...s, profile: true } : s)),
       // 가짜: 비밀번호가 wrong 으로 시작하면 틀림, 이메일에 taken 이면 이미 가입, confirm 이면 확인 메일 (화면 상태 확인용)
       signInWithEmail: async (_email, password) => {
@@ -123,11 +130,13 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
     loading: true,
     error: null,
   });
+  // __DEV__: 지금 로그인한 게 개발용 계정 1·2 중 무엇인지 (전환 버튼 글자용, 이메일은 안 들고 있음)
+  const [devAccount, setDevAccount] = useState<DevAccount | null>(null);
   // 자동 로그인은 앱을 켤 때 한 번만 (로그아웃한 뒤 바로 다시 들어가지 않게 — 로그아웃 → (auth) 를 확인할 수 있어야 함)
   const triedAutoLogin = useRef(false);
 
-  const signInWithDevAccount = useCallback(async () => {
-    const creds = devLoginCredentials();
+  const signInWithDevAccount = useCallback(async (account: DevAccount = 1) => {
+    const creds = devLoginCredentials(account);
     // 변수 이름을 글자로 넣지 않는다 — check:secrets 가 배포 번들에서 이름도 찾는다
     if (!creds) throw new Error('.env.local 의 테스트 계정(이메일·비밀번호)이 비어 있음 (개발 빌드에서만 읽음)');
     const { error } = await getDb().auth.signInWithPassword(creds);
@@ -161,6 +170,7 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
       // 12/28 원인 찾기: 로그아웃이 서버 401 때문인지 Supabase(갱신 실패 등) 때문인지 (개발 로그, 토큰은 안 찍음)
       if (__DEV__ && event !== 'INITIAL_SESSION') console.warn('[세션]', event, session ? '세션 있음' : '세션 없음');
       if (event === 'TOKEN_REFRESHED') return; // 같은 사람, 다시 볼 것 없음
+      if (__DEV__) setDevAccount(devAccountOf(session?.user.email));
       const userId = session?.user.id ?? null;
       if (!userId) {
         if (event === 'INITIAL_SESSION' && !triedAutoLogin.current && __DEV__) {
@@ -205,6 +215,16 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
         setState((s) => ({ ...s, error: null }));
         await signInWithDevAccount().catch((error: unknown) => setState((s) => ({ ...s, error: reason(error) })));
       },
+      devAccount,
+      hasSecondDevAccount: __DEV__ && !!devLoginCredentials(2),
+      devSwitchAccount: async () => {
+        if (!__DEV__ || !devLoginCredentials(2)) return;
+        const next: DevAccount = devAccount === 2 ? 1 : 2;
+        setState((s) => ({ ...s, error: null }));
+        if (state.userId) await forgetThisDevice(state.userId);
+        await getDb().auth.signOut();
+        await signInWithDevAccount(next).catch((error: unknown) => setState((s) => ({ ...s, error: reason(error) })));
+      },
       createProfile: async (nickname) => {
         const userId = state.userId;
         if (!state.session || !userId) throw new AppError('UNAUTHENTICATED', '로그인 안 됨');
@@ -227,7 +247,7 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
         return signUpOutcome(data);
       },
     }),
-    [state, signInWithDevAccount],
+    [state, signInWithDevAccount, devAccount],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

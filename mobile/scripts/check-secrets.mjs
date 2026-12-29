@@ -17,6 +17,9 @@ const control = process.argv.includes('--control');
 const secrets = [
   ['EXPO_PUBLIC_DEV_LOGIN_EMAIL', process.env.EXPO_PUBLIC_DEV_LOGIN_EMAIL],
   ['EXPO_PUBLIC_DEV_LOGIN_PASSWORD', process.env.EXPO_PUBLIC_DEV_LOGIN_PASSWORD],
+  // 계정 2 (12/29, Q&A 두 사람 확인용)
+  ['EXPO_PUBLIC_DEV_LOGIN_EMAIL_2', process.env.EXPO_PUBLIC_DEV_LOGIN_EMAIL_2],
+  ['EXPO_PUBLIC_DEV_LOGIN_PASSWORD_2', process.env.EXPO_PUBLIC_DEV_LOGIN_PASSWORD_2],
 ].filter(([, value]) => value);
 if (secrets.length === 0) {
   console.log('check:secrets — .env.local 에 테스트 계정 값이 없어 검사할 것이 없음 (통과)');
