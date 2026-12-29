@@ -23,6 +23,8 @@ export const queryKeys = {
     all: ['logs'] as const,
     forExperience: (userId: string, experienceId: string) => ['logs', userId, experienceId] as const,
   },
+  // 담은 활동 (서버 GET /activities/saved, N8)
+  activitiesSaved: ['activities', 'saved'] as const,
   // 알림함 (Supabase 직접, N4)
   inbox: {
     all: ['inbox'] as const,

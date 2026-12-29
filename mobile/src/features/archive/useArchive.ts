@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 
 import { GENRES } from '@/constants/choices';
 import { hasContent } from '@/features/record/draft';
+import { useSavedActivities } from '@/features/activity/hooks';
 import { useDraftStore } from '@/features/record/draftStore';
 import { readFields } from '@/features/record/fields';
 import type { MyExperience, MyQuestion } from '@/models';
@@ -25,6 +26,8 @@ export function useArchive() {
   const list = useMyExperiences();
   const questions = useAllMyQuestions();
   const draft = useDraftStore((s) => s.newDraft);
+  // 담은 활동 (N8, 서버 GET /activities/saved) — '담은 질문' 영역을 열었을 때만 부름
+  const savedActivities = useSavedActivities(section === 'questions');
 
   const experiences = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data]);
   const byId = useMemo(() => new Map(experiences.map((e) => [e.id, e])), [experiences]);
@@ -85,6 +88,8 @@ export function useArchive() {
     openAnalysis: () => router.push('/analysis' as Href),
     openExperience: (id: string) => router.push({ pathname: '/experience/[id]', params: { id } } as unknown as Href),
     openQuestions: (id: string) => router.push({ pathname: '/experience/[id]/questions', params: { id } } as unknown as Href),
+    savedActivities,
+    openActivity: (id: string) => router.push({ pathname: '/activity/[id]', params: { id } } as unknown as Href),
     openRelated: (questionId: string) => router.push({ pathname: '/question/[id]', params: { id: questionId } } as unknown as Href),
   };
 }

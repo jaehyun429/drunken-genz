@@ -30,3 +30,6 @@ export type ActivityPage = {
 };
 
 export type ActivitySaveState = { activityId: string; saved: boolean; notify: boolean };
+
+// 보관소 '담은 활동' (GET /activities/saved, 재현 #55). 최근에 담은 순
+export type SavedActivity = GenreActivity & { notify: boolean; savedAt: string };

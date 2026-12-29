@@ -85,6 +85,20 @@ export function HomeScreen() {
           {h.questions.items.length ? <LinkText title="질문 더보기 ›" onPress={() => h.openMoreQuestions(h.questions.items[0].experienceId)} /> : null}
         </View>
 
+        {h.writeMore.length ? (
+          <View style={{ gap: 8 }}>
+            <SubLabel>더 적어보기</SubLabel>
+            {h.writeMore.map((q) => (
+              <Pressable key={q.id} accessibilityRole="button" onPress={() => h.openWriteMore(q.id)}>
+                <Box soft>
+                  <Text style={{ color: WIRE.ink }}>{q.text}</Text>
+                  <Text style={{ fontSize: 12, color: WIRE.sub }}>{q.from} · 한 줄 적기 ›</Text>
+                </Box>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
         <AnalysisCard />
       </ScrollView>
     </SafeAreaView>

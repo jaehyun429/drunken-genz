@@ -26,6 +26,14 @@ export function useActivitySave(activityId: string) {
   return useMutation({
     mutationFn: (input: { saved: boolean; notify?: boolean }) =>
       input.saved ? repos.activities.save(activityId, input.notify ?? false) : repos.activities.unsave(activityId),
-    onSuccess: (r) => qc.setQueryData<ActivityPage>(queryKeys.activityPage(activityId), (p) => (p ? { ...p, saved: r.saved, notify: r.notify } : p)),
+    onSuccess: (r) => {
+      qc.setQueryData<ActivityPage>(queryKeys.activityPage(activityId), (p) => (p ? { ...p, saved: r.saved, notify: r.notify } : p));
+      void qc.invalidateQueries({ queryKey: queryKeys.activitiesSaved });
+    },
   });
+}
+
+// 보관소 '담은 활동' (N8). Claude 안 부름
+export function useSavedActivities(enabled = true) {
+  return useQuery({ queryKey: queryKeys.activitiesSaved, queryFn: () => repos.activities.saved(), enabled });
 }

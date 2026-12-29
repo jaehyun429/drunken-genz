@@ -18,7 +18,7 @@
 | EXP-03 찾아보기 | `/search` | ✅ real (12/28) | ✅ 소윤 `GET /search` (#31) · 재현 `GET /activities/by-genre` (#58) | 이 표 뒤 붙임 → 3장 |
 | EXP-03a 검색 결과 | `/search?q=&group=` | ✅ real | ✅ `GET /search` | |
 | EXP-03b 결과 없음 | `/search` 안 | ✅ real | ✅ `suggestions` (#58) | |
-| ACT-01·01a 활동 페이지 | `/activity/[id]` (ROUTING v0.3.16) | ✅ real (12/28) | ✅ 재현 #55 `GET /activities/{id}/page`·`PUT·DELETE /save` | 경로(②)·비용·사전 지식은 서버에 없음. 보관소 '담은 활동' 섹션 없음 (`GET /activities/saved`) |
+| ACT-01·01a 활동 페이지 | `/activity/[id]` (ROUTING v0.3.16) | ✅ real (12/28) | ✅ 재현 #55 `GET /activities/{id}/page`·`PUT·DELETE /save` | 경로(②)·비용·사전 지식은 서버에 없음. 보관소 '담은 활동' ✅ (12/29 N8, '담은 질문' 위 묶음) |
 | ANA-01 분석 | `/analysis` | ✅ real | ✅ 재현 #53·#54·#58 | ①배너·01a·⑤·④탭 → 3장 |
 | ANA-01b 문장 수정 | `/analysis` 안 | ✅ | ✅ `/analysis/feedback` edit 1~60자 | '직접 수정' 표시 → 3장 |
 | PUB-01·02 공개 | `/experience/[id]/publish` | ✅ real | ✅ 소윤 `/publish/*` | ③ 소규모 안내 ❌ (미리보기 응답에 칸 없음) |
@@ -87,7 +87,7 @@
 | ACT-01-④ | 후기 2개 + 더보기 | `reviews` (PublicCard cursor, `?group=reviews`) | ✅ 앱 (화면 안 더 불러오기) |
 | ACT-01-⑤ | Q&A 나도 궁금해요 순 2개 | `qa` (`?group=qa`) → 카드 `?qa=` | ✅ 앱 |
 | ACT-01a-①~④ | 경험 적음·알려드릴까요·비슷한 활동·먼저 남기기 | `few: true` 면 `reviews`·`qa` null + `similar` | ✅ real 확인 (12/28 「멋쟁이사자처럼 대학」: 경험 적음·비슷한 활동 5개) |
-| — | 보관소 '담은 활동' | `GET /activities/saved` | ✅ 서버 · 보관소 섹션 없음 |
+| — | 보관소 '담은 활동' | `GET /activities/saved` | ✅ 서버 · ✅ 앱 (12/29 N8 `repos.activities.saved`, 보관소 '담은 질문' 위 묶음 → `/activity/[id]`) |
 
 → 찾아보기 공식 활동 행·장르로 둘러보기·혹시 이 활동인가요가 여기로 옴. 전부 Claude 안 부름 (💰 카운터 대상 없음)
 

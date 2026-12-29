@@ -21,6 +21,7 @@ import {
   toGenreActivities,
   toActivityPage,
   toActivitySave,
+  toSavedActivities,
   toAnalysis,
   toCriteria,
   toAnswerResult,
@@ -90,7 +91,7 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
   const helpfulSentCards = new Set<string>();
   const patterns: S['Pattern'][] = clone(fx.analysisOut.patterns);
   const criteria: S['Criteria'] = clone(fx.analysisOut.criteria);
-  const savedActivities: Record<string, { notify: boolean }> = {};
+  const savedActivities: Record<string, { notify: boolean; savedAt: string }> = {};
   // 공개 상태 (기록별)
   const publishState: Record<string, { hash: string; status: S['CardDetail']['card'] & { visibility: string } }> = {};
 
@@ -312,13 +313,25 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
       },
       async save(activityId, notify) {
         await mockDelay();
-        savedActivities[activityId] = { notify };
+        savedActivities[activityId] = { notify, savedAt: savedActivities[activityId]?.savedAt ?? new Date().toISOString() };
         return toActivitySave({ activity_id: activityId, saved: true, notify });
       },
       async unsave(activityId) {
         await mockDelay();
         delete savedActivities[activityId];
         return toActivitySave({ activity_id: activityId, saved: false, notify: false });
+      },
+      async saved() {
+        await mockDelay();
+        const all = fx.activitySearch.items;
+        return toSavedActivities({
+          items: Object.entries(savedActivities)
+            .sort(([, a], [, b]) => b.savedAt.localeCompare(a.savedAt))
+            .flatMap(([id, s]) => {
+              const a = all.find((x) => x.id === id);
+              return a ? [{ id, name: a.name, organizer: a.organizer, genre: a.genre, type: a.type, experience_count: a.record_count, notify: s.notify, saved_at: s.savedAt }] : [];
+            }),
+        });
       },
       async byGenre(genre) {
         await mockDelay();

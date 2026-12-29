@@ -46,6 +46,7 @@ import type {
   MyProfile,
   MyProfilePatch,
   HomeWeekData,
+  SavedActivity,
 } from '@/models';
 
 // ── 서버에 있는 것 (재현) ──
@@ -134,6 +135,8 @@ export interface ActivityRepo {
   // 활동 담기 (POL-28). 다시 보내면 notify 만 바뀜
   save(activityId: string, notify: boolean): Promise<ActivitySaveState>;
   unsave(activityId: string): Promise<ActivitySaveState>;
+  // 담은 활동 (보관소, N8). 최근에 담은 순, 목록에서 내려간 활동은 서버가 뺌
+  saved(): Promise<SavedActivity[]>;
 }
 
 export interface PiiRepo {

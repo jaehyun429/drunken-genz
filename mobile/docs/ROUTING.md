@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.17 (2026-12-29, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.18 (2026-12-29, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -216,7 +216,7 @@ app/
 | ❓ | 설정 | `/settings` | push | — | 로그아웃(`push_device` delete), 계정 — TODO(기획) |
 | ❓ | 알림 설정 | `/settings/notifications` | push | — | DB `notification_setting` **upsert** (행이 없을 수 있음). `types` 키 = 분류 6개 `qa·recommend·reach·reminder·draft·verification`. 방해 금지 칸 없음 (11/24). 안드로이드 알림 채널 6개 + `default`(기타)는 앱 시작 때 생성 (5장) |
 | ❓ | 활동별 리마인드 | `/settings/reminder/[experienceId]` | push | experienceId | DB `notification_setting.reminders` (`days` 0=일 … 6=토) |
-| ACT-01 · 01a | 활동 페이지 (공식 활동 정보·담기·해봤어요·후기·Q&A / 경험 적음) | `/activity/[id]` | push | id (`official_activity.id`)만. 후기·Q&A 더보기는 화면 안에서 더 불러오기 (주소 없음) | API `GET /activities/{id}/page` (`?group=reviews\|qa&cursor=`) · `PUT·DELETE /activities/{id}/save` (`notify`). Claude 안 부름. **들어오는 곳**: `/search` 공식 활동 행·장르로 둘러보기·혹시 이 활동인가요, 비슷한 활동. **나가는 곳**: 후기 → `/card/[id]`, Q&A → `/card/[id]?qa=`, 비슷한 활동 → `/activity/[id]`, 해봤어요·먼저 남기기 → `/record/activity` (draft 에 공식 활동을 넣고, 주소 param 은 그대로 — 4.3). 없는 id·비공식 → 404 NOT_FOUND 화면 안 안내. 경로(ACT-01-②)·비용·사전 지식은 서버에 없음. 보관소 '담은 활동' 섹션은 아직 없음 (`GET /activities/saved`) |
+| ACT-01 · 01a | 활동 페이지 (공식 활동 정보·담기·해봤어요·후기·Q&A / 경험 적음) | `/activity/[id]` | push | id (`official_activity.id`)만. 후기·Q&A 더보기는 화면 안에서 더 불러오기 (주소 없음) | API `GET /activities/{id}/page` (`?group=reviews\|qa&cursor=`) · `PUT·DELETE /activities/{id}/save` (`notify`). Claude 안 부름. **들어오는 곳**: `/search` 공식 활동 행·장르로 둘러보기·혹시 이 활동인가요, 비슷한 활동. **나가는 곳**: 후기 → `/card/[id]`, Q&A → `/card/[id]?qa=`, 비슷한 활동 → `/activity/[id]`, 해봤어요·먼저 남기기 → `/record/activity` (draft 에 공식 활동을 넣고, 주소 param 은 그대로 — 4.3). 없는 id·비공식 → 404 NOT_FOUND 화면 안 안내. 경로(ACT-01-②)·비용·사전 지식은 서버에 없음. 보관소 '담은 활동'(`GET /activities/saved`)은 12/29 부터 `/archive?section=questions` 위 묶음 → 누르면 여기 |
 | EXP-03a | 찾아보기 검색 | `/search` | push | `?q=&group=` | API `GET /search?q=&group=&cursor=` (PR #31). 최근 검색어 = 로컬. 탐색 탭에서 진입 → R-7 |
 | PRF-⑩ | 프로필 편집 | `/profile-edit` | modal | — | DB `profile` update (셋 다 공개하면 "특정될 수 있어요") |
 | ❓ | 내보내기 | `/export` | modal | `?ids=` (경험 상세에서 오면 미리 선택) | DB `experience` → 로컬 expo-print → 공유 시트 |
@@ -324,6 +324,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v0.3.18 주소 변경 없음. 보관소 '담은 활동' 은 `?section=questions` 안 묶음(새 section 값 안 만듦), 홈 '더 적어보기' → `/question/[id]/answer` (N8) |
 | 2026-12-29 | v0.3.17 주소 변경 없음. 저장 완료 → (진행 중) 리마인드 요일·시간 `/settings/reminder/[experienceId]` 나가는 길, 푸시 권한은 리마인드 '받기' 때 처음 한 번 (N2) |
 | 2026-12-28 | v0.3.16 ACT-01 `/activity/[id]` 추가 (하영 OK): 4장 표·3장 트리·F8 흐름. id 만 주소에, 더보기는 화면 안 |
 | 2026-12-28 | v0.3.15 HOME-01 분석 카드는 DB(`analysis_run`·`analysis_pattern`)만 읽음(Claude 안 부름), 8장 보관소 '내 분석' 임시 `/analysis` 링크 (결정 대기 유지) |

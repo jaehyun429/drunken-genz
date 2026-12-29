@@ -201,6 +201,27 @@ const FILTERS: { key: SavedFilter; label: string }[] = [
 ];
 
 // ARC-02 담은 질문
+// 담은 활동 (N8). 주소를 늘리지 않으려고 '담은 질문' 영역 위에 묶음으로 (따로 탭이면 ROUTING ?section= 부터)
+function SavedActivitiesPart({ a }: { a: A }) {
+  const q = a.savedActivities;
+  if (q.isPending) return null;
+  if (q.isError) return <Hint>담은 활동을 못 불러왔어요 ({isAppError(q.error) ? q.error.code : ''})</Hint>;
+  if (!q.data.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <SubLabel>담은 활동 {q.data.length}</SubLabel>
+      {q.data.map((act) => (
+        <Pressable key={act.id} accessibilityRole="button" onPress={() => a.openActivity(act.id)} style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: WIRE.line }}>
+          <Text style={{ color: WIRE.ink }}>{act.name} ›</Text>
+          <Text style={{ fontSize: 12, color: WIRE.sub }}>
+            {[act.organizer, act.genre, act.experienceCount != null ? `경험 ${act.experienceCount}개` : null, act.notify ? '새 경험 알림 받음' : null].filter(Boolean).join(' · ')}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 function SavedPart({ a }: { a: A }) {
   const [doneFor, setDoneFor] = useState<MyQuestion | null>(null);
   const [picker, setPicker] = useState(false);
@@ -210,6 +231,7 @@ function SavedPart({ a }: { a: A }) {
   if (a.questions.isError) return <Hint>담은 질문을 못 불러왔어요 ({isAppError(a.questions.error) ? a.questions.error.code : ''})</Hint>;
   return (
     <>
+      <SavedActivitiesPart a={a} />
       <ChipWrap>
         {FILTERS.map((f) => (
           <Chip key={f.key} label={f.label} selected={a.savedFilter === f.key} onPress={() => a.setSavedFilter(f.key)} />

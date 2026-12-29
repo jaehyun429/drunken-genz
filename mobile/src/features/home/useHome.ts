@@ -40,6 +40,11 @@ export function useHome() {
     .filter((q) => (q.type === 'try_next' || q.type === 'imagine') && !q.linkedExperienceId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, HOME_QUESTIONS);
+  // 더 적어보기 (REC-08-②: 넘긴 질문은 홈에 남음) — 답 안 한 write_more 최신 2개. TODO(기획): 개수
+  const writeMore = (questions.data ?? [])
+    .filter((q) => q.type === 'write_more' && !q.answer)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, HOME_QUESTIONS);
 
   return {
     unreadCount: unread.data ?? 0,
@@ -63,6 +68,8 @@ export function useHome() {
       error: questions.error ? errorText(questions.error) : null,
       items: picked.map((q) => ({ id: q.id, text: q.text, from: q.sourceActivityName, experienceId: q.experienceId })),
     },
+    writeMore: writeMore.map((q) => ({ id: q.id, text: q.text, from: q.sourceActivityName })),
+    openWriteMore: (id: string) => router.push({ pathname: '/question/[id]/answer', params: { id } } as unknown as Href),
     openQuestion: (id: string) => router.push({ pathname: '/question/[id]', params: { id } } as unknown as Href),
     openMoreQuestions: (experienceId: string | null) =>
       router.push((experienceId ? { pathname: '/explore', params: { experienceId } } : '/explore') as unknown as Href),

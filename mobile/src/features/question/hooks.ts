@@ -85,6 +85,7 @@ export function useRetryQuestions() {
 
 export function useAnswerWriteMore(questionId: string) {
   const qc = useQueryClient();
+  // 홈 '더 적어보기'·질문 하나 캐시도 같이 (myQuestions.all 아래)
   return useMutation({ mutationFn: (text: string) => repos.questions.answer(questionId, text), onSuccess: () => invalidate.afterQuestionBatch(qc) });
 }
 

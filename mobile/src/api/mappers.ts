@@ -41,6 +41,7 @@ import {
   type ActivityQa,
   type ActivitySaveState,
   type GenreActivity,
+  type SavedActivity,
   type SearchResult,
   type SummarizeSuggestion,
   type UnpublishResult,
@@ -379,6 +380,19 @@ export function toActivityPage(raw: S['ActivityPageOut']): ActivityPage {
     qa: raw.qa ? { items: raw.qa.items.map(toActivityQa), total: raw.qa.total, nextCursor: raw.qa.next_cursor } : null,
     similar: (raw.similar ?? []).map(toActivityInfo),
   };
+}
+
+export function toSavedActivities(raw: S['SavedActivitiesOut']): SavedActivity[] {
+  return raw.items.map((a) => ({
+    id: a.id,
+    name: a.name,
+    organizer: a.organizer,
+    genre: a.genre,
+    type: a.type,
+    experienceCount: a.experience_count,
+    notify: a.notify,
+    savedAt: a.saved_at,
+  }));
 }
 
 export const toActivitySave = (raw: S['ActivitySaveOut']): ActivitySaveState => ({ activityId: raw.activity_id, saved: raw.saved, notify: raw.notify });

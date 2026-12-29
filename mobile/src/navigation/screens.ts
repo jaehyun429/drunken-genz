@@ -132,6 +132,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
       { label: '미뤄둔 경험: 이번 주 안 쓴 진행 중 활동 → 회차 기록', to: 'experienceLogNew', params: { id: MOCK_ID.experience } },
       { label: '질문 카드', to: 'question', params: { id: MOCK_ID.question } },
       { label: '질문 더보기 → 탐색', to: 'explore', params: { experienceId: MOCK_ID.experience } },
+      { label: '더 적어보기 → 답하기', to: 'questionAnswer', params: { id: MOCK_ID.writeMoreQuestion } },
       { label: '분석 카드', to: 'analysis' },
       { label: '알림', to: 'notifications' },
     ],
@@ -142,6 +143,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     data: [
       { via: 'DB', detail: 'experience (cursor 20)' },
       { via: 'DB', detail: 'question saved=true' },
+      { via: 'API', detail: "GET /activities/saved ('담은 질문' 위 '담은 활동' 묶음, N8)" },
       { via: 'DB', detail: "analysis_pattern (feedback in (yes,edit) and not hidden)" },
     ],
     exits: [

@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.55 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.56 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -289,7 +289,11 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
     - 에뮬레이터 real: 설정 → 알림 설정 이동 · 로그아웃 확인 창 → welcome → 개발 계정으로 다시 로그인. push_device 는 행이 없어 지울 것 없음 (2차 때 실제 확인)
     - 고친 것: mock 알림함이 `navigation/screens` 를 import → session → pushDevice → `@/api` 순환이 생겨 테스트 묶음 6개가 못 돌던 것 (mock 은 id 를 글자로)
     - 남은 것: 계정(탈퇴·약관·개인정보 처리방침) TODO(기획)
-  - [ ] **N8** 더 적어보기 답 `/question/[id]/answer` + 보관소 '담은 활동' (`GET /activities/saved`)
+  - [x] **N8** (12/29) 더 적어보기 답 `/question/[id]/answer` + 홈 '더 적어보기'(답 안 한 write_more 최신 2개, REC-08-② "넘긴 질문은 홈에 남음") + 보관소 '담은 활동'
+    - **실제 경로**: 답 로직 `features/question/useQuestionAnswer` · view `QuestionAnswerScreen` (서버 `POST /questions/{id}/answer`, 내 write_more 만 1~80자, **Claude 안 부름** — server questions/service.py answer_question) · 담은 활동 `repos.activities.saved` (`GET /v1/activities/saved`, `mappers.toSavedActivities`) · 훅 `useSavedActivities('담은 질문' 열 때만)` · 활동 담기·빼기 때 목록 새로 고침 · 보관소 `SavedActivitiesPart` · 테스트 `activityPage.test.ts`
+    - **주소를 늘리지 않음**: '담은 활동' 은 새 탭(`?section=activities`) 대신 '담은 질문' 영역 위 묶음. 따로 탭이 필요하면 ROUTING 먼저
+    - 에뮬레이터 real (읽기만): 홈 '더 적어보기' 2개(AISW마에스트로) → 답하기 시트(빈 칸·0/80·저장 꺼짐) → 저장 없이 닫음 · 담은 활동은 하영 계정 `{"items":[]}` 라 안 보임(맞음)
+    - **하영이 누를 것**: ① 홈 → 더 적어보기 질문 → 한 줄 → 저장 → 홈에서 빠짐 ② 찾아보기 → 활동 페이지 → 담기 → 내 경험 → 담은 질문 → 위에 '담은 활동 1' → 누르면 활동 페이지
 - **2차 (1차 뒤 하영 OK)** — 새 개발 빌드 한 번: expo-gl(폰 3D) · expo-print·expo-sharing(EXP-DT) · 푸시 토큰(T10b, EAS projectId·FCM — eas login·Firebase 는 하영 계정 단계)
 - [ ] **T10b** 원격 푸시 (P1-T7 에서 옮김): 푸시 토큰 → `push_device` upsert(시작·포그라운드 복귀, 로그아웃 시 delete) · 서버 알림 코드(`jaehyun/notification` 머지 필요) · FCM v1(Firebase)·APNs(유료 Apple Developer) 인증 정보 · EAS projectId
   - 완료 기준: 서버가 보낸 실제 푸시를 개발 빌드에서 눌러 5장 표대로 이동
@@ -387,6 +391,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.56: N8 더 적어보기 답·홈 더 적어보기·보관소 담은 활동, 1차 끝 |
 | 2026-12-29 | v2.0.55: N7 설정·로그아웃 때 push_device 지우기 |
 | 2026-12-29 | v2.0.54: N6 홈 |
 | 2026-12-29 | v2.0.53: N5 내 프로필·편집 |

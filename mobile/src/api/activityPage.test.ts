@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from '@jest/globals';
 
 import * as fx from './__fixtures__/server';
-import { toActivityPage, toActivitySave } from './mappers';
+import { toActivityPage, toActivitySave, toSavedActivities } from './mappers';
 import { createMockRepos, setMockDelay } from './mock';
 
 beforeAll(() => setMockDelay(0));
@@ -31,5 +31,24 @@ describe('활동 페이지', () => {
     expect((await activities.unsave('act-2')).saved).toBe(false);
     await expect(activities.page('nope')).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(toActivitySave({ activity_id: 'a', saved: false, notify: false })).toEqual({ activityId: 'a', saved: false, notify: false });
+  });
+});
+
+describe('담은 활동 (보관소, N8)', () => {
+  it('응답 → 모델', () => {
+    expect(
+      toSavedActivities({
+        items: [{ id: 'a', name: '멋사', organizer: null, genre: '개발·IT', type: null, experience_count: null, notify: true, saved_at: '2026-12-29T00:00:00+00:00' }],
+      }),
+    ).toEqual([{ id: 'a', name: '멋사', organizer: null, genre: '개발·IT', type: null, experienceCount: null, notify: true, savedAt: '2026-12-29T00:00:00+00:00' }]);
+  });
+
+  it('mock: 담으면 목록에, 빼면 빠짐', async () => {
+    const repos = createMockRepos();
+    expect(await repos.activities.saved()).toEqual([]);
+    await repos.activities.save('act-1', true);
+    expect((await repos.activities.saved()).map((a) => [a.id, a.notify])).toEqual([['act-1', true]]);
+    await repos.activities.unsave('act-1');
+    expect(await repos.activities.saved()).toEqual([]);
   });
 });
