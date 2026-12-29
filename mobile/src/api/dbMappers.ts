@@ -284,3 +284,11 @@ export function withReminder(raw: Json | null | undefined, experienceId: string,
   else delete next[experienceId];
   return next;
 }
+
+// types jsonb 에 분류 하나만. 끔 = false, 켬 = 키를 지움 (서버: 없는 키 = 켬, false 만 끔). 다른 키는 그대로
+export function withType(raw: Json | null | undefined, key: string, on: boolean): Record<string, Json> {
+  const next: Record<string, Json> = { ...(isPlainObject(raw) ? (raw as Record<string, Json>) : {}) };
+  if (on) delete next[key];
+  else next[key] = false;
+  return next;
+}

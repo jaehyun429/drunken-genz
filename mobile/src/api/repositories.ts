@@ -184,6 +184,8 @@ export interface NotificationSettingsRepo {
   get(userId: string): Promise<NotificationSettings>;
   // 활동 하나의 리마인드를 넣거나(reminder) 끔(null). 다른 활동 키는 그대로
   setReminder(params: { userId: string; experienceId: string; reminder: Reminder | null }): Promise<NotificationSettings>;
+  // 앱 푸시 전체 on/off, 분류 하나 on/off (types 는 그 키만 바꾸고 다른 키 보존)
+  update(params: { userId: string; pushEnabled?: boolean; type?: { key: string; on: boolean } }): Promise<NotificationSettings>;
 }
 
 export type Repos = {

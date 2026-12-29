@@ -1,4 +1,4 @@
-// 안드로이드 알림 채널 6개 + 기타 1개 (ROADMAP P1-T7b). 사용자가 폰 설정에서 채널마다 켜고 끌 수 있다
+// 안드로이드 알림 채널 7개(서버 분류) + 기타 1개 (ROADMAP P1-T7b). 사용자가 폰 설정에서 채널마다 켜고 끌 수 있다
 // id 는 서버 분류 이름과 같다 (server/app/constants.py NOTIFICATION_CATEGORIES, main #40). 서버가 푸시에 channelId 를 실으면
 // (PUSH_ANDROID_CHANNELS) 이 채널로 들어온다 — 폰에 없는 채널로 보내면 알림이 안 뜨므로 앱이 먼저 만들어야 한다
 // 알림 종류 → 채널 매핑은 이 파일 한 곳에만
@@ -15,11 +15,18 @@ type Channel = { id: string; name: string; importance: AndroidImportance; types:
 // 주의: 안드로이드는 채널을 만든 뒤 앱이 중요도를 바꿀 수 없다 (사용자만 바꿈). 바꾸려면 id 를 새로 만들어야 한다
 export const ANDROID_CHANNELS: readonly Channel[] = [
   { id: 'qa', name: '질문/답변', importance: AndroidImportance.HIGH, types: ['new_question', 'answer'] },
-  { id: 'recommend', name: '추천 경험', importance: AndroidImportance.DEFAULT, types: ['related_found'] },
+  { id: 'recommend', name: '추천 경험', importance: AndroidImportance.DEFAULT, types: ['related_found', 'activity_new'] },
   { id: 'reach', name: '내 경험이 닿은 곳', importance: AndroidImportance.DEFAULT, types: ['helpful', 'saved'] },
   { id: 'reminder', name: '진행 중 활동 리마인드', importance: AndroidImportance.HIGH, types: ['reminder'] },
   { id: 'draft', name: '미뤄둔 경험', importance: AndroidImportance.DEFAULT, types: ['draft'] },
   { id: 'verification', name: '증빙', importance: AndroidImportance.DEFAULT, types: ['verification'] },
+  // 신고·이용 제한 (서버 12/27 추가 분류). 푸시만 끌 수 있고 알림함엔 늘 남음 (서버 constants.py)
+  {
+    id: 'moderation',
+    name: '신고·이용 제한',
+    importance: AndroidImportance.DEFAULT,
+    types: ['report_received', 'report_deleted', 'content_deleted', 'report_restored', 'write_restricted', 'restriction_lifted'],
+  },
   // 모르는 종류 (12/26): 서버는 분류에 없는 type 에 channelId 'default' 를 싣는다 (PR #40 service.py).
   // 폰에 이 채널이 없으면 안드로이드가 알림을 안 띄우므로 앱이 만들어 둔다. 커피챗 등 나중 종류도 일단 여기로
   { id: DEFAULT_CHANNEL_ID, name: '기타', importance: AndroidImportance.DEFAULT, types: [] },

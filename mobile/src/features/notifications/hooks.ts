@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { repos } from '@/api';
 import { queryKeys } from '@/api/queryKeys';
 import { useSession } from '@/auth/session';
+import { setDraftReminderOn } from '@/features/record/draftReminder';
 import type { Reminder } from '@/models';
 
 export function useNotificationSettings() {
@@ -22,5 +23,18 @@ export function useSetReminder(experienceId: string) {
   return useMutation({
     mutationFn: (reminder: Reminder | null) => repos.settings.setReminder({ userId: userId!, experienceId, reminder }),
     onSuccess: (settings) => qc.setQueryData(queryKeys.notificationSettings(userId ?? ''), settings),
+  });
+}
+
+// 푸시 전체·분류 켬/끔. 미뤄둔 경험(draft)은 로컬 알림이라 폰 예약도 같이
+export function useUpdateNotificationSettings() {
+  const { userId } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: { pushEnabled?: boolean; type?: { key: string; on: boolean } }) => repos.settings.update({ userId: userId!, ...patch }),
+    onSuccess: (settings, patch) => {
+      qc.setQueryData(queryKeys.notificationSettings(userId ?? ''), settings);
+      if (patch.type?.key === 'draft') void setDraftReminderOn(patch.type.on);
+    },
   });
 }

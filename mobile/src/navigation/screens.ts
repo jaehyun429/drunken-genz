@@ -397,7 +397,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
   },
   settingsNotifications: {
     specId: '❓', name: '알림 설정', route: '/settings/notifications', presentation: 'push',
-    data: [{ via: 'DB', detail: 'notification_setting upsert · types 분류 6개' }],
+    data: [{ via: 'DB', detail: 'notification_setting upsert · push_enabled · types 분류 6개(증빙 숨김, 신고·이용 제한 포함) · 방해 금지 없음 (N3)' }],
     exits: [{ label: '활동별 리마인드', to: 'settingsReminder', params: { experienceId: MOCK_ID.experience } }],
   },
   settingsReminder: {

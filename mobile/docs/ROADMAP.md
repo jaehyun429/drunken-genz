@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.50 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.51 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -267,7 +267,11 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - [x] **N2** (12/29) 알림 권한 + 리마인드 (REC-07a-④·09-④): 리마인드 "받기" 때 권한 처음 한 번(안드로이드 채널 먼저), 허용 직후 draft 2일째 알림 다시 예약, 거부해도 `notification_setting.reminders` 저장 + "폰 알림은 꺼져 있어요 · 설정 열기". `/settings/reminder/[experienceId]`
     - **실제 경로**: 저장소 `repos.settings` (`src/api/real/notificationSettings.ts` 읽기 maybeSingle·쓰기 upsert, jsonb 는 한 활동 키만 바꾸고 다른 키 보존 `dbMappers.withReminder`) · 순수 함수 `features/notifications/reminder.ts`(KST 요일·시각, 기본값 = 처음 기록한 요일·시각, 시간 다듬기) · 권한 `permission.ts`(물어봤음 표시는 폰 AsyncStorage `push-permission-asked`, 허용 직후 `rescheduleDraftReminder`) · 로직 `useReminderEditor` · view `ReminderScreen`·`ReminderPrompt`(저장 완료·경험 상세)·`PermissionNote` · 테스트 `reminder.test.ts`
     - 에뮬레이터 real: 권한 창 → 허용 → `{days:[1],time:'15:51'}` → 월·수 21:00 저장 → 권한 거부 상태에서 저장 + 안내·설정 열기 → 알림 끄기. **되돌림**: reminders `{}` (원래는 행이 없었음 — 행은 기본값으로 남음), 폰 알림 권한 허용으로 다시. 저장 완료 상자는 real 저장이 💰 라 하영 확인 대기
-  - [ ] **N3** 알림 설정 `/settings/notifications` (종류별 on/off, 방해 금지)
+  - [x] **N3** (12/29) 알림 설정 `/settings/notifications` — 앱 푸시 전체 · 종류별 6개 · 진행 중 활동 리마인드 목록(→ N2 화면). **방해 금지는 넣지 않음** (ROUTING 4.7 '11/24 없음', 서버도 quiet_* 안 읽음)
+    - **실제 경로**: `repos.settings.update` (types 는 그 키만: 끔 = false, 켬 = 키 지움 `dbMappers.withType`) · 분류 목록 `features/notifications/categories.ts` = 안드로이드 채널 한 곳에서 (증빙·기타 숨김) · 로직 `useNotificationSettingsScreen` · view `NotificationSettingsScreen` · 미뤄둔 경험 끄면 폰 로컬 알림도 (`draftReminder.setDraftReminderOn`, 폰 표시 `draft-reminder-off`) · 테스트 `categories.test.ts`
+    - 같이: 서버 분류 `moderation`(신고·이용 제한)·`activity_new` 가 앱 채널에 없던 것 추가 → `androidChannels.test.ts` 가 서버 `NOTIFICATION_CATEGORIES` 를 읽어 같은지 검사. **채널 추가는 이미 깔린 폰에선 앱 시작 때(권한 있으면) 생김**
+    - 에뮬레이터 real: 질문/답변 끔 → `{qa:false}` · 푸시 끔 → `push_enabled:false` · 미뤄둔 경험 끔·켬 · **되돌림**: `push_enabled:true`, `types:{}` (원래 값)
+    - 남은 것: 진행 중 활동 목록은 보관소 첫 쪽(20개)에서만, 글자 줄을 눌러도 스위치는 안 바뀜(디자인 때)
   - [ ] **N4** 알림함 `/notifications` (`notification` 직접 읽기·읽음 처리, 누르면 `deeplink.ts` 표대로)
   - [ ] **N5** 내 프로필 탭 + `/profile-edit` (학교 인증 전 공개 토글 잠김, 셋 다 공개면 "특정될 수 있어요")
   - [ ] **N6** 홈 나머지 (이번 주 기록 체크 — Asia/Seoul, 주 시작 임시 월요일 TODO(기획) · 미뤄둔 경험 · 질문 2개)
@@ -370,6 +374,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.51: N3 알림 설정, moderation 채널 |
 | 2026-12-29 | v2.0.50: N2 알림 권한 + 리마인드 (REC-07a-④·09-④) |
 | 2026-12-29 | v2.0.49: 체크박스를 실제 상태로 맞춤(T5b·T5c·T5 서버·T6b·T6c·T7·T8·P5 T1~T3), T10 을 1차 N1~N8 로 나눔, 2차 빌드 묶음, 현재 위치 갱신 |
 | 2026-12-28 | v2.0.48: 401 갱신 후 재시도, ACT-01 /activity/[id] real |

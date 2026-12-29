@@ -2,6 +2,7 @@
 // - 새 기록 draft 에 내용이 생기거나 바뀌면: 마지막 입력 + 2일 뒤로 다시 예약
 // - draft 가 지워지면(저장·새로 쓰기·만료): 취소
 // 수정 모드는 폰에 안 남기므로 알림도 없다
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -13,13 +14,36 @@ import { hasContent } from './draft';
 import { useDraftStore } from './draftStore';
 
 const ID = 'draft-reminder';
+// 알림 설정에서 '미뤄둔 경험'을 끄면 (N3) 폰에 표시 — 로컬 알림이라 서버 types 를 못 봄
+const OFF_KEY = 'draft-reminder-off';
+
+async function isOff(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(OFF_KEY)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+// 알림 설정의 '미뤄둔 경험' 켬/끔을 폰에도. 끄면 예약 취소, 켜면 지금 draft 로 다시 예약
+export async function setDraftReminderOn(on: boolean): Promise<void> {
+  if (Platform.OS === 'web') return;
+  try {
+    if (on) await AsyncStorage.removeItem(OFF_KEY);
+    else await AsyncStorage.setItem(OFF_KEY, '1');
+  } catch {
+    // 폰 저장소를 못 쓰면 이번 예약만 맞춤
+  }
+  if (on) rescheduleDraftReminder();
+  else cancel();
+}
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function schedule(savedAt: number) {
   // 권한이 없으면 묻지 않고 예약하지 않는다. 권한은 리마인드 '받기' 때 묻고(features/notifications/permission.ts),
   // 허용되면 rescheduleDraftReminder 로 다시 잡는다. TODO(기획): 리마인드를 안 받는 사람은 이 알림도 못 받음
   const { granted } = await Notifications.getPermissionsAsync();
-  if (!granted) return;
+  if (!granted || (await isOff())) return;
   const at = savedAt + DRAFT_REMINDER_DAYS * DAY_MS;
   await Notifications.cancelScheduledNotificationAsync(ID);
   if (at <= Date.now()) return;

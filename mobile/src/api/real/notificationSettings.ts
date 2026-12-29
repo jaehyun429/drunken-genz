@@ -1,7 +1,9 @@
 // 알림 설정 real — Supabase notification_setting (재현 db/001·002). 내 행만, Claude 안 부름
 // 행이 없을 수 있음 (가입 때 안 만듦) → 읽기는 maybeSingle, 쓰기는 upsert(user_id)
-import { toNotificationSettings, withReminder, type NotificationSettingRow } from '../dbMappers';
+import { toNotificationSettings, withReminder, withType, type NotificationSettingRow } from '../dbMappers';
 import type { NotificationSettingsRepo } from '../repositories';
+import type { Json } from '@/types/supabase';
+
 import { getDb, unwrapDb, unwrapDbMaybe, type Db } from '../supabase';
 
 const COLUMNS = 'push_enabled, types, reminders, updated_at';
@@ -24,6 +26,16 @@ export function createRealNotificationSettingsRepo(db: () => Db = getDb): Notifi
           .select(COLUMNS)
           .single(),
       );
+      return toNotificationSettings(saved);
+    },
+    async update({ userId, pushEnabled, type }) {
+      const write: { user_id: string; updated_at: string; push_enabled?: boolean; types?: Record<string, Json> } = { user_id: userId, updated_at: new Date().toISOString() };
+      if (pushEnabled !== undefined) write.push_enabled = pushEnabled;
+      if (type) {
+        const row = unwrapDbMaybe<Cols>(await db().from('notification_setting').select(COLUMNS).eq('user_id', userId).maybeSingle());
+        write.types = withType(row?.types, type.key, type.on);
+      }
+      const saved = unwrapDb(await db().from('notification_setting').upsert(write, { onConflict: 'user_id' }).select(COLUMNS).single());
       return toNotificationSettings(saved);
     },
   };
