@@ -104,6 +104,8 @@ export interface AnalysisRepo {
   criteriaRetry(): Promise<Criteria>;
   // 홈 카드: DB analysis_run·analysis_pattern + 기록 수만 읽음 (Claude 안 부름, RLS 내 것만)
   preview(input: { userId: string }): Promise<AnalysisPreview>;
+  // 저장된 공개용 선택 기준 문장 (내보내기 EXP-DT-②, 12/29). DB analysis_run.criteria 직접 — Claude 안 부름. 분석 전이면 null
+  publicSentence(input: { userId: string }): Promise<string | null>;
 }
 
 // ── 서버에 있는 것 (소윤, 응답 타입은 손으로) ──

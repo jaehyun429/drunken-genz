@@ -58,6 +58,13 @@ export function ExportScreen() {
                 <Chip key={p.key} label={p.ready ? p.label : `${p.label} (${p.note})`} selected={p.on} disabled={!p.ready} onPress={() => a.togglePart(p.key)} />
               ))}
             </ChipWrap>
+            {a.analysisMissing ? (
+              <Box soft>
+                <Text style={{ color: WIRE.ink }}>저장된 분석이 없어요. 분석을 먼저 열어 주세요 (없으면 이 칸은 빼고 만들어요)</Text>
+                <LinkText title="분석 열기 ›" onPress={a.openAnalysis} />
+              </Box>
+            ) : null}
+            {a.analysisError ? <Hint>분석 문장을 못 읽었어요: {a.analysisError}</Hint> : null}
             {a.error ? (
               <Box>
                 <Hint>만들지 못했어요: {a.error}</Hint>

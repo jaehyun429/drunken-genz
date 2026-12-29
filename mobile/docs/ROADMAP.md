@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.59 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.60 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -249,6 +249,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - **리스트 자동 전환**: `BlockScene onUnavailable` = 캔버스 에러 경계(error) · 에셋 실패(assets) · GL 10초 안에 안 뜸(timeout, `SCENE_START_TIMEOUT_MS`) · 불러오기(load) → 보관소가 리스트 + "이 폰에서 3D 를 띄우지 못했어요", 이번 실행 동안 기억 (`useBlocks3d`). 개발: 'GL 실패 흉내'·'3D 다시 시도'·HUD (`PERF_BUDGET` 와 비교, 넘으면 빨강, 1초에 한 번)
   - **에뮬레이터 확인 (-gpu host, 참고용)**: 탑 뜸 · 길게 누르기 → 카드 · GL 실패 흉내 → 리스트 → 다시 시도 → 탑. **HUD: draw 8/7 (예산 넘음) · tris 5.5k/20k · fps 59~60**. 웹(헤드리스 크롬, 실제 시간): draw 7/7 · tris 4.9k · fps 60
   - **3D 세션에 알릴 것**: 폰은 draw 8 — 웹과 데이터가 같은데 폰에만 임시저장 나무 블록이 하나 더 있음 → 나무 모양이 하나 늘면 묶음이 하나 늘어나는 듯 (SPEC 5장 '경험 수가 늘어도 draw call 은 늘면 안 된다'). 원인·고치기는 3D 세션 (src/three)
+  - 12/29 하영 ①~④ 읽기 확인: ① 진행 중 '카테캠' + reminders 그 경험 화 14:27 ✅ ② profile 학교 '충남대'·전공·학년 값 있음 (지우기 전 상태로 보임 — 하영 확인) ③ 더 적어보기 답 1개 저장 ✅ ④ 담은 활동 1 (멋쟁이사자처럼 대학) ✅
   - 남은 것: 실기기 성능표(P6-T1, SPEC D7) · 헤드리스 크롬 `--virtual-time-budget` 은 10초 타이머를 먼저 돌려 timeout 으로 리스트가 됨 (확인 도구 문제, 실제 시간이면 정상)
   - 패키지: `npx expo install expo-gl` → SDK 58 표(`expo/bundledNativeModules.json`)와 공식 문서 권장 **`~58.0.4`**. `expo-asset ~58.0.21` 은 이미 있음. r3f 9.8.2 peer = `expo-gl >=11`, `expo-asset >=8.4`, `expo-file-system >=11`(모두 optional), `react >=19 <19.4`(우리 19.3 ✅), `react-native >=0.78`(0.88 ✅) → `expo-file-system` 도 `npx expo install` 로 SDK 58 버전(`~58.0.18`). 근거: docs.expo.dev gl-view (v58.0.0), r3f 설치 문서 React Native 절
   - 코드: `src/three/r3f.native.ts` 에서 `@react-three/fiber/native` (r3f 문서: native 는 이 경로로), `BlockScene.native.tsx` 를 웹 BlockScene 과 같은 props 로. metro `assetExts` 에 png·jpg·glb 는 이미 기본+glb ✅. GLB 안 텍스처는 RN 에서 사라지는 문제 → 지금처럼 형태 GLB·텍스처 PNG 분리 유지 (SPEC 8장). **3D 세션 담당 (`src/three`)** — 앱 쪽은 `ArchiveScreen` 의 리스트 전환만
@@ -399,6 +400,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.60: 내보내기 공개용 분석 문장 (DB 직접, 💰 없음), 하영 ①~④ 읽기 확인 |
 | 2026-12-29 | v2.0.59: 2차-a 빌드 — 폰 3D(지연 로딩·리스트 자동 전환·HUD), metro three 한 벌, EXP-DT 내보내기 PDF·텍스트 |
 | 2026-12-29 | v2.0.58: 내 경험 가볍게 전부 (탑·알림 설정 20개 제한 해결) |
 | 2026-12-29 | v2.0.57: 알림 helpful·activity_new 목적지 |

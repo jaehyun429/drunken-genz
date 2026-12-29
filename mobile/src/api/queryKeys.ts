@@ -47,6 +47,8 @@ export const queryKeys = {
   },
   analysis: ['analysis'] as const,
   // 홈 분석 카드 (DB 만). 분석 응답·기록 저장 뒤 다시 읽음 — 싼 읽기라 invalidate
+  // 저장된 공개용 분석 문장 (내보내기, DB 직접)
+  analysisPublicSentence: (userId: string) => ['analysis', 'publicSentence', userId] as const,
   analysisPreview: (userId: string) => ['analysis', 'preview', userId] as const,
   publish: {
     all: ['publish'] as const,

@@ -243,6 +243,13 @@ export function toLogWrite(id: string, experienceId: string, input: ExperienceLo
   };
 }
 
+// 저장된 공개용 문장 (analysis_run.criteria jsonb — 서버 analysis/service.py: public, edited_public). 직접 고친 게 있으면 그것
+export function publicCriteriaText(criteria: Json | null | undefined): string | null {
+  if (!isPlainObject(criteria)) return null;
+  const pick = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  return pick(criteria.edited_public) ?? pick(criteria.public);
+}
+
 // 홈 분석 카드 (HOME-01). 숨긴·영구 제외 패턴은 빼고 근거 많은 순 — 서버 /analysis 와 같은 순서 (API 명세 v0.3.3)
 type PatternPreviewRow = Pick<Tables<'analysis_pattern'>, 'text' | 'edited_text' | 'hidden' | 'excluded' | 'reask' | 'evidence'>;
 export function toAnalysisPreview(input: { recordCount: number; analyzed: boolean; patterns: PatternPreviewRow[] }): AnalysisPreview {

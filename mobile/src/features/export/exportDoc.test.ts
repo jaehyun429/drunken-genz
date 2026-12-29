@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { publicCriteriaText } from '@/api/dbMappers';
 import type { MyExperience } from '@/models';
 
 import { exportHtml, exportText, startYear } from './exportDoc';
@@ -44,6 +45,20 @@ describe('내보내기 글 (EXP-DT)', () => {
     expect(html).toContain('<h2>축제 &lt;운영&gt;</h2>');
     expect(html).not.toContain('<운영>');
     expect(html).toContain('내 경험 (1개)');
+  });
+
+  it('공개용 분석 문장 — 고르고 있을 때만 맨 위에', () => {
+    expect(exportText([e], ['chips', 'analysis'], { analysis: '사람을 모으는 자리를 고른다' })).toMatch(/^\[나의 선택 기준\] 사람을 모으는 자리를 고른다\n\n■ /);
+    expect(exportText([e], ['chips'], { analysis: 'x' })).toMatch(/^■ /);
+    expect(exportText([e], ['analysis'], { analysis: null })).toMatch(/^■ /);
+    expect(exportHtml([e], ['analysis'], '내 경험', { analysis: '<a>' })).toContain('<b>나의 선택 기준</b> &lt;a&gt;');
+  });
+
+  it('저장된 분석의 공개용 문장 — 고친 문장이 먼저, 없으면 null', () => {
+    expect(publicCriteriaText({ public: '원래 문장', edited_public: '고친 문장' })).toBe('고친 문장');
+    expect(publicCriteriaText({ public: '원래 문장', edited_public: null })).toBe('원래 문장');
+    expect(publicCriteriaText({ private: '나만' })).toBeNull();
+    expect(publicCriteriaText(null)).toBeNull();
   });
 
   it('시작한 해', () => {

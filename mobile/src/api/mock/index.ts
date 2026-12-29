@@ -205,6 +205,10 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
         await mockDelay();
         return toAnalysis({ ...clone(fx.analysisOut), patterns: clone(patterns), criteria: clone(criteria) });
       },
+      async publicSentence() {
+        await mockDelay();
+        return criteria.edited_public ?? criteria.public ?? null;
+      },
       async preview() {
         await mockDelay();
         const a = fx.analysisOut;
