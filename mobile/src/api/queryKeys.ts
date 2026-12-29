@@ -9,6 +9,8 @@ export const queryKeys = {
     all: ['archive'] as const,
     list: (userId: string) => ['archive', 'list', userId] as const,
     detail: (userId: string, experienceId: string) => ['archive', 'detail', userId, experienceId] as const,
+    // 가볍게 전부 (3D 탑·알림 설정). archive 아래라 저장·수정·삭제·고정 뒤 같이 새로 고침
+    brief: (userId: string) => ['archive', 'brief', userId] as const,
   },
   // 한 경험의 질문 + 최근 batch (Supabase 직접, P2-T6)
   myQuestions: {

@@ -47,6 +47,7 @@ import type {
   MyProfilePatch,
   HomeWeekData,
   SavedActivity,
+  MyExperienceBrief,
 } from '@/models';
 
 // ── 서버에 있는 것 (재현) ──
@@ -184,6 +185,8 @@ export interface ArchiveRepo {
   setPinned(params: { userId: string; id: string; pinned: boolean }): Promise<void>;
   // 삭제 (ARC-⑥, T5b). 회차 기록·질문은 DB 가 같이 지움(on delete cascade). 공개 중이면 DB 웹훅이 서버에 알림. 없으면 NOT_FOUND
   deleteMine(params: { userId: string; id: string }): Promise<void>;
+  // 내 경험 가볍게 전부 (id·이름·분야·상태·공개 범위·만든 시각), 최신순, EXPERIENCE_BRIEF_MAX 까지 (12/29)
+  listBrief(params: { userId: string }): Promise<MyExperienceBrief[]>;
 }
 
 // 알림 설정 (Supabase 직접, 내 행만 — N2·N3). 행이 없을 수 있어 쓰기는 upsert

@@ -1,12 +1,12 @@
 // 보관소 mock (P2-T4). real 과 같은 규칙: 내 것만(user_id), created_at desc·id desc, cursor "created_at|id"
 // 시각 비교는 DB 처럼 마이크로초까지 (글자 비교·Date 비교 둘 다 틀릴 수 있어 숫자로 바꿔서 비교만, cursor 는 글자 그대로)
-import { ARCHIVE_PAGE_SIZE } from '@/constants/limits';
+import { ARCHIVE_PAGE_SIZE, EXPERIENCE_BRIEF_MAX } from '@/constants/limits';
 import type { Tables } from '@/types/supabase';
 
 import { AppError, versionConflict } from '../AppError';
 import { makeArchiveCursor, parseArchiveCursor } from '../archiveCursor';
 import * as fx from '../__fixtures__/db';
-import { toExperienceWrite, toMyExperience } from '../dbMappers';
+import { toExperienceWrite, toMyExperience, toMyExperienceBrief } from '../dbMappers';
 import type { ArchiveRepo } from '../repositories';
 
 import { mockArchiveScenario, mockDelay, setMockArchiveScenario } from './config';
@@ -60,6 +60,12 @@ export function createMockArchiveRepo(rows: Row[] = [...fx.archiveRows, fx.other
       const page = mine.slice(0, pageSize);
       const last = page.at(-1);
       return { items: page.map(toMyExperience), nextCursor: page.length === pageSize && last ? makeArchiveCursor(last) : null };
+    },
+    async listBrief({ userId }) {
+      await mockDelay();
+      scenarioError();
+      if (mockArchiveScenario() === 'empty') return [];
+      return rows.filter((r) => r.user_id === userId).sort(newerFirst).slice(0, EXPERIENCE_BRIEF_MAX).map(toMyExperienceBrief);
     },
     async getMine({ userId, id }) {
       await mockDelay();

@@ -75,3 +75,6 @@ export type ExperienceLog = {
 };
 
 export type ExperienceLogInput = { logDate: string; situationChips: string[]; emotionChips: string[]; oneLiner: string };
+
+// 내 경험 가볍게 전부 (3D 탑·알림 설정의 진행 중 목록 — 12/29). 보관소 목록(20개씩)과 따로
+export type MyExperienceBrief = Pick<MyExperience, 'id' | 'activityName' | 'genre' | 'status' | 'visibility' | 'createdAt'>;

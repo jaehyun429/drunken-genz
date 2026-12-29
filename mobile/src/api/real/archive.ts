@@ -1,9 +1,9 @@
 // 보관소 real — Supabase experience (내 것만). 읽기 P2-T4, 저장·수정 P2-T5a. 삭제는 T5b
-import { ARCHIVE_PAGE_SIZE } from '@/constants/limits';
+import { ARCHIVE_PAGE_SIZE, EXPERIENCE_BRIEF_MAX } from '@/constants/limits';
 
 import { AppError, versionConflict } from '../AppError';
 import { makeArchiveCursor, nextPageFilter, parseArchiveCursor } from '../archiveCursor';
-import { toExperienceWrite, toMyExperience } from '../dbMappers';
+import { toExperienceWrite, toMyExperience, toMyExperienceBrief } from '../dbMappers';
 import type { ArchiveRepo } from '../repositories';
 import { getDb, unwrapDb, unwrapDbMaybe, type Db } from '../supabase';
 
@@ -20,6 +20,18 @@ export function createRealArchiveRepo(db: () => Db = getDb, pageSize = ARCHIVE_P
       const last = rows.at(-1);
       // 꽉 찬 쪽이면 다음이 있을 수 있음. created_at 은 받은 글자 그대로 cursor 에
       return { items: rows.map(toMyExperience), nextCursor: rows.length === pageSize && last ? makeArchiveCursor(last) : null };
+    },
+    async listBrief({ userId }) {
+      const rows = unwrapDb(
+        await db()
+          .from('experience')
+          .select('id, activity_name, genre, status, visibility, created_at')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(EXPERIENCE_BRIEF_MAX),
+      );
+      return rows.map(toMyExperienceBrief);
     },
     async getMine({ userId, id }) {
       const row = unwrapDbMaybe(await db().from('experience').select('*').eq('id', id).eq('user_id', userId).maybeSingle());

@@ -10,6 +10,7 @@ import {
   type AnalysisPreview,
   type ExperienceInput,
   type MyExperience,
+  type MyExperienceBrief,
   type MyProfile,
   type MyProfilePatch,
   type MyQuestion,
@@ -124,6 +125,17 @@ export function toMyExperience(row: ExperienceRow): MyExperience {
     publishedAt: row.published_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  };
+}
+
+export function toMyExperienceBrief(row: Pick<ExperienceRow, 'id' | 'activity_name' | 'genre' | 'status' | 'visibility' | 'created_at'>): MyExperienceBrief {
+  return {
+    id: row.id,
+    activityName: row.activity_name,
+    genre: row.genre,
+    status: pickEnum(row.status, EXPERIENCE_STATUSES, 'MyExperienceBrief.status'),
+    visibility: pickEnum(row.visibility, VISIBILITIES, 'MyExperienceBrief.visibility'),
+    createdAt: row.created_at,
   };
 }
 

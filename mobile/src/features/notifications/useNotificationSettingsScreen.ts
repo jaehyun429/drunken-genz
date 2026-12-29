@@ -2,7 +2,7 @@
 import { router, type Href } from 'expo-router';
 
 import { errorText } from '@/api';
-import { useMyExperiences } from '@/features/archive/hooks';
+import { useMyExperienceBriefs } from '@/features/archive/hooks';
 
 import { SETTING_CATEGORIES, isTypeOn } from './categories';
 import { useNotificationSettings, useUpdateNotificationSettings } from './hooks';
@@ -11,13 +11,13 @@ import { reminderLabel } from './reminder';
 
 export function useNotificationSettingsScreen() {
   const settings = useNotificationSettings();
-  const experiences = useMyExperiences();
+  const experiences = useMyExperienceBriefs();
   const update = useUpdateNotificationSettings();
   const permission = usePushPermission();
   const s = settings.data;
 
-  // 진행 중 활동마다 리마인드 (보관소 목록에서 불러온 것만 — 첫 쪽 20개. TODO: 진행 중만 따로 읽기)
-  const inProgress = (experiences.data?.pages ?? []).flatMap((p) => p.items).filter((e) => e.status === 'in_progress');
+  // 진행 중 활동마다 리마인드 (내 경험 가볍게 전부에서 — 12/29)
+  const inProgress = (experiences.data ?? []).filter((e) => e.status === 'in_progress');
 
   return {
     loading: settings.isPending,

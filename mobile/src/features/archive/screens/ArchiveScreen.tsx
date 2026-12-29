@@ -1,6 +1,6 @@
 // /archive — 내 경험 view (ARC-01 내 경험 · ARC-02 담은 질문, 12/28). 로직은 useArchive·useExperienceMenu — 디자인(P3)이 오면 이 파일만 갈아엎는다
 import { router, useIsFocused, useLocalSearchParams, type Href } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,10 +13,11 @@ import type { MyExperience, MyQuestion } from '@/models';
 import { BLOCKS_SUPPORTED } from '@/three';
 import { Box, Chip, ChipWrap, Hint, LinkText, Sheet, SubLabel, TypeTag, WIRE, WireButton } from '@/ui/wire';
 
-import { BlockView, type BlockItem } from '../blocks/BlockView';
+import { BlockView } from '../blocks/BlockView';
 import { ViewToggle, type ArchiveView } from '../blocks/ViewToggle';
 import { useArchive, VISIBILITY_LABEL, type SavedFilter } from '../useArchive';
 import { useExperienceMenu } from '../useExperienceMenu';
+import { DRAFT_BLOCK_ID, useTower } from '../useTower';
 
 export function ArchiveScreen() {
   const a = useArchive();
@@ -63,34 +64,19 @@ function Tab({ label, active, onPress }: { label: string; active: boolean; onPre
   );
 }
 
-const DRAFT_ID = 'draft';
 
 // ARC-01 3D 뷰. 화면 전체 뒤에 깔리고 머리말·탭은 그 위에 얹힌다
 function BlocksPart({ a }: { a: A }) {
   const focused = useIsFocused();
   const [menuFor, setMenuFor] = useState<MyExperience | null>(null);
   const menu = useExperienceMenu(() => setMenuFor(null));
-  const { experiences, draftName } = a;
-  // TODO(디자인): D-10 나무 블록 = 폰 임시저장 + 진행 중 (임시)
-  const items = useMemo<BlockItem[]>(
-    () => [
-      ...(draftName ? [{ id: DRAFT_ID, title: draftName, genre: '작성 중', done: false, tags: { status: '작성 중', visibility: '나만 보기' } }] : []),
-      ...experiences.map((e) => ({
-        id: e.id,
-        title: e.activityName,
-        genre: e.genre,
-        done: e.status !== 'in_progress',
-        tags: { status: e.status === 'in_progress' ? '진행 중' : '끝', visibility: VISIBILITY_LABEL[e.visibility] ?? '나만 보기' },
-      })),
-    ],
-    [experiences, draftName],
-  );
+  const tower = useTower({ experiences: a.experiences, draftName: a.draftName });
   // 임시저장은 기록 화면으로, 저장된 진행 중 경험은 수정 화면으로 (⋯ 메뉴의 "수정"과 같은 주소)
   const continueWriting = (id: string) =>
-    id === DRAFT_ID ? a.resumeDraft() : router.push({ pathname: '/record/activity', params: { editId: id } } as unknown as Href);
+    id === DRAFT_BLOCK_ID ? a.resumeDraft() : router.push({ pathname: '/record/activity', params: { editId: id } } as unknown as Href);
   return (
     <>
-      <BlockView items={items} active={focused} onOpen={a.openExperience} onContinue={continueWriting} onMenu={(id) => setMenuFor(experiences.find((e) => e.id === id) ?? null)} />
+      <BlockView items={tower.items} active={focused} onOpen={a.openExperience} onContinue={continueWriting} onMenu={(id) => void tower.experienceFor(id).then(setMenuFor)} />
       <MenuSheet e={menuFor} items={menuFor ? menu.itemsFor(menuFor) : []} onClose={() => setMenuFor(null)} />
     </>
   );

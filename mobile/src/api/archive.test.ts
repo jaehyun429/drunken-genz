@@ -183,3 +183,14 @@ describe('보관소 real — 쿼리 모양 (DB 안 부름)', () => {
     expect(url.searchParams.get('user_id')).toBe(`eq.${me}`);
   });
 });
+
+describe('내 경험 가볍게 전부 (3D 탑·알림 설정, 12/29)', () => {
+  it('쪽 크기(20)와 상관없이 내 것 전부, 최신순 — 남의 행 없음', async () => {
+    const repo = createMockArchiveRepo();
+    const brief = await repo.listBrief({ userId: me });
+    const { ids } = await walk(createMockArchiveRepo());
+    expect(brief.length).toBeGreaterThan(20);
+    expect(brief.map((b) => b.id)).toEqual(ids);
+    expect(Object.keys(brief[0]).sort()).toEqual(['activityName', 'createdAt', 'genre', 'id', 'status', 'visibility']);
+  });
+});

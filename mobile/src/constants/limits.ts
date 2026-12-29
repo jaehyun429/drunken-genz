@@ -84,6 +84,8 @@ export const NICKNAME_MAX = 10;
 export const PASSWORD_MIN = 6;
 
 // 보관소 목록 한 쪽 (ROUTING 4.2 ARC-01 "cursor 20")
+// 내 경험 가볍게 전부 읽을 때 상한 (3D 탑·알림 설정, 12/29). 넉넉히 — TODO(기획): 탑에 몇 개까지 보여줄지 (SPEC 5장 성능과 같이)
+export const EXPERIENCE_BRIEF_MAX = 500;
 export const ARCHIVE_PAGE_SIZE = 20;
 
 // ── 기록 저장 (P2-T5a). 숫자는 전부 DB 제약에서 — db/000_soyun_record.sql 의 experience 테이블 ──

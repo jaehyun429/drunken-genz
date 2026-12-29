@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.57 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.58 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -250,7 +250,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - **GL 실패 → 리스트 자동 전환: 지금 구조로는 안 됨.** `BLOCKS_SUPPORTED` 는 플랫폼별 상수라 "이 기기에서 실제로 GL 이 떴는지"를 모름. expo-gl 문서에 실패 콜백(onError)이 없음 (`onContextCreate` 만). 필요한 것: ① BlockScene props 에 `onUnavailable()` 추가 — 에러 경계(렌더 에러)·`onCreated` 가 N초 안에 안 오면(타임아웃)·`gl instanceof WebGL2RenderingContext` 아니면 부름 ② ArchiveScreen 은 `blocksFailed` 상태로 `view='list'` + 토글 숨김 (주소 `?view=` 는 그대로, ROUTING 안 바뀜) ③ 같은 실행 안에서는 다시 시도 안 함
   - 성능 재기: 이미 있는 `onStats`(`gl.info.render.calls`·`triangles`·fps, `src/three/parts.tsx` useStats) 를 개발 모드 HUD 로 폰에서도 띄움 → SPEC 5장 예산 draw call ≤ 7·삼각형 ≤ 20k·fps 60 목표/30 하한. 경험 8/20개(첫 쪽)로 재고, 기기·출시연도와 함께 SPEC D7 표에. 에뮬레이터 `-gpu host` 숫자는 참고만, 판단은 실기기
   - 완료 기준: 개발 빌드 에뮬레이터에서 탑·길게 누르기·카드 / GL 을 일부러 실패시키면(예: 개발 플래그) 리스트로 / draw call ≤ 7
-- [ ] 메모: **탑 전용 조회** (나중 후보) — 지금 탑은 보관소 목록 첫 쪽(cursor 20개)을 그대로 써서 **20개까지만 쌓임**. 경험이 20개 넘으면 탑에 다 안 나옴 → `experience` 에서 `id·genre·status·activity_name` 만 전부 읽는 가벼운 조회(내 데이터라 앱 직접, CLAUDE.md 3장) 후보. 개수가 아주 많을 때 탑 모양·성능(SPEC 5장)은 3D 세션과 같이 정함. TODO(기획): 탑에 몇 개까지 보여줄지
+- [x] **탑 전용 조회** (12/29 하영 OK) 내 경험 가볍게 전부 `repos.archive.listBrief` (id·이름·분야·상태·공개 범위·created_at, 최신순, 상한 `EXPERIENCE_BRIEF_MAX` 500 TODO(기획)) → 3D 탑(`features/archive/useTower.ts`, ⋯ 메뉴는 목록에 없으면 단건 조회)·알림 설정의 진행 중 활동 목록이 같이 씀. 보관소 목록(20개씩)은 그대로. 키 `archive.brief` 는 `archive` 아래라 저장·수정·삭제·고정·공개 뒤 같이 새로 고침. 공개 범위는 탑 태그에 필요해서 넣음. 테스트 `archive.test.ts`
 - [x] **T6b** (12/27~28 담기·메모·해봤어요·done_answer real. 더 적어보기 답 화면은 **1차 N8**) 질문 담기·메모·해봤어요·`notify_on_related` (DB update, 컬럼 권한 db/002) + 더 적어보기 답 화면 `/question/[id]/answer` (`POST /questions/{id}/answer`, 답하면 다시 만들기 +1)
 - [x] **T6c** (12/27 T7b 줄에서 real) 관련 경험 `POST /related` (서버, 웹은 CORS 허용 뒤)
 - [ ] ~~**T6** 질문~~ → T6a·T6b·T6c 로 나눔 (12/27). 원래 줄: `question`·`question_batch` 읽기, 담기·메모, `/questions/regenerate`·`/retry`·`/{id}/answer`, `/related`
@@ -271,7 +271,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
     - **실제 경로**: `repos.settings.update` (types 는 그 키만: 끔 = false, 켬 = 키 지움 `dbMappers.withType`) · 분류 목록 `features/notifications/categories.ts` = 안드로이드 채널 한 곳에서 (증빙·기타 숨김) · 로직 `useNotificationSettingsScreen` · view `NotificationSettingsScreen` · 미뤄둔 경험 끄면 폰 로컬 알림도 (`draftReminder.setDraftReminderOn`, 폰 표시 `draft-reminder-off`) · 테스트 `categories.test.ts`
     - 같이: 서버 분류 `moderation`(신고·이용 제한)·`activity_new` 가 앱 채널에 없던 것 추가 → `androidChannels.test.ts` 가 서버 `NOTIFICATION_CATEGORIES` 를 읽어 같은지 검사. **채널 추가는 이미 깔린 폰에선 앱 시작 때(권한 있으면) 생김**
     - 에뮬레이터 real: 질문/답변 끔 → `{qa:false}` · 푸시 끔 → `push_enabled:false` · 미뤄둔 경험 끔·켬 · **되돌림**: `push_enabled:true`, `types:{}` (원래 값)
-    - 남은 것: 진행 중 활동 목록은 보관소 첫 쪽(20개)에서만, 글자 줄을 눌러도 스위치는 안 바뀜(디자인 때)
+    - 남은 것: ~~진행 중 활동 목록은 보관소 첫 쪽(20개)에서만~~ (12/29 listBrief 로 해결), 글자 줄을 눌러도 스위치는 안 바뀜(디자인 때)
   - [x] **N4** (12/29) 알림함 `/notifications` — `notification` 직접 읽기(최신순 20개씩, cursor `created_at|id`)·읽음 처리(RLS `notification_update` + `grant update (read)`, db/002:58)·모두 읽음·당겨서 새로고침, 누르면 `deeplink.ts` 표대로(갈 곳이 알림함이면 읽음만). 푸시를 눌렀을 때도 `notification_id` 로 읽음 (`notificationRouting.ts`, 로그인 전이면 뒤에)
     - **실제 경로**: 저장소 `repos.inbox` (`src/api/real/inbox.ts`, 문구용 내 활동 이름은 `experience` 한 번 더 읽어 붙임 — new_question·reminder·helpful 만) · 문구 `features/notifications/inboxText.ts` (서버 `text.py` 와 같은 글 — 서버 주석 "알림함 문구는 앱이 만든다") · 로직 `useInboxScreen` · view `InboxScreen` · 개발용 가짜 알림은 `DevFakeNotifications`(__DEV__) · 안 읽은 수 `useUnreadCount` (홈 종 배지는 N6) · 테스트 `inbox.test.ts`
     - 에뮬레이터 real: 하영 계정 알림 1개(related_found) 누름 → 질문 화면 + read true · 모두 읽음 → true · **되돌림**: 개발용 '모두 안 읽음으로' 로 read false (원래 값)
@@ -391,6 +391,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.58: 내 경험 가볍게 전부 (탑·알림 설정 20개 제한 해결) |
 | 2026-12-29 | v2.0.57: 알림 helpful·activity_new 목적지 |
 | 2026-12-29 | v2.0.56: N8 더 적어보기 답·홈 더 적어보기·보관소 담은 활동, 1차 끝 |
 | 2026-12-29 | v2.0.55: N7 설정·로그아웃 때 push_device 지우기 |

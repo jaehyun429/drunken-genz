@@ -18,6 +18,12 @@ export function useMyExperiences() {
   });
 }
 
+// 내 경험 가볍게 전부 (3D 탑·알림 설정의 진행 중 목록, 12/29). 보관소 목록(20개씩)과 따로 — Claude 안 부름
+export function useMyExperienceBriefs() {
+  const { userId } = useSession();
+  return useQuery({ queryKey: queryKeys.archive.brief(userId ?? ''), queryFn: () => repos.archive.listBrief({ userId: userId! }), enabled: !!userId });
+}
+
 // 없거나 남의 것 → AppError NOT_FOUND (화면은 이동하지 않고 안에서 표시, ROUTING 6장)
 export function useMyExperience(experienceId: string | undefined) {
   const { userId } = useSession();
