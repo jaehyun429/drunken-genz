@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.53 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.54 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -280,7 +280,10 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
     - **실제 경로**: 저장소 `repos.myProfile` (`src/api/real/myProfile.ts`, 쓰기 칸은 `dbMappers.toProfileUpdate` = grant update 칸만, 23505 닉네임 중복 → NICKNAME_TAKEN) · 순수 함수 `features/profile/profileForm.ts` · 로직 `useMyProfileScreen`·`useProfileEdit` · view `MyProfileScreen`·`ProfileEditScreen` · 글자 수 `limits.ts PROFILE_*`(DB check 와 같음) · 테스트 `profileForm.test.ts`
     - 에뮬레이터 real **읽기만**: 탭(닉네임·미입력·인증 안내) · 편집(스위치 5개 잠김, 글자 넣고 저장 없이 닫기). **real 저장은 하영이 누름**: 프로필 탭 → 프로필 편집 → 학교에 글자 → 저장 → 탭에 '나만'으로 보임 → (원래대로 하려면) 다시 지우고 저장
     - 남은 것: 전공 계열·학년 고르는 값 TODO(기획), 프로필로 공개한 경험은 보관소 첫 쪽(20개)에서만, 남의 프로필 `/user/[id]` 는 서버 `GET /profiles/{id}` 대기(소윤)
-  - [ ] **N6** 홈 나머지 (이번 주 기록 체크 — Asia/Seoul, 주 시작 임시 월요일 TODO(기획) · 미뤄둔 경험 · 질문 2개)
+  - [x] **N6** (12/29) 홈 — 알림(안 읽은 수) · 기록하기 · 3D 자리(P5) · 이번 주 기록 체크(한국 시간, 월요일 시작 TODO(기획) — 새 기록 저장한 날 + 회차 날짜) · 미뤄둔 경험(폰 임시저장 → `/record`, 이번 주 회차 없고 이번 주에 처음 쓴 것도 아닌 진행 중 → `/experience/[id]/log/new`) · 질문 2개(해볼 것·상상해보기 중 해봤어요 안 한 최신 — 고르는 규칙 TODO(기획)) + 더보기 → `/explore?experienceId=` · 분석 카드
+    - **실제 경로**: 저장소 `repos.home.week` (`src/api/real/home.ts`, experience 는 진행 중 + 이번 주 것만, experience_log 는 이번 주만) · 순수 함수 `features/home/week.ts` (`kstWeek`·`recordedDays`·`deferredActivities`) · 로직 `useHome` · view `HomeScreen` · 키 `homeWeek` 는 `archive` 아래라 기록 저장·삭제 때 같이 새로 고침, 회차 저장 때도 · 테스트 `week.test.ts`
+    - 에뮬레이터 real (읽기만): 알림 ● 1 · 월 ●(AISW 12/28 저장) · 미뤄둔 경험 = 임시저장 '멋쟁이사자처럼 대학' + 테스트용3 (AISW 는 이번 주에 처음 써서 빠짐) · 질문 2개 · 알림 → 알림함, 테스트용3 → 오늘 기록 시트
+    - 남은 것: 홈 알림 카드 "안 본 반응 1개" TODO(기획) (CLAUDE.md 16장) · '정리 보기' 바로가기 뜻 TODO(기획) · 더 적어보기 질문(write_more)은 N8 에서 · 3D 는 P5 T4
   - [ ] **N7** 설정 `/settings` (로그아웃 때 `push_device` 지우기는 코드만 — 토큰은 2차)
   - [ ] **N8** 더 적어보기 답 `/question/[id]/answer` + 보관소 '담은 활동' (`GET /activities/saved`)
 - **2차 (1차 뒤 하영 OK)** — 새 개발 빌드 한 번: expo-gl(폰 3D) · expo-print·expo-sharing(EXP-DT) · 푸시 토큰(T10b, EAS projectId·FCM — eas login·Firebase 는 하영 계정 단계)
@@ -380,6 +383,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.54: N6 홈 |
 | 2026-12-29 | v2.0.53: N5 내 프로필·편집 |
 | 2026-12-29 | v2.0.52: N4 알림함 |
 | 2026-12-29 | v2.0.51: N3 알림 설정, moderation 채널 |

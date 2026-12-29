@@ -10,6 +10,7 @@ import { createRealActivityRepo } from './real/activities';
 import { createRealAnalysisRepo } from './real/analysis';
 import { createRealArchiveRepo } from './real/archive';
 import { createRealCardRepo } from './real/cards';
+import { createRealHomeRepo } from './real/home';
 import { createRealInboxRepo } from './real/inbox';
 import { createRealLogRepo } from './real/logs';
 import { createRealMyProfileRepo } from './real/myProfile';
@@ -24,6 +25,7 @@ const mock = createMockRepos();
 const real = SESSION_MODE.kind === 'real';
 
 export const repos: Repos = {
+  home: real ? createRealHomeRepo() : mock.home, // 홈 이번 주 체크·미뤄둔 경험 Supabase 직접 (N6)
   myProfile: real ? createRealMyProfileRepo() : mock.myProfile, // 내 프로필 Supabase 직접 (N5)
   inbox: real ? createRealInboxRepo() : mock.inbox, // 알림함 Supabase 직접, read 만 씀 (N4)
   settings: real ? createRealNotificationSettingsRepo() : mock.settings, // 알림 설정·리마인드 Supabase 직접 (N2·N3)

@@ -119,8 +119,8 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
   home: {
     specId: 'HOME-01', name: '홈', route: '/', presentation: 'tab', placeholder3d: true,
     data: [
-      { via: 'DB', detail: 'experience · experience_log (주간 체크·미뤄둔 경험)' },
-      { via: 'DB', detail: 'question 2개' },
+      { via: 'DB', detail: 'experience · experience_log (주간 체크·미뤄둔 경험, 한국 시간 월요일 시작 — N6)' },
+      { via: 'DB', detail: 'question 2개 (해볼 것·상상해보기 중 해봤어요 안 한 최신, TODO(기획))' },
       { via: 'DB', detail: 'notification 안 읽은 수' },
       { via: 'DB', detail: 'analysis_run · analysis_pattern + 기록 수 (분석 카드, Claude 안 부름)' },
       { via: 'local', detail: '임시저장 draft' },

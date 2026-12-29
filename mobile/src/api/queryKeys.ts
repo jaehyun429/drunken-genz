@@ -52,6 +52,8 @@ export const queryKeys = {
   activities: (q: string) => ['activities', q] as const,
   // 활동 페이지 (ACT-01). group 별 더 불러오기는 따로
   activityPage: (activityId: string, group: 'top' | 'reviews' | 'qa' = 'top') => ['activity-page', activityId, group] as const,
+  // 홈 이번 주 (Supabase 직접, N6). 주가 바뀌면 키도 바뀜
+  homeWeek: (userId: string, sinceDate: string) => ['archive', 'homeWeek', userId, sinceDate] as const,
   // 내 프로필 (Supabase 직접, N5)
   myProfile: (userId: string) => ['myProfile', userId] as const,
   profiles: {

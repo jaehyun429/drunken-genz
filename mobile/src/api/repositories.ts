@@ -45,6 +45,7 @@ import type {
   InboxItem,
   MyProfile,
   MyProfilePatch,
+  HomeWeekData,
 } from '@/models';
 
 // ── 서버에 있는 것 (재현) ──
@@ -207,7 +208,13 @@ export interface MyProfileRepo {
   update(params: { userId: string; patch: MyProfilePatch }): Promise<MyProfile>;
 }
 
+// 홈 이번 주 (Supabase 직접, N6). since = 이번 주 시작(한국 시간 월요일 0시)의 UTC 시각, sinceDate = 그 날짜
+export interface HomeRepo {
+  week(params: { userId: string; since: string; sinceDate: string }): Promise<HomeWeekData>;
+}
+
 export type Repos = {
+  home: HomeRepo;
   myProfile: MyProfileRepo;
   inbox: InboxRepo;
   settings: NotificationSettingsRepo;

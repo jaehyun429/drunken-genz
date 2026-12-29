@@ -3,6 +3,7 @@ export * from './activity';
 export * from './card';
 export * from './common';
 export * from './experience';
+export * from './home';
 export * from './inbox';
 export * from './notification';
 export * from './profile';

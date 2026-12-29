@@ -82,6 +82,6 @@ export function useCreateLog(experienceId: string) {
   return useMutation({
     mutationFn: (input: { id: string; input: ExperienceLogInput }) => repos.logs.createMine({ userId: userId!, experienceId, ...input }),
     retry: 0,
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.logs.all }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: queryKeys.logs.all }), qc.invalidateQueries({ queryKey: [...queryKeys.archive.all, 'homeWeek'] })]),
   });
 }
