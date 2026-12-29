@@ -34,7 +34,7 @@ export function useCardQa(card: Card, list: CardQa[], focusQaId: string | null) 
         return;
       case 'reportQuestion':
       case 'reportAnswer':
-        router.push({ pathname: '/report', params: { targetType: item === 'reportQuestion' ? 'qa_question' : 'qa_answer', targetId: qaId, cardId: card.id } } as unknown as Href);
+        router.push({ pathname: '/report', params: { targetType: item === 'reportQuestion' ? 'qa_question' : 'qa_answer', targetId: qaId } } as unknown as Href);
         return;
       case 'editAnswer':
         router.setParams({ answerTo: qaId });

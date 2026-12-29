@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.67 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.68 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -310,7 +310,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - [x] **Q3** (12/29) QA-02 질문 남기기 (전체 화면) · 내 질문 수정 `?edit=` — 로직 `features/qa/useQaAsk.ts`, view `QaAskScreen`. 카드 이름, 10~500·글자 수, 예시(TODO 기획), '답변이 달리면 수정·삭제 못 해요', 보내기 전 `/pii-check` → 있으면 '지우기' 확인 후 멈춤, 한도·질문 받기 꺼짐·글쓰기 제한·답변 뒤 수정 글 (`format.qaWriteErrorText`), 쓴 게 있으면 '작성을 그만둘까요?'. mock 웹: 짧은 글 → 안내, 연락처 → 지우고 멈춤, 보내기 → 카드에 '방금', ⋯ → 질문 수정. real 보내기는 하영
   - [x] **Q4** (12/29) QA-04 내 카드 (작성자) + 04a·b·c — '답변을 기다리는 질문 N개', 답변 없는 질문에 '답변 달기' → `?answerTo=` 화면 안 상태: 아래 입력창(`features/qa/useAnswerComposer`·`screens/AnswerComposer`, 대상 질문 한 줄 + ✕ '작성을 그만둘까요?', 1~500·글자 수, '모두에게 공개돼요', 보내기 전 연락처) + 목록에서 그 질문 스크롤·강조. 내 답변 ⋯ → 수정(원래 답 채움, '수정됨')·삭제 확인(👍·이유도 지워짐). 작성자는 궁금해요 숫자만·받은 이유 보임·받은 질문 신고. 옛 `/card/[id]/qa/[qaId]/answer` → `?answerTo=` Redirect. iOS 키보드 가림 방지. mock 웹: 옛 주소 → 입력창 → 등록 → 수정됨 → 삭제 → 기다림
   - [x] **Q5** (12/29) QA-03 도움이 된 이유 (시트) — 로직 `features/qa/useHelpfulForm`, view `HelpfulScreen`, 규칙 `format.helpfulProblem`. 라디오 5개(서버와 같은 글자, choices.test), '기타'만 80자 필수, 남긴 이유는 작성자에게만·누가 남겼는지 안 보임·바꿀 수 없음 안내, 이미 남겼으면(409·iHelpful) '이미 남겼어요'. 남기면 그 답변 👍 +1. mock 웹: 기타 → 글 → 남기기 → 👍 1
-  - [ ] **Q6** QA-05 신고·차단 + 05a 글 삭제 안내
+  - [x] **Q6** (12/29) QA-05 신고·차단 (시트 `/report?targetType=&targetId=`) + 05a 글 삭제 안내 (`/report/[id]`, 알림 `content_deleted` → 여기, deeplink.ts) — 로직 `features/qa/useReportForm`, view `ReportScreen`·`DeletedReportScreen`, 규칙 `format.reportProblem`. 사유 4개(기타 80자), 차단 체크, 신고 뒤 카드 상세·활동 페이지 Q&A 다시 받기(서버가 숨겨서 줌, 주소에 카드 id 를 안 넣으려고), 차단이면 afterBlock. 모르는 대상은 '질문·답변만 신고할 수 있어요'. mock 웹: 답변 신고 → '신고한 답변이에요', 삭제 안내 글·사유·횟수, 없는 id → 안내. **real 신고는 누르지 않음** (운영 검토 대상)
 - **2차-a (12/29 끝)** expo-gl·expo-print·expo-sharing·expo-device 빌드 → 폰 3D(위)·EXP-DT 내보내기. **2차-b (대기)** 푸시 토큰·EAS projectId·Firebase — Expo·Firebase 계정 명의 정해지면
 - ~~**2차 (1차 뒤 하영 OK)** — 새 개발 빌드 한 번: expo-gl(폰 3D) · expo-print·expo-sharing(EXP-DT) · 푸시 토큰(T10b, EAS projectId·FCM — eas login·Firebase 는 하영 계정 단계)~~
 - [ ] **T10b** 원격 푸시 (P1-T7 에서 옮김): 푸시 토큰 → `push_device` upsert(시작·포그라운드 복귀, 로그아웃 시 delete) · 서버 알림 코드(`jaehyun/notification` 머지 필요) · FCM v1(Firebase)·APNs(유료 Apple Developer) 인증 정보 · EAS projectId
@@ -409,6 +409,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.68: Q&A Q6 신고·차단·글 삭제 안내, Q&A 1차 끝 |
 | 2026-12-29 | v2.0.67: Q&A Q5 도움이 된 이유 |
 | 2026-12-29 | v2.0.66: Q&A Q4 작성자 보기·답변 쓰기 |
 | 2026-12-29 | v2.0.65: Q&A Q3 질문 남기기·수정 |

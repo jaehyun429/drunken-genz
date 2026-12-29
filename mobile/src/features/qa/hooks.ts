@@ -90,17 +90,15 @@ export function useHelpful(experienceId: string, qaId: string) {
   });
 }
 
-// QA-05 신고(+차단). 신고한 글은 내 화면에서 바로 숨김 — 질문은 빼고, 답변은 '신고한 답변이에요'. 차단이면 보이는 곳 전부 다시
-export function useReport(experienceId?: string) {
+// QA-05 신고(+차단). 신고한 글은 내 화면에서 바로 숨김 (서버가 숨겨서 줌) → 열려 있는 카드 상세들을 다시 받음 (주소에 카드 id 가 없어서)
+// 활동 페이지 Q&A 도 같은 글이 보일 수 있어 같이. 차단이면 보이는 곳 전부
+export function useReport() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: ReportInput) => repos.reports.report(input),
-    onSuccess: (r, input) => {
-      if (experienceId) {
-        patchCardQa(qc, experienceId, (qa) =>
-          input.targetType === 'qa_question' ? qa.filter((q) => q.id !== input.targetId) : qa.map((q) => (q.id === input.targetId ? { ...q, answer: null, answerHidden: true } : q)),
-        );
-      }
+    onSuccess: (r) => {
+      void qc.invalidateQueries({ queryKey: queryKeys.cards.all });
+      void qc.invalidateQueries({ queryKey: ['activity-page'] });
       if (r.blocked) void invalidate.afterBlock(qc);
     },
   });

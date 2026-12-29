@@ -24,6 +24,7 @@ export default function AppLayout() {
       <Stack.Screen name="profile-edit" options={optionsFor('profileEdit')} />
       <Stack.Screen name="export" options={optionsFor('export')} />
       <Stack.Screen name="report" options={optionsFor('report')} />
+      <Stack.Screen name="report/[id]" options={optionsFor('reportDeleted')} />
     </Stack>
   );
 }

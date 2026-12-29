@@ -35,6 +35,7 @@ export type ScreenKey =
   | 'cardQaHelpful'
   | 'user'
   | 'report'
+  | 'reportDeleted'
   | 'analysis'
   | 'notifications'
   | 'settings'
@@ -337,13 +338,13 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     ],
     exits: [
       { label: '질문 남기기', to: 'cardAsk', params: { id: '$id' } },
-      { label: '답하기 (카드 주인)', to: 'cardQaAnswer', params: { id: '$id', qaId: MOCK_ID.qa } },
+      { label: '답하기 (카드 주인) → ?answerTo=', to: 'card', params: { id: '$id', answerTo: MOCK_ID.qa } },
       { label: '도움이 된 이유', to: 'cardQaHelpful', params: { id: '$id', qaId: MOCK_ID.qa } },
       { label: '작성자 프로필', to: 'user', params: { id: MOCK_ID.user } },
       { label: '내 카드의 작성자(나) → 내 프로필로 바뀜', to: 'user', params: { id: MOCK_ID.me } },
-      { label: '신고·차단', to: 'report', params: { targetType: 'experience', targetId: '$id' } },
+      { label: 'Q&A ⋯ 신고', to: 'report', params: { targetType: 'qa_question', targetId: MOCK_ID.qa } },
     ],
-    notes: ['?qa= 면 그 Q&A 로 스크롤'],
+    notes: ['?qa=·?answerTo= 면 그 Q&A 로 스크롤·강조', '비슷한 경험 보기 → /search?q= (B-21)'],
   },
   cardAsk: {
     specId: 'QA-02', name: '질문 남기기 (전체 화면) · 내 질문 수정 ?edit=', route: '/card/[id]/ask', presentation: 'full',
@@ -373,10 +374,16 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     notes: ['id 가 나면 /profile 로 replace (redirects.ts)', '베타는 카드 목록이 늘 빈 상태'],
   },
   report: {
-    specId: '❓', name: '신고·차단', route: '/report', presentation: 'sheet',
-    data: [{ via: 'API', detail: 'POST /reports', missing: true }],
+    specId: 'QA-05', name: '신고·차단', route: '/report', presentation: 'sheet',
+    data: [{ via: 'API', detail: 'POST /reports {qa_id, target, reason, note, block} — 신고한 글은 내 화면에서 바로 숨김' }],
     exits: [{ label: '신고 → 이전 화면 닫기', kind: 'back' }, BACK],
-    notes: ['?targetType=experience|qa|user&targetId='],
+    notes: ['?targetType=qa_question|qa_answer&targetId=<qaId> (v0.3.20 — 카드·사용자 신고가 생기면 값만 추가)', 'real 신고는 운영 검토 대상 → 확인은 mock'],
+  },
+  reportDeleted: {
+    specId: 'QA-05a', name: '글 삭제 안내', route: '/report/[id]', presentation: 'push',
+    data: [{ via: 'API', detail: 'GET /reports/{id} (지워진 글·사유·인정된 신고 횟수, 신고자 없음)' }],
+    exits: [BACK],
+    notes: ['알림 content_deleted 목적지 (deeplink.ts)'],
   },
 
   // ---------- 4.7 분석·알림·설정·기타 ----------

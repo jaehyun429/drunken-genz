@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { avatarFor, helpfulProblem, lengthProblem, qaDate, qaMenu, qaWriteErrorText, similarSearchTerm } from './format';
+import { avatarFor, helpfulProblem, reportProblem, lengthProblem, qaDate, qaMenu, qaWriteErrorText, similarSearchTerm } from './format';
 
 const now = Date.parse('2026-12-29T12:00:00Z');
 
@@ -58,5 +58,14 @@ describe('도움이 된 이유 (QA-03)', () => {
     expect(helpfulProblem('기타', ' ')).toMatch('적어');
     expect(helpfulProblem('기타', '가'.repeat(81))).toMatch('80자');
     expect(helpfulProblem('기타', '일정표 예시')).toBeNull();
+  });
+});
+
+describe('신고 (QA-05)', () => {
+  it('사유 하나 필수, 기타만 글 필수 80자', () => {
+    expect(reportProblem(null, '')).toMatch('골라');
+    expect(reportProblem('홍보·광고', '')).toBeNull();
+    expect(reportProblem('기타', '')).toMatch('적어');
+    expect(reportProblem('기타', '가'.repeat(81))).toMatch('80자');
   });
 });

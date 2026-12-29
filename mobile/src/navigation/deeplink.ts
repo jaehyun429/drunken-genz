@@ -40,6 +40,11 @@ export function hrefForNotification(data: NotificationData | null | undefined): 
       const experienceId = str(payload.experience_id);
       return experienceId ? `/experience/${seg(experienceId)}/log/new` : INBOX;
     }
+    case 'content_deleted': {
+      // 글 삭제 안내 QA-05a (ROUTING v0.3.20)
+      const reportId = str(payload.report_id);
+      return reportId ? `/report/${seg(reportId)}` : INBOX;
+    }
     case 'activity_new': {
       const activityId = str(payload.activity_id);
       return activityId ? `/activity/${seg(activityId)}` : INBOX;
