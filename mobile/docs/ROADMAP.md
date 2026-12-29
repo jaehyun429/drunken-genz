@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.71 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.72 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -394,6 +394,12 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 
 - [x] **초기 화면 로직·모양 분리** (12/29, 2.9 원칙) 기록 단계 `screens/RecordStubs.tsx` → 로직 `useRecordStep`·`useRecordEntry` + 순수 `record/step.ts` (테스트 `step.test`) + view `RecordStepScreen`·`RecordEntryScreen` / 탐색 `ExploreScreen` 안 로직 → `explore/useExplore.ts` (`useQuestionsExplore`·`useExperienceQuestionsView`·`useQuestionCard`·`useSavedSheet`). 동작 그대로 — mock 웹: 기록 1→2→3단계·저장 검사 수, 탐색 담기·실행 취소. `StepFields.tsx` 는 단계별 입력 부품(입력 상태만)이라 그대로
 
+- [ ] **베타 APK 시험 빌드** (12/29, EAS 없이 로컬, 배포 안 함) `bash scripts/with-jdk17.sh bash -c "cd android && ./gradlew assembleRelease"` → BUILD SUCCESSFUL 16분 45초, `app-release.apk` 97MB
+  - 서명: Expo 기본 = `android/app/debug.keystore`(개발용 임시 키). `android/` 전체가 git 밖, `.gitignore` 에 `*.keystore` 추가
+  - 번들에 들어가는 값: `.env.local` 의 `EXPO_PUBLIC_*` 가 빌드 때 박힘 — Supabase URL·anon 키·서버 주소·`DEV_SESSION`(공개해도 되는 값). 테스트 계정(_2 포함)은 `__DEV__` 로 지워져 **없음** — gradle release 번들 직접 검사 + `npm run check:secrets` 통과. `service_role` 없음. Hermes 바이트코드
+  - 에뮬레이터 설치: 켜짐 · 저장된 세션으로 real 홈 · `/dev/*` 는 Unmatched Route(막힘) · ❌ **보관소 탭에서 앱 전체가 꺼짐** — `IllegalStateException: Didn't find a correct constructor for class e11` (= `expo.modules.gl.GLView`, mapping.txt). SDK 58 템플릿이 release 에서 R8(`android.enableMinifyInReleaseBuilds=true`)을 켜는데 expo-gl 에 생성자 keep 규칙이 없어 이름이 바뀐 GLView 를 못 만듦. 네이티브 크래시라 JS 에러 경계(lazyBlockView)가 못 잡음. 개발 빌드는 R8 을 안 써서 안 터짐
+  - 고치는 길 (하영 결정 대기): app.json 에 `expo-build-properties` 플러그인 `android.extraProguardRules: "-keep class expo.modules.gl.** { *; }"` (또는 release 축소 끄기). `android/` 는 prebuild 때 다시 만들어져 거기만 고치면 사라짐. 확인 뒤 개발 빌드 APK 다시 설치해 되돌림
+
 ## 3. 현재 위치
 
 | 항목 | 값 |
@@ -412,6 +418,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.72: 베타 APK 시험 빌드 — 빌드·서명·비밀 값 통과, release 에서 GLView R8 크래시 발견 |
 | 2026-12-29 | v2.0.71: 기록 단계·탐색 로직·모양 분리 |
 | 2026-12-29 | v2.0.70: P6-T4 예외 점검 (오프라인·긴 글·0개·세션·딥링크) |
 | 2026-12-29 | v2.0.69: 마지막_확인.md, 개발용 계정 1 ↔ 2 |
