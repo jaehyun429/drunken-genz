@@ -201,7 +201,7 @@ app/
 
 | 화면 ID | 화면 | URL | 표시 | params | 데이터 |
 |---|---|---|---|---|---|
-| EXP-02 | 카드 상세 (Q&A·도움 이유·반응) | `/card/[id]` | push | `?qa=` (그 Q&A로 스크롤) · `?answerTo=<qaId>` (내 카드: 답변 쓰기 상태 QA-04a — 아래 입력창 + 그 질문 스크롤·강조, 12/29. 남의 카드면 무시) · `?fromQuestion=<questionId>` (탐색 질문에서 왔을 때 "내 질문과 이어져요" 배너, EXP-02-①. 내 질문이 아니거나 없으면 배너 없음) | API `GET /cards/{id}` · API `POST /reactions` · 내 카드면 `is_mine` → "내 카드예요". Q&A '답변을 기다리고 있어요' 옆 **'비슷한 경험 보기 ›'** (QA-01-②): 카드에 공식 활동이 있으면 `/activity/[id]`, 없으면 `/search?q=<분야>` — 임시 TODO(기획) (12/29) |
+| EXP-02 | 카드 상세 (Q&A·도움 이유·반응) | `/card/[id]` | push | `?qa=` (그 Q&A로 스크롤) · `?answerTo=<qaId>` (내 카드: 답변 쓰기 상태 QA-04a — 아래 입력창 + 그 질문 스크롤·강조, 12/29. 남의 카드면 무시) · `?fromQuestion=<questionId>` (탐색 질문에서 왔을 때 "내 질문과 이어져요" 배너, EXP-02-①. 내 질문이 아니거나 없으면 배너 없음) | API `GET /cards/{id}` · API `POST /reactions` · 내 카드면 `is_mine` → "내 카드예요". Q&A '답변을 기다리고 있어요' 옆 **'비슷한 경험 보기 ›'** (QA-01-②): `/search?q=<공식 활동 이름, 없으면 분야>` — 임시 TODO(기획). 카드 응답에 공식 활동 id 가 없어 `/activity/[id]` 로 못 감 (명세_차이 B-21) (12/29) |
 | QA-02 | 질문 남기기 (전체 화면, 12/29) | `/card/[id]/ask` | full | id · `?edit=<qaId>` (내 질문 수정, 답변 전만) | API `POST /pii-check` → 연락처 있으면 "지우고 보낼까요?" → `POST /qa` / 수정 `PATCH /qa/{id}` (429 `QA_DAILY_LIMIT`·`QA_PER_CARD_LIMIT`, `WRITE_RESTRICTED`, **403 = 질문 받기 꺼짐 → 이 화면 안에서 안내**, 6장 예외) |
 | QA-04a | 답하기 (카드 주인만) | ~~`/card/[id]/qa/[qaId]/answer` modal~~ → **`/card/[id]?answerTo=<qaId>`** (화면 안 상태, 12/29 하영) | — | id, qaId | 옛 주소는 알림 딥링크 호환용으로 `/card/[id]?answerTo=` 로 replace (6장). API `POST /qa/{id}/answer` (다시 보내면 수정 '수정됨') · `DELETE /qa/{id}/answer` |
 | QA-03 | 도움이 된 이유 | `/card/[id]/qa/[qaId]/helpful` | sheet | id, qaId | API `POST /qa/{id}/helpful` (409 `HELPFUL_ALREADY_SENT` — 서버는 답변마다 1번, 명세는 1카드 1회 → 명세_차이 B-19) |

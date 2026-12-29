@@ -2,13 +2,14 @@
 // 연결된 질문 배너 → 제목·태그 → 공식 활동 정보 → 태그 요약(한 일·조건·상황·느낀 점) → 원문 펼치기 → 반응 → Q&A → 질문 남기기
 // 데이터: GET /cards/{id}, POST /reactions (서버, 지금은 늘 mock — src/api/index.ts). Q&A 모양은 #44 머지 뒤 바뀜 (ROADMAP)
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isAppError } from '@/api';
 import { REACTION_CHIPS, REACTION_HELPFUL } from '@/constants/choices';
 import { CHIP_NOTE_MAX } from '@/constants/limits';
+import { QaSection } from '@/features/qa/screens/QaSection';
 import { useMyQuestion } from '@/features/question/hooks';
 import type { CardDetail } from '@/models';
 import { Box, Chip, ChipWrap, Field, Hint, ScreenHeader, SubLabel, TypeTag, WIRE, WireButton } from '@/ui/wire';
@@ -20,7 +21,9 @@ import { useCardDetail, useReact } from '../hooks';
 const REACTION_INFO = '남겨주신 반응으로 나와 더 잘 맞는 경험을 찾아드려요. 작성자에게는 경험을 더 나눌 힘이 돼요.';
 
 export function CardDetailScreen() {
-  const { id, fromQuestion: fromQuestionId } = useLocalSearchParams<{ id: string; fromQuestion?: string }>();
+  const { id, fromQuestion: fromQuestionId, qa, answerTo } = useLocalSearchParams<{ id: string; fromQuestion?: string; qa?: string; answerTo?: string }>();
+  // 이 질문으로 스크롤·강조 (?qa= 알림·활동 페이지에서, ?answerTo= 답변 쓰기 QA-04a)
+  const focusQaId = answerTo || qa || null;
   // 탐색 질문에서 들어왔을 때만 배너 (EXP-02-①, ROUTING 4.6 ?fromQuestion=). 내 질문을 Supabase 에서 읽음 — 남의 것·없음이면 배너 없음
   const source = useMyQuestion(fromQuestionId || undefined);
   const fromQuestion = source.data?.text ?? null;
@@ -31,17 +34,6 @@ export function CardDetailScreen() {
       <ScreenHeader
         title="경험 카드"
         onBack={back}
-        right={
-          detail.data && !detail.data.card.isMine ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="신고하기"
-              hitSlop={12}
-              onPress={() => router.push({ pathname: '/report', params: { targetType: 'experience', targetId: id } } as unknown as Href)}>
-              <Text style={{ fontSize: 20, color: WIRE.sub }}>···</Text>
-            </Pressable>
-          ) : null
-        }
       />
       {detail.isPending ? (
         <Text style={{ padding: 16 }}>불러오는 중…</Text>
@@ -51,15 +43,25 @@ export function CardDetailScreen() {
           <Hint>{isAppError(detail.error) && detail.error.code === 'NOT_FOUND' ? '비공개로 바뀐 경험이에요' : `카드를 못 불러왔어요 (${isAppError(detail.error) ? detail.error.code : ''})`}</Hint>
         </View>
       ) : (
-        <CardBody id={id} d={detail.data} fromQuestion={fromQuestion} />
+        <CardBody id={id} d={detail.data} fromQuestion={fromQuestion} focusQaId={focusQaId} />
       )}
     </SafeAreaView>
   );
 }
 
-function CardBody({ id, d, fromQuestion }: { id: string; d: CardDetail; fromQuestion: string | null }) {
+function CardBody({ id, d, fromQuestion, focusQaId }: { id: string; d: CardDetail; fromQuestion: string | null; focusQaId: string | null }) {
   const { card, body } = d;
   const [rawOpen, setRawOpen] = useState(false);
+  // ?qa=·?answerTo= 질문으로 한 번 스크롤 (Q&A 묶음 위치 + 그 안의 줄 위치)
+  const scroll = useRef<ScrollViewInstance>(null);
+  const [qaTop, setQaTop] = useState<number | null>(null);
+  const [rowTop, setRowTop] = useState<number | null>(null);
+  const scrolledFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusQaId || qaTop === null || rowTop === null || scrolledFor.current === focusQaId) return;
+    scrolledFor.current = focusQaId;
+    scroll.current?.scrollTo({ y: Math.max(0, qaTop + rowTop - 80), animated: true });
+  }, [focusQaId, qaTop, rowTop]);
   const period = cardPeriodLabel(card.period);
   // 원문 ①②③ (EXP-02-③): 한 일 보강 → 상황 보강 → 한 줄
   const raw = [...Object.entries(body.didNotes), ...Object.entries(body.situationNotes)].map(([chip, note]) => `${chip}: ${note}`);
@@ -67,7 +69,7 @@ function CardBody({ id, d, fromQuestion }: { id: string; d: CardDetail; fromQues
   const askBlocked = card.isMine ? '내 카드예요' : !card.acceptQuestions ? '작성자가 질문을 받지 않아요' : null;
   return (
     <>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 40 }}>
+      <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 40 }}>
         {fromQuestion ? (
           <Box soft>
             <Text style={{ fontSize: 13, color: WIRE.sub }}>내 질문과 이어져요</Text>
@@ -126,22 +128,9 @@ function CardBody({ id, d, fromQuestion }: { id: string; d: CardDetail; fromQues
 
         {card.isMine ? null : <Reactions id={id} d={d} isMine={card.isMine} />}
 
-        {/* Q&A (QA-01): 목록만 간단히. 익명 닉네임·나도 궁금해요·👍 화면은 회의 뒤 (ROADMAP) */}
-        <View style={{ gap: 8 }}>
-          <Text style={{ fontSize: 16, fontWeight: '600', color: WIRE.ink }}>질문 {d.qa.length}개</Text>
-          {d.qa.map((qa) => (
-            <Box key={qa.id} soft>
-              <Text style={{ color: WIRE.ink }}>{qa.question}</Text>
-              {qa.answerHidden ? (
-                // 내가 신고한 답변 (#44·#46 소윤)
-                <Text style={{ color: WIRE.sub }}>신고한 답변이에요</Text>
-              ) : qa.answer ? (
-                <Text style={{ color: WIRE.ink }}>작성자 답변 · {qa.answer}</Text>
-              ) : (
-                <Text style={{ color: WIRE.sub }}>{qa.status === 'no_answer' ? '답변이 없었어요' : '답변을 기다리고 있어요'}</Text>
-              )}
-            </Box>
-          ))}
+        {/* Q&A (QA-01 방문자 · QA-04 작성자) — features/qa */}
+        <View onLayout={(e) => setQaTop(e.nativeEvent.layout.y)}>
+          <QaSection card={card} qa={d.qa} focusQaId={focusQaId} onFocusLayout={setRowTop} />
         </View>
       </ScrollView>
       <View style={{ borderTopWidth: 1, borderColor: WIRE.line, padding: 16, gap: 6, flexDirection: 'row' }}>
