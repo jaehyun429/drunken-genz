@@ -1,4 +1,4 @@
-// 알림 설정 real — Supabase notification_setting (재현 db/001·002). 내 행만, Claude 안 부름
+// 알림 설정 real — Supabase notification_setting·push_device (재현 db/001·002). 내 행만, Claude 안 부름
 // 행이 없을 수 있음 (가입 때 안 만듦) → 읽기는 maybeSingle, 쓰기는 upsert(user_id)
 import { toNotificationSettings, withReminder, withType, type NotificationSettingRow } from '../dbMappers';
 import type { NotificationSettingsRepo } from '../repositories';
@@ -37,6 +37,10 @@ export function createRealNotificationSettingsRepo(db: () => Db = getDb): Notifi
       }
       const saved = unwrapDb(await db().from('notification_setting').upsert(write, { onConflict: 'user_id' }).select(COLUMNS).single());
       return toNotificationSettings(saved);
+    },
+    async removeDevice({ userId, deviceId }) {
+      const { error } = await db().from('push_device').delete().eq('user_id', userId).eq('device_id', deviceId);
+      if (error) unwrapDb({ data: null, error });
     },
   };
 }

@@ -395,7 +395,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
   },
   settings: {
     specId: '❓', name: '설정', route: '/settings', presentation: 'push',
-    data: [{ via: 'DB', detail: '로그아웃 시 push_device delete · 계정 TODO(기획)' }],
+    data: [{ via: 'DB', detail: '로그아웃 시 이 기기 push_device delete (N7) · 계정 TODO(기획)' }],
     exits: [{ label: '알림 설정', to: 'settingsNotifications' }],
   },
   settingsNotifications: {

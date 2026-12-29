@@ -29,5 +29,8 @@ export function createMockNotificationSettingsRepo(): NotificationSettingsRepo {
       });
       return current;
     },
+    async removeDevice() {
+      await mockDelay();
+    },
   };
 }

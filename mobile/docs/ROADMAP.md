@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.54 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.55 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -284,7 +284,11 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
     - **실제 경로**: 저장소 `repos.home.week` (`src/api/real/home.ts`, experience 는 진행 중 + 이번 주 것만, experience_log 는 이번 주만) · 순수 함수 `features/home/week.ts` (`kstWeek`·`recordedDays`·`deferredActivities`) · 로직 `useHome` · view `HomeScreen` · 키 `homeWeek` 는 `archive` 아래라 기록 저장·삭제 때 같이 새로 고침, 회차 저장 때도 · 테스트 `week.test.ts`
     - 에뮬레이터 real (읽기만): 알림 ● 1 · 월 ●(AISW 12/28 저장) · 미뤄둔 경험 = 임시저장 '멋쟁이사자처럼 대학' + 테스트용3 (AISW 는 이번 주에 처음 써서 빠짐) · 질문 2개 · 알림 → 알림함, 테스트용3 → 오늘 기록 시트
     - 남은 것: 홈 알림 카드 "안 본 반응 1개" TODO(기획) (CLAUDE.md 16장) · '정리 보기' 바로가기 뜻 TODO(기획) · 더 적어보기 질문(write_more)은 N8 에서 · 3D 는 P5 T4
-  - [ ] **N7** 설정 `/settings` (로그아웃 때 `push_device` 지우기는 코드만 — 토큰은 2차)
+  - [x] **N7** (12/29) 설정 `/settings` — 알림 설정 › · 로그아웃(확인 창 → 이 기기 `push_device` 행 지우기 → signOut, 지우기가 실패해도 로그아웃은 진행) · 앱 버전 · __DEV__ 세션 패널
+    - **실제 경로**: 로직 `features/settings/useSettings` · view `SettingsScreen` · 기기 id `features/notifications/pushDevice.ts` (폰에 `push-device-id` UUID 한 번 — 2차 빌드 토큰 upsert 도 이 id) · `repos.settings.removeDevice` · `session.tsx signOut` 이 부름
+    - 에뮬레이터 real: 설정 → 알림 설정 이동 · 로그아웃 확인 창 → welcome → 개발 계정으로 다시 로그인. push_device 는 행이 없어 지울 것 없음 (2차 때 실제 확인)
+    - 고친 것: mock 알림함이 `navigation/screens` 를 import → session → pushDevice → `@/api` 순환이 생겨 테스트 묶음 6개가 못 돌던 것 (mock 은 id 를 글자로)
+    - 남은 것: 계정(탈퇴·약관·개인정보 처리방침) TODO(기획)
   - [ ] **N8** 더 적어보기 답 `/question/[id]/answer` + 보관소 '담은 활동' (`GET /activities/saved`)
 - **2차 (1차 뒤 하영 OK)** — 새 개발 빌드 한 번: expo-gl(폰 3D) · expo-print·expo-sharing(EXP-DT) · 푸시 토큰(T10b, EAS projectId·FCM — eas login·Firebase 는 하영 계정 단계)
 - [ ] **T10b** 원격 푸시 (P1-T7 에서 옮김): 푸시 토큰 → `push_device` upsert(시작·포그라운드 복귀, 로그아웃 시 delete) · 서버 알림 코드(`jaehyun/notification` 머지 필요) · FCM v1(Firebase)·APNs(유료 Apple Developer) 인증 정보 · EAS projectId
@@ -383,6 +387,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.55: N7 설정·로그아웃 때 push_device 지우기 |
 | 2026-12-29 | v2.0.54: N6 홈 |
 | 2026-12-29 | v2.0.53: N5 내 프로필·편집 |
 | 2026-12-29 | v2.0.52: N4 알림함 |

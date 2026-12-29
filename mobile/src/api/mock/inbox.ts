@@ -1,10 +1,11 @@
-// 알림함 mock — 메모리에만. 종류마다 하나씩 (문구·이동 확인용)
+// 알림함 mock — 메모리에만. 종류마다 하나씩 (문구·이동 확인용). id 는 screens.ts MOCK_ID 와 같은 값 (import 하면 순환이라 글자로)
 import type { InboxItem } from '@/models';
-import { MOCK_ID } from '@/navigation/screens';
 
 import type { InboxRepo } from '../repositories';
 
 import { mockDelay } from './config';
+
+const MOCK_ID = { card: 'card-1', qa: 'qa-1', question: 'q-1', experience: 'exp-1' } as const;
 
 const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
 const item = (id: string, type: string, payload: Record<string, unknown>, hoursAgo: number, extra: Partial<InboxItem> = {}): InboxItem => ({

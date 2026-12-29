@@ -8,6 +8,7 @@ import { AppError, isAppError } from '@/api/AppError';
 import { setAuthHooks } from '@/api/client';
 import { createMyProfile } from '@/api/real/profile';
 import { getDb, unwrapDbMaybe } from '@/api/supabase';
+import { forgetThisDevice } from '@/features/notifications/pushDevice';
 
 import { devLoginCredentials } from './devLogin';
 import { fromAuthError, signUpOutcome, type SignUpResult } from './emailAuth';
@@ -195,7 +196,8 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
       ...state,
       status: sessionStatus(state),
       signOut: async () => {
-        // TODO(P2-T10b): 로그아웃 전에 이 기기의 push_device 행 삭제 (CLAUDE.md 11장)
+        // 로그아웃 전에 이 기기의 push_device 행 삭제 (CLAUDE.md 11장, N7). 토큰 저장은 2차 빌드(T10b) — 지금은 지울 행이 없음
+        if (state.userId) await forgetThisDevice(state.userId);
         const { error } = await getDb().auth.signOut();
         if (error) setState((s) => ({ ...s, error: `로그아웃 실패: ${error.message}` }));
       },

@@ -190,6 +190,8 @@ export interface NotificationSettingsRepo {
   setReminder(params: { userId: string; experienceId: string; reminder: Reminder | null }): Promise<NotificationSettings>;
   // 앱 푸시 전체 on/off, 분류 하나 on/off (types 는 그 키만 바꾸고 다른 키 보존)
   update(params: { userId: string; pushEnabled?: boolean; type?: { key: string; on: boolean } }): Promise<NotificationSettings>;
+  // 로그아웃 때 이 기기 push_device 행 지우기 (N7). 행이 없어도 성공
+  removeDevice(params: { userId: string; deviceId: string }): Promise<void>;
 }
 
 // 알림함 (Supabase 직접, 내 행만 — N4). 30일 보관은 서버·pg_cron 이 지움. 앱은 read 만 바꿈
