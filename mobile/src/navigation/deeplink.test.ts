@@ -1,12 +1,11 @@
 // ROUTING 5장 딥링크 표 — 표를 바꾸면 이 테스트도 같이
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 
 import { hrefForNotification } from './deeplink';
 import { rememberDestination, takeDestination } from './pendingDestination';
 import { isMyUserId, isWriteMoreQuestion } from './redirects';
 
-describe('hrefForNotification (ROUTING 5장)', () => {
-  it.each([
+const CASES: [string, Record<string, unknown>, string][] = [
     ['new_question', { experience_id: 'e1', qa_id: 'q1' }, '/card/e1?qa=q1'],
     ['answer', { experience_id: 'e1', qa_id: 'q1' }, '/card/e1?qa=q1'],
     ['new_question', { experience_id: 'e1' }, '/card/e1'],
@@ -22,12 +21,18 @@ describe('hrefForNotification (ROUTING 5장)', () => {
     ['content_deleted', { report_id: 'r1', reason: '홍보·광고' }, '/report/r1'],
     ['content_deleted', {}, '/notifications'],
     ['report_received', { report_id: 'r1' }, '/notifications'],
+    ['report_deleted', { report_id: 'r1' }, '/notifications'],
+    ['report_restored', { experience_id: 'e1', qa_id: 'q1' }, '/notifications'],
+    ['restriction_lifted', {}, '/notifications'],
     ['saved', {}, '/notifications'],
     ['verification', {}, '/notifications'],
     ['coffeechat_request', {}, '/notifications'],
     ['coffeechat_result', {}, '/notifications'],
     ['brand_new_type', { experience_id: 'e1' }, '/notifications'],
-  ])('%s %j → %s', (type, payload, href) => {
+];
+
+describe('hrefForNotification (ROUTING 5장)', () => {
+  it.each(CASES)('%s %j → %s', (type, payload, href) => {
     expect(hrefForNotification({ notification_id: 'n1', type, payload })).toBe(href);
   });
 
@@ -59,5 +64,34 @@ describe('로그인 뒤 목적지 복원', () => {
     rememberDestination('/card/e1');
     expect(takeDestination()).toBe('/card/e1');
     expect(takeDestination()).toBeNull();
+  });
+});
+
+// P6 (12/29): ROUTING 5장 표의 모든 type 이 위 CASES 에 있는지, 목적지마다 라우트 파일이 있는지 — 표·코드·파일이 어긋나면 여기서 걸림
+const fs = jest.requireActual<{ readFileSync: (p: string, e: 'utf8') => string; existsSync: (p: string) => boolean }>('fs');
+const path = jest.requireActual<{ resolve: (...p: string[]) => string }>('path');
+
+describe('ROUTING 5장 표 전체 (P6)', () => {
+  const doc = fs.readFileSync(path.resolve('docs', 'ROUTING.md'), 'utf8');
+  const section = doc.slice(doc.indexOf('## 5.'), doc.indexOf('## 6.'));
+  const typesInDoc = section
+    .split('\n')
+    .filter((l) => l.startsWith('| `'))
+    .flatMap((l) => [...l.split('|')[1].matchAll(/`([a-z_]+)`/g)].map((m) => m[1]));
+
+  it('표에 있는 type 은 모두 테스트에 있음', () => {
+    expect(typesInDoc.length).toBeGreaterThan(10);
+    const tested = new Set(CASES.map(([t]) => t));
+    expect(typesInDoc.filter((t) => !tested.has(t))).toEqual([]);
+  });
+
+  it('목적지 주소마다 app/(app) 에 라우트 파일이 있음', () => {
+    const file = (href: string) => {
+      const route = href.split('?')[0].replace(/\/(card|question|experience|activity|report)\/[^/]+/, '/$1/[id]');
+      const base = path.resolve('app', '(app)', `.${route}`);
+      return fs.existsSync(`${base}.tsx`) || fs.existsSync(path.resolve(base, 'index.tsx'));
+    };
+    const missing = [...new Set(CASES.map(([, , href]) => href))].filter((h) => !file(h));
+    expect(missing).toEqual([]);
   });
 });

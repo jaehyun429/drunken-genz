@@ -11,6 +11,9 @@ describe('세션 상태', () => {
     expect(sessionStatus({ loading: true, session: true })).toBe('loading');
     expect(sessionStatus({ loading: false, session: false })).toBe('signedOut');
     expect(sessionStatus({ loading: false, session: true })).toBe('signedIn');
+    // P6: profile 을 못 읽음 ≠ 없음 → 온보딩 아님
+    expect(sessionStatus({ loading: false, session: true, profileCheckFailed: true })).toBe('profileUnknown');
+    expect(sessionStatus({ loading: false, session: false, profileCheckFailed: true })).toBe('signedOut');
   });
 });
 

@@ -66,7 +66,10 @@ function QuestionsExplore() {
         {list.isPending ? (
           <Text>불러오는 중…</Text>
         ) : list.isError ? (
-          <Hint>내 경험을 못 불러왔어요 ({isAppError(list.error) ? list.error.code : String(list.error)})</Hint>
+          <>
+            <Hint>내 경험을 못 불러왔어요 ({isAppError(list.error) ? list.error.code : String(list.error)})</Hint>
+            <LinkText title="다시 시도" onPress={() => void list.refetch()} />
+          </>
         ) : !current ? (
           // 기록 0개 (EXP-01-①)
           <Box soft>
@@ -140,7 +143,13 @@ function ExperienceQuestions({
 }) {
   const { query, state } = useExperienceQuestions(experience.id);
   if (query.isPending) return <Text>질문 불러오는 중…</Text>;
-  if (query.isError) return <Hint>질문을 못 불러왔어요 ({isAppError(query.error) ? query.error.code : String(query.error)})</Hint>;
+  if (query.isError)
+    return (
+      <>
+        <Hint>질문을 못 불러왔어요 ({isAppError(query.error) ? query.error.code : String(query.error)})</Hint>
+        <LinkText title="다시 시도" onPress={() => void query.refetch()} />
+      </>
+    );
   // 더 적어보기는 탐색에서 뺌 (12/10, 홈에서)
   const questions = query.data.questions.filter((q) => q.type === 'try_next' || q.type === 'imagine');
   const shown = questions.filter((q) => filter === 'all' || q.type === filter);

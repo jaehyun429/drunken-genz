@@ -269,6 +269,7 @@ app/
 | 세션 확인 중 (`loading`, real 만) | 루트 레이아웃 | 저장된 세션을 읽는 동안은 **가드를 정하지 않고 로딩 글자만** — 어디로도 보내지 않는다. 끝나면 들어온 주소 그대로 가드가 판단 (12/27, 새로 켤 때 주소를 잃던 문제). 가짜 세션은 loading 없음. 스플래시 모듈 안 씀 |
 | 세션 없음 | `Stack.Protected` | `(auth)`만 보임. 막힌 주소로 오면 `/welcome` (`(auth)` `initialRouteName`). **이때 들어온 링크·딥링크 주소는 기억했다가 로그인 뒤 그 주소로** — 5장 "로그인 전 알림 목적지 기억"과 같은 장치(`pendingDestination`)를 일반 링크까지 넓힘 (12/27). `/`·`(auth)`·`onboarding`·개발 런처 주소는 기억 안 함 |
 | 세션 있고 `profile` 없음 | `Stack.Protected` | `/onboarding/profile`. 이때는 `/dev/*`도 숨김 — 막힌 주소는 열 수 있는 화면 중 폴더 알파벳 순 첫 화면으로 가서, 안 숨기면 `dev`가 `onboarding`보다 앞 |
+| 세션 있고 `profile` 을 **못 읽음** (오프라인 등, 12/29 P6) | 루트 레이아웃 | 온보딩으로 보내지 않음 — 가드를 정하지 않고 "연결을 확인해 주세요 · 다시 시도" (`profileUnknown`). '없음'(온보딩)과 '못 읽음'은 다름 |
 | API 401 `UNAUTHENTICATED` | API 클라이언트 한 곳 | signOut → 가드가 자동으로 `(auth)` |
 | 404 `NOT_FOUND` (비공개·차단·삭제) | 화면 | `<Unavailable />` |
 | 403 `FORBIDDEN` | 화면 | `<Unavailable />` (남의 데이터). **예외: `/card/[id]/ask`의 `POST /qa` 403 = 질문 받기 꺼짐 → 화면 안에서 안내** |

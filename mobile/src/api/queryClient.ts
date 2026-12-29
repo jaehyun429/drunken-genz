@@ -3,11 +3,14 @@ import { QueryClient } from '@tanstack/react-query';
 
 import { isAppError } from './AppError';
 
-// NETWORK(오프라인·타임아웃·서버 대신 다른 게 답함)만 다시 시도. 4xx·AI 실패는 다시 해도 같으므로 바로 에러
+// NETWORK(오프라인·서버 대신 다른 게 답함)만 다시 시도. 4xx·AI 실패는 다시 해도 같으므로 바로 에러
+// 시간 초과(details.timeout, 15초·60초)는 다시 시도 안 함 — 다시 하면 또 기다려서 에러까지 45초 넘게 걸렸음 (P6 오프라인 12/29)
 const NETWORK_RETRY_MAX = 2;
 
 export function shouldRetry(failureCount: number, error: unknown): boolean {
-  return isAppError(error) && error.code === 'NETWORK' && failureCount < NETWORK_RETRY_MAX;
+  if (!isAppError(error) || error.code !== 'NETWORK') return false;
+  if (error.details?.timeout) return false;
+  return failureCount < NETWORK_RETRY_MAX;
 }
 
 export function createQueryClient(): QueryClient {

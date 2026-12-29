@@ -13,7 +13,7 @@ import { AnswerComposer } from '@/features/qa/screens/AnswerComposer';
 import { QaSection } from '@/features/qa/screens/QaSection';
 import { useMyQuestion } from '@/features/question/hooks';
 import type { CardDetail } from '@/models';
-import { Box, Chip, ChipWrap, Field, Hint, ScreenHeader, SubLabel, TypeTag, WIRE, WireButton } from '@/ui/wire';
+import { Box, Chip, ChipWrap, Field, Hint, LinkText, ScreenHeader, SubLabel, TypeTag, WIRE, WireButton } from '@/ui/wire';
 
 import { conditionChips, cardPeriodLabel } from '../format';
 import { useCardDetail, useReact } from '../hooks';
@@ -42,6 +42,7 @@ export function CardDetailScreen() {
         // 비공개로 바뀌었거나 차단 관계 — 서버가 둘 다 404 (차단 티 안 나게). EXP-02-⑧, POL-17
         <View style={{ padding: 16 }}>
           <Hint>{isAppError(detail.error) && detail.error.code === 'NOT_FOUND' ? '비공개로 바뀐 경험이에요' : `카드를 못 불러왔어요 (${isAppError(detail.error) ? detail.error.code : ''})`}</Hint>
+          {isAppError(detail.error) && detail.error.code === 'NOT_FOUND' ? null : <LinkText title="다시 시도" onPress={() => void detail.refetch()} />}
         </View>
       ) : (
         // 답변 입력창(QA-04a)이 키보드에 가리지 않게 (안드로이드는 adjustResize 로 이미 됨)

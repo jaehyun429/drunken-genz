@@ -145,3 +145,14 @@ describe('createApiClient — 미들웨어', () => {
     await expect(client.GET('/v1/health')).rejects.toMatchObject({ code: 'NETWORK' });
   });
 });
+
+describe('fromDbError — 연결 실패 (P6 오프라인, 12/29)', () => {
+  it('supabase-js 의 fetch 실패·시간 초과는 NETWORK (자동 다시 시도·인터넷 문구)', () => {
+    expect(fromDbError({ message: 'TypeError: Network request failed', code: '' }).code).toBe('NETWORK');
+    expect(fromDbError({ message: 'TypeError: Failed to fetch' }).code).toBe('NETWORK');
+    expect(fromDbError({ message: 'AppError: 응답이 15초 안에 오지 않음', code: '' })).toMatchObject({ code: 'NETWORK', details: { timeout: true } });
+    expect(fromDbError({ message: 'something odd', code: '' }).code).toBe('UNKNOWN');
+    // code 가 있으면 DB 가 답한 것 — 연결 문제 아님
+    expect(fromDbError({ message: 'aborted by trigger', code: '42501' }).code).toBe('FORBIDDEN');
+  });
+});

@@ -45,7 +45,10 @@ export function ExperienceDetailScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
         {q.isPending ? <Text>불러오는 중…</Text> : null}
         {q.isError ? (
-          <Hint>{isAppError(q.error) && q.error.code === 'NOT_FOUND' ? '볼 수 없는 기록이에요 (지워졌거나 내 기록이 아니에요)' : `기록을 못 불러왔어요 (${isAppError(q.error) ? q.error.code : ''})`}</Hint>
+          <>
+            <Hint>{isAppError(q.error) && q.error.code === 'NOT_FOUND' ? '볼 수 없는 기록이에요 (지워졌거나 내 기록이 아니에요)' : `기록을 못 불러왔어요 (${isAppError(q.error) ? q.error.code : ''})`}</Hint>
+            {isAppError(q.error) && q.error.code === 'NOT_FOUND' ? null : <LinkText title="다시 시도" onPress={() => void q.refetch()} />}
+          </>
         ) : null}
         {e ? <Body e={e} items={menu.itemsFor(e)} /> : null}
         {menu.errorText ? <Hint>{menu.errorText}</Hint> : null}

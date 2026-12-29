@@ -97,6 +97,12 @@ export function fromDbError(error: DbErrorLike): AppError {
     ...(constraint ? { constraint } : {}),
     ...(known ? { field: known.field, reason: known.reason } : {}),
   };
+  // 연결 실패 (오프라인·시간 초과): supabase-js 는 fetch 에러를 code 없이 message 로만 준다 → NETWORK (자동 다시 시도·'인터넷 연결' 문구, P6 12/29)
+  if (!code && /network request failed|failed to fetch|fetch failed|networkerror|load failed|aborted|abort|timed? ?out|초 안에/i.test(message)) {
+    // 시간 초과(우리 timedFetch 15초·abort)는 표시 — 다시 시도하면 또 15초라 queryClient 가 다시 시도하지 않음
+    const timeout = /aborted|abort|timed? ?out|초 안에/i.test(message);
+    return new AppError('NETWORK', message, { details: timeout ? { ...details, timeout: true } : details });
+  }
   // 트리거가 raise exception '<코드>' (P0001): QUESTION_SAVE_LIMIT, FORBIDDEN (db/002_jaehyun_rls.sql)
   if (code === 'P0001') {
     return isServerErrorCode(message) ? new AppError(message, '', { details }) : new AppError('UNKNOWN', message, { details });

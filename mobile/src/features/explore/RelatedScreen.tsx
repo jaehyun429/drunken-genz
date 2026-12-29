@@ -27,7 +27,10 @@ export function RelatedScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
         {question.isPending ? <Text>불러오는 중…</Text> : null}
         {question.isError ? (
-          <Hint>{isAppError(question.error) && question.error.code === 'NOT_FOUND' ? '볼 수 없는 질문이에요' : `질문을 못 불러왔어요 (${isAppError(question.error) ? question.error.code : ''})`}</Hint>
+          <>
+            <Hint>{isAppError(question.error) && question.error.code === 'NOT_FOUND' ? '볼 수 없는 질문이에요' : `질문을 못 불러왔어요 (${isAppError(question.error) ? question.error.code : ''})`}</Hint>
+            {isAppError(question.error) && question.error.code === 'NOT_FOUND' ? null : <LinkText title="다시 시도" onPress={() => void question.refetch()} />}
+          </>
         ) : null}
         {q ? (
           q.type === 'unknown' ? (

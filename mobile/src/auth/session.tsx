@@ -15,11 +15,13 @@ import { fromAuthError, signUpOutcome, type SignUpResult } from './emailAuth';
 import { SESSION_MODE, type FakeSession } from './sessionMode';
 
 // loading: 저장된 세션을 확인하는 중 (real 만) — 이때 루트 레이아웃은 가드를 정하지 않는다 (ROUTING 6장)
-export type SessionStatus = 'loading' | 'signedOut' | 'signedIn';
+// profileUnknown: 로그인은 됐는데 profile 행을 못 읽음(오프라인 등) — 온보딩으로 보내면 안 됨 ('없음'과 '못 읽음'은 다름, P6 12/29)
+export type SessionStatus = 'loading' | 'signedOut' | 'signedIn' | 'profileUnknown';
 
-export function sessionStatus(s: { loading: boolean; session: boolean }): SessionStatus {
+export function sessionStatus(s: { loading: boolean; session: boolean; profileCheckFailed?: boolean }): SessionStatus {
   if (s.loading) return 'loading';
-  return s.session ? 'signedIn' : 'signedOut';
+  if (!s.session) return 'signedOut';
+  return s.profileCheckFailed ? 'profileUnknown' : 'signedIn';
 }
 
 export type SessionState = {
@@ -40,6 +42,8 @@ export type SessionState = {
   devSignIn: () => Promise<void>;
   // real + __DEV__: 계정 1 ↔ 계정 2 (.env.local _2 가 있을 때만). 로그아웃 → 다른 계정 로그인 → 가드대로 이동. 지금 계정 번호는 devAccount
   devSwitchAccount: () => Promise<void>;
+  // profileUnknown 일 때 profile 다시 확인 (화면의 '다시 시도')
+  retryProfileCheck: () => void;
   devAccount: 1 | 2 | null;
   hasSecondDevAccount: boolean;
   // 온보딩 프로필 만들기 (PRF-⑨, P2-T3b). 닉네임은 검사·앞뒤 공백 정리가 끝난 값. 실패하면 AppError 를 던진다
@@ -90,6 +94,7 @@ function FakeSessionProvider({ fake, children }: { fake: FakeSession; children: 
       signOut: async () => setSnapshot(fakeSnapshot('0')),
       devSignIn: async () => setSnapshot(fakeSnapshot(fake === '0' ? '1' : fake)),
       devSwitchAccount: async () => {},
+      retryProfileCheck: () => {},
       devAccount: null,
       hasSecondDevAccount: false,
       createProfile: async () => setSnapshot((s) => (s.session ? { ...s, profile: true } : s)),
@@ -123,7 +128,7 @@ async function hasProfile(userId: string): Promise<boolean> {
 }
 
 function RealSessionProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<Snapshot & { loading: boolean; error: string | null }>({
+  const [state, setState] = useState<Snapshot & { loading: boolean; error: string | null; profileCheckFailed?: boolean }>({
     session: false,
     profile: false,
     userId: null,
@@ -189,8 +194,8 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
         hasProfile(userId)
           .then((profile) => alive && setState({ session: true, profile, userId, loading: false, error: null }))
           .catch((error: unknown) => {
-            // profile 을 못 읽으면 온보딩으로 보내지 않고 이유를 보여준다 (없음과 못 읽음은 다름)
-            if (alive) setState({ session: true, profile: false, userId, loading: false, error: `profile 조회 실패 — ${reason(error)}` });
+            // profile 을 못 읽으면 온보딩으로 보내지 않고 이유 + 다시 시도 (없음과 못 읽음은 다름 — 12/29 P6 오프라인에서 온보딩으로 가던 버그)
+            if (alive) setState({ session: true, profile: false, userId, loading: false, error: `profile 조회 실패 — ${reason(error)}`, profileCheckFailed: true });
           });
       }, 0);
     });
@@ -216,6 +221,14 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
         await signInWithDevAccount().catch((error: unknown) => setState((s) => ({ ...s, error: reason(error) })));
       },
       devAccount,
+      retryProfileCheck: () => {
+        const userId = state.userId;
+        if (!userId) return;
+        setState((s) => ({ ...s, loading: true }));
+        hasProfile(userId)
+          .then((profile) => setState({ session: true, profile, userId, loading: false, error: null, profileCheckFailed: false }))
+          .catch((error: unknown) => setState({ session: true, profile: false, userId, loading: false, error: `profile 조회 실패 — ${reason(error)}`, profileCheckFailed: true }));
+      },
       hasSecondDevAccount: __DEV__ && !!devLoginCredentials(2),
       devSwitchAccount: async () => {
         if (!__DEV__ || !devLoginCredentials(2)) return;

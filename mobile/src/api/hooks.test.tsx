@@ -35,6 +35,8 @@ describe('다시 시도 규칙', () => {
     expect(shouldRetry(0, new AppError('NOT_FOUND'))).toBe(false);
     expect(shouldRetry(0, new AppError('AI_UNAVAILABLE'))).toBe(false);
     expect(shouldRetry(0, new Error('plain'))).toBe(false);
+    // 시간 초과는 다시 시도 안 함 (P6 — 또 15초 기다림)
+    expect(shouldRetry(0, new AppError('NETWORK', '', { details: { timeout: true } }))).toBe(false);
   });
 });
 
