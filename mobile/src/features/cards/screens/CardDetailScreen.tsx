@@ -3,12 +3,13 @@
 // 데이터: GET /cards/{id}, POST /reactions (서버, 지금은 늘 mock — src/api/index.ts). Q&A 모양은 #44 머지 뒤 바뀜 (ROADMAP)
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { isAppError } from '@/api';
 import { REACTION_CHIPS, REACTION_HELPFUL } from '@/constants/choices';
 import { CHIP_NOTE_MAX } from '@/constants/limits';
+import { AnswerComposer } from '@/features/qa/screens/AnswerComposer';
 import { QaSection } from '@/features/qa/screens/QaSection';
 import { useMyQuestion } from '@/features/question/hooks';
 import type { CardDetail } from '@/models';
@@ -43,13 +44,16 @@ export function CardDetailScreen() {
           <Hint>{isAppError(detail.error) && detail.error.code === 'NOT_FOUND' ? '비공개로 바뀐 경험이에요' : `카드를 못 불러왔어요 (${isAppError(detail.error) ? detail.error.code : ''})`}</Hint>
         </View>
       ) : (
-        <CardBody id={id} d={detail.data} fromQuestion={fromQuestion} focusQaId={focusQaId} />
+        // 답변 입력창(QA-04a)이 키보드에 가리지 않게 (안드로이드는 adjustResize 로 이미 됨)
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <CardBody id={id} d={detail.data} fromQuestion={fromQuestion} focusQaId={focusQaId} answerTo={answerTo || null} />
+        </KeyboardAvoidingView>
       )}
     </SafeAreaView>
   );
 }
 
-function CardBody({ id, d, fromQuestion, focusQaId }: { id: string; d: CardDetail; fromQuestion: string | null; focusQaId: string | null }) {
+function CardBody({ id, d, fromQuestion, focusQaId, answerTo }: { id: string; d: CardDetail; fromQuestion: string | null; focusQaId: string | null; answerTo: string | null }) {
   const { card, body } = d;
   const [rawOpen, setRawOpen] = useState(false);
   // ?qa=·?answerTo= 질문으로 한 번 스크롤 (Q&A 묶음 위치 + 그 안의 줄 위치)
@@ -133,15 +137,22 @@ function CardBody({ id, d, fromQuestion, focusQaId }: { id: string; d: CardDetai
           <QaSection card={card} qa={d.qa} focusQaId={focusQaId} onFocusLayout={setRowTop} />
         </View>
       </ScrollView>
-      <View style={{ borderTopWidth: 1, borderColor: WIRE.line, padding: 16, gap: 6, flexDirection: 'row' }}>
-        <WireButton
-          title="질문 남기기"
-          kind="secondary"
-          disabled={!!askBlocked}
-          onPress={() => router.push({ pathname: '/card/[id]/ask', params: { id } } as unknown as Href)}
-        />
-      </View>
-      {askBlocked ? <Text style={{ textAlign: 'center', color: WIRE.sub, paddingBottom: 8 }}>{askBlocked}</Text> : null}
+      {/* 내 카드 + ?answerTo= → 답변 입력창 (QA-04a), 아니면 질문 남기기 */}
+      {card.isMine && answerTo ? (
+        <AnswerComposer card={card} qa={d.qa} answerTo={answerTo} />
+      ) : (
+        <>
+          <View style={{ borderTopWidth: 1, borderColor: WIRE.line, padding: 16, gap: 6, flexDirection: 'row' }}>
+            <WireButton
+              title="질문 남기기"
+              kind="secondary"
+              disabled={!!askBlocked}
+              onPress={() => router.push({ pathname: '/card/[id]/ask', params: { id } } as unknown as Href)}
+            />
+          </View>
+          {askBlocked ? <Text style={{ textAlign: 'center', color: WIRE.sub, paddingBottom: 8 }}>{askBlocked}</Text> : null}
+        </>
+      )}
     </>
   );
 }

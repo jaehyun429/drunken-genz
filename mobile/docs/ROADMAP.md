@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.65 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.66 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -308,7 +308,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - [x] **Q1** (12/29) 데이터 층 real — `src/api/real/qa.ts` (ask·edit·remove·answer·deleteAnswer·curious·helpful / report·deleted), 응답은 `CardQa` 그대로 받아 카드 상세 캐시의 그 질문만 갈아끼움 (`features/qa/hooks.ts patchCardQa`, 나도 궁금해요는 먼저 바꾸고 실패하면 되돌림). mock 은 서버 규칙 흉내(내 카드 400·답변 뒤 수정 403·답변마다 👍 1번·신고 즉시 숨김·글쓰기 제한). 글자 수·라디오 5·신고 사유 4 는 서버 constants.py 와 같은지 `choices.test`. 옛 `QA_TEXT_MAX 100`·유형 칸 삭제. real 공개 카드 20장엔 Q&A 0개 (읽기 확인)
   - [x] **Q2** (12/29) QA-01 카드 Q&A — 로직 `features/qa/useCardQa.ts`, view `screens/QaSection.tsx`, 순수 `format.ts`(작성일 7일 안 상대·그 뒤 한국 날짜, 닉네임으로 고른 임시 그림 B-20, ⋯ 메뉴 규칙, 비슷한 경험 = `/search?q=` B-21). 나도 궁금해요(내 질문·작성자는 숫자만), 작성자 답변 배지·수정됨·👍(답변마다, 작성자는 수만 + 받은 이유), 신고한 답변 표시, `?qa=`·`?answerTo=` 로 스크롤·강조. 카드 헤더 신고 버튼은 뺌 (서버는 Q&A 신고만). mock 웹 + real 빈 상태 확인
   - [x] **Q3** (12/29) QA-02 질문 남기기 (전체 화면) · 내 질문 수정 `?edit=` — 로직 `features/qa/useQaAsk.ts`, view `QaAskScreen`. 카드 이름, 10~500·글자 수, 예시(TODO 기획), '답변이 달리면 수정·삭제 못 해요', 보내기 전 `/pii-check` → 있으면 '지우기' 확인 후 멈춤, 한도·질문 받기 꺼짐·글쓰기 제한·답변 뒤 수정 글 (`format.qaWriteErrorText`), 쓴 게 있으면 '작성을 그만둘까요?'. mock 웹: 짧은 글 → 안내, 연락처 → 지우고 멈춤, 보내기 → 카드에 '방금', ⋯ → 질문 수정. real 보내기는 하영
-  - [ ] **Q4** QA-04 내 카드 (작성자) + 04a·b·c
+  - [x] **Q4** (12/29) QA-04 내 카드 (작성자) + 04a·b·c — '답변을 기다리는 질문 N개', 답변 없는 질문에 '답변 달기' → `?answerTo=` 화면 안 상태: 아래 입력창(`features/qa/useAnswerComposer`·`screens/AnswerComposer`, 대상 질문 한 줄 + ✕ '작성을 그만둘까요?', 1~500·글자 수, '모두에게 공개돼요', 보내기 전 연락처) + 목록에서 그 질문 스크롤·강조. 내 답변 ⋯ → 수정(원래 답 채움, '수정됨')·삭제 확인(👍·이유도 지워짐). 작성자는 궁금해요 숫자만·받은 이유 보임·받은 질문 신고. 옛 `/card/[id]/qa/[qaId]/answer` → `?answerTo=` Redirect. iOS 키보드 가림 방지. mock 웹: 옛 주소 → 입력창 → 등록 → 수정됨 → 삭제 → 기다림
   - [ ] **Q5** QA-03 도움이 된 이유
   - [ ] **Q6** QA-05 신고·차단 + 05a 글 삭제 안내
 - **2차-a (12/29 끝)** expo-gl·expo-print·expo-sharing·expo-device 빌드 → 폰 3D(위)·EXP-DT 내보내기. **2차-b (대기)** 푸시 토큰·EAS projectId·Firebase — Expo·Firebase 계정 명의 정해지면
@@ -409,6 +409,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.66: Q&A Q4 작성자 보기·답변 쓰기 |
 | 2026-12-29 | v2.0.65: Q&A Q3 질문 남기기·수정 |
 | 2026-12-29 | v2.0.64: Q&A Q2 카드 Q&A 목록, B-21 |
 | 2026-12-29 | v2.0.63: Q&A Q1 데이터 층 real |

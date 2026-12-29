@@ -11,7 +11,7 @@
 | QA-01 카드 Q&A (방문자) | `/card/[id]` 안 | ✅ (Q2, mock 웹·real 빈 상태) | ✅ 카드 상세 `qa[]` |
 | QA-02 질문 남기기 | `/card/[id]/ask` (full) · `?edit=` | ✅ (Q3, mock 웹) | ✅ `POST /qa` · `PATCH·DELETE /qa/{id}` |
 | QA-03 도움이 된 이유 | `/card/[id]/qa/[qaId]/helpful` (sheet) | ❌ stub (Q5) | ✅ `POST /qa/{id}/helpful` |
-| QA-04·04a·b·c 내 카드 (작성자) | `/card/[id]` · `?answerTo=<qaId>` (화면 안 상태) | ❌ (Q4) | ✅ `POST·DELETE /qa/{id}/answer` |
+| QA-04·04a·b·c 내 카드 (작성자) | `/card/[id]` · `?answerTo=<qaId>` (화면 안 상태) | ✅ (Q4, mock 웹 · real 은 하영 +test2) | ✅ `POST·DELETE /qa/{id}/answer` |
 | QA-05 신고·차단 | `/report?targetType=qa_question\|qa_answer&targetId=` (sheet) | ❌ stub (Q6) | ✅ `POST /reports` |
 | QA-05a 글 삭제 안내 | `/report/[id]` + 알림 `content_deleted` | ❌ (Q6) | ✅ `GET /reports/{id}` |
 
@@ -49,9 +49,9 @@
 | QA-01-⑥ | ⋯ 신고 / 내 질문 수정·삭제 (답변 전만) | ✅ 메뉴 · 삭제 확인 / 수정은 Q3 · 신고는 Q6 | ✅ | 🔶 |
 | QA-02-①~⑤ | 유형 없음 · 10~500 · 연락처 경고 · 한도 · 카드 이름 | ✅ 연락처는 보내기 전 `/pii-check` → 지우기 확인 / 예시 문구 TODO(기획) | ✅ | ✅ (real 보내기는 하영) |
 | QA-03-①~③ | 라디오 5 · 기타 80 · 1회 | Q5 | ✅ (B-19) | ❌ |
-| QA-04-①~⑥ | 기다리는 질문 N개 · '나' 배지 · 답변 달기 · 궁금해요 숫자만 · 받은 질문 신고 | Q4 | ✅ | ❌ |
-| QA-04a-①~③ | 답변 대상 강조 · ✕ 확인 · 1~500 · '모두에게 공개돼요' · 연락처 | Q4 | ✅ | ❌ |
-| QA-04b·c | 답변 수정('수정됨') · 삭제 확인 | Q4 | ✅ | ❌ |
+| QA-04-①~⑥ | 기다리는 질문 N개 · '나' 배지 · 답변 달기 · 궁금해요 숫자만 · 받은 질문 신고 | ✅ (신고 화면은 Q6) | ✅ | ✅ |
+| QA-04a-①~③ | 답변 대상 강조 · ✕ 확인 · 1~500 · '모두에게 공개돼요' · 연락처 | ✅ | ✅ (알림은 서버 트리거) | ✅ |
+| QA-04b·c | 답변 수정('수정됨') · 삭제 확인 | ✅ | ✅ | ✅ |
 | QA-05-①~③ | 사유 4 (기타 80) · 차단 · 바로 숨김 | Q6 (real 은 하영이 정함 — 운영 검토 대상) | ✅ | ❌ |
 | QA-05a-① | 지워진 글·사유·인정 횟수 | Q6 | ✅ | ❌ |
 

@@ -67,6 +67,7 @@ function Answer({ row: r, a }: { row: A['rows'][number]; a: A }) {
       <View style={{ gap: 4 }}>
         <Text style={{ fontSize: 13, color: WIRE.sub }}>답변을 기다리고 있어요</Text>
         {!a.ownerView && a.showSimilar ? <LinkText title="비슷한 경험 보기 ›" onPress={a.showSimilar} /> : null}
+        {r.canAnswer ? <LinkText title="답변 달기" onPress={() => a.startAnswer(r.qa)} /> : null}
       </View>
     );
   return (

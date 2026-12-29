@@ -354,9 +354,9 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     exits: [{ label: '보내기', kind: 'back' }, BACK],
   },
   cardQaAnswer: {
-    specId: 'QA-02', name: '답하기 (카드 주인만)', route: '/card/[id]/qa/[qaId]/answer', presentation: 'modal',
-    data: [{ via: 'API', detail: 'POST /qa/{id}/answer', missing: true }],
-    exits: [{ label: '보내기', kind: 'back' }, BACK],
+    specId: 'QA-04a', name: '옛 답하기 주소 → /card/[id]?answerTo= 로 replace', route: '/card/[id]/qa/[qaId]/answer', presentation: 'push',
+    data: [{ via: 'API', detail: '없음 — 카드 화면 안 답변 쓰기 상태 (POST·DELETE /qa/{id}/answer 는 카드 화면이)' }],
+    exits: [{ label: '→ 카드 답변 쓰기', kind: 'replace', to: 'card', params: { id: MOCK_ID.card, answerTo: MOCK_ID.qa } }],
   },
   cardQaHelpful: {
     specId: '❓', name: '도움이 된 이유', route: '/card/[id]/qa/[qaId]/helpful', presentation: 'sheet',

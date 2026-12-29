@@ -61,9 +61,12 @@ export function useCardQa(card: Card, list: CardQa[], focusQaId: string | null) 
       canCurious: !q.isMine && !ownerView,
       // QA-01-③ 👍 는 답변에만, 카드 주인은 못 남김, 답변마다 한 번 (B-19)
       canHelpful: !ownerView && q.answer !== null && !q.iHelpful,
+      // QA-04-③ 답변 없는 질문에만 '답변 달기' (작성자). 쓰는 중인 질문은 버튼 대신 강조
+      canAnswer: ownerView && q.answer === null && !q.answerHidden && q.id !== focusQaId,
       questionMenu: qaMenu(q, 'question', ownerView),
       answerMenu: qaMenu(q, 'answer', ownerView),
     })),
+    startAnswer: (q: CardQa) => router.setParams({ answerTo: q.id }),
     toggleCurious: (q: CardQa) => curious.mutate({ qaId: q.id, on: !q.iCurious }),
     openHelpful: (q: CardQa) => router.push({ pathname: '/card/[id]/qa/[qaId]/helpful', params: { id: card.id, qaId: q.id } } as unknown as Href),
     // TODO(기획): '비슷한 경험 보기' 목적지 임시 (ROUTING EXP-02, B-21)
