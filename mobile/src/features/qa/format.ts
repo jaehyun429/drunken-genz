@@ -44,3 +44,36 @@ export function qaMenu(qa: Pick<CardQa, 'isMine' | 'answer' | 'answerHidden'>, p
   if (qa.answer === null) return [];
   return ownerView ? ['editAnswer', 'deleteAnswer'] : qa.answerHidden ? [] : ['reportAnswer'];
 }
+
+// 질문·답변 글자 수 문제 (QA-02-② 10~500 · QA-04a-② 1~500). 한글·이모지도 한 글자
+export function lengthProblem(text: string, min: number, max: number): string | null {
+  const n = [...text.trim()].length;
+  if (n < min) return min > 1 ? `${min}자 이상 적어 주세요` : '내용을 적어 주세요';
+  if (n > max) return `${max}자까지 적을 수 있어요`;
+  return null;
+}
+
+// 쓰기 에러 → 화면 글 (QA-02-④ 한도, 질문 받기 꺼짐, 글쓰기 제한 4.1.6, 답변 뒤 수정). 모르는 건 null → 공통 문구
+export function qaWriteErrorText(e: { code: string; details?: Record<string, unknown> } | null | undefined, kind: 'ask' | 'edit' | 'answer'): string | null {
+  if (!e) return null;
+  switch (e.code) {
+    case 'QA_DAILY_LIMIT':
+      return `오늘은 질문을 ${String(e.details?.limit ?? 5)}개까지 남길 수 있어요. 내일 다시 남겨 주세요`;
+    case 'QA_PER_CARD_LIMIT':
+      return `이 카드에는 질문을 ${String(e.details?.limit ?? 3)}개까지 남길 수 있어요`;
+    case 'WRITE_RESTRICTED': {
+      const until = typeof e.details?.until === 'string' ? Date.parse(e.details.until) : NaN;
+      if (Number.isNaN(until)) return '지금은 질문과 답변을 남길 수 없어요';
+      const k = new Date(until + 9 * 60 * 60 * 1000);
+      return `${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일까지 질문과 답변을 남길 수 없어요`;
+    }
+    case 'FORBIDDEN':
+      return kind === 'ask' ? '작성자가 질문을 받지 않아요' : kind === 'edit' ? '답변이 달려서 질문을 수정하거나 지울 수 없어요' : null;
+    case 'NOT_FOUND':
+      return '지금은 볼 수 없는 카드예요';
+    case 'VALIDATION_FAILED':
+      return e.details?.pii ? '연락처·SNS ID 는 적을 수 없어요' : null;
+    default:
+      return null;
+  }
+}

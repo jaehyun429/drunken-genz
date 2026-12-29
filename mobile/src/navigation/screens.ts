@@ -346,10 +346,10 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     notes: ['?qa= 면 그 Q&A 로 스크롤'],
   },
   cardAsk: {
-    specId: 'QA-01', name: '질문 남기기', route: '/card/[id]/ask', presentation: 'modal',
+    specId: 'QA-02', name: '질문 남기기 (전체 화면) · 내 질문 수정 ?edit=', route: '/card/[id]/ask', presentation: 'full',
     data: [
-      { via: 'API', detail: 'POST /pii-check (cleaned 를 입력창에 다시 넣음, PR #30)' },
-      { via: 'API', detail: 'POST /qa (429 한도, 403 = 질문 받기 꺼짐 → 화면 안 안내)', missing: true },
+      { via: 'API', detail: 'POST /pii-check → 있으면 경고' },
+      { via: 'API', detail: 'POST /qa · PATCH /qa/{id} (429 한도, 403 질문 받기 꺼짐·답변 뒤 수정, WRITE_RESTRICTED)' },
     ],
     exits: [{ label: '보내기', kind: 'back' }, BACK],
   },

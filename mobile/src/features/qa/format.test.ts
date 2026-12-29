@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { avatarFor, qaDate, qaMenu, similarSearchTerm } from './format';
+import { avatarFor, lengthProblem, qaDate, qaMenu, qaWriteErrorText, similarSearchTerm } from './format';
 
 const now = Date.parse('2026-12-29T12:00:00Z');
 
@@ -30,5 +30,23 @@ describe('Q&A 표시', () => {
     expect(qaMenu({ isMine: false, answer: '답', answerHidden: false }, 'answer', false)).toEqual(['reportAnswer']);
     expect(qaMenu({ isMine: false, answer: '답', answerHidden: false }, 'answer', true)).toEqual(['editAnswer', 'deleteAnswer']);
     expect(qaMenu({ isMine: false, answer: null, answerHidden: true }, 'answer', false)).toEqual([]);
+  });
+});
+
+describe('Q&A 쓰기', () => {
+  it('글자 수', () => {
+    expect(lengthProblem('짧아요', 10, 500)).toBe('10자 이상 적어 주세요');
+    expect(lengthProblem('가'.repeat(501), 10, 500)).toBe('500자까지 적을 수 있어요');
+    expect(lengthProblem('  ', 1, 500)).toBe('내용을 적어 주세요');
+    expect(lengthProblem('동선은 누가 정했나요? 궁금해요', 10, 500)).toBeNull();
+  });
+
+  it('에러 글', () => {
+    expect(qaWriteErrorText({ code: 'QA_DAILY_LIMIT', details: { limit: 5 } }, 'ask')).toMatch('5개까지');
+    expect(qaWriteErrorText({ code: 'WRITE_RESTRICTED', details: { until: '2027-01-04T20:00:00+00:00' } }, 'ask')).toBe('1월 5일까지 질문과 답변을 남길 수 없어요');
+    expect(qaWriteErrorText({ code: 'FORBIDDEN' }, 'ask')).toBe('작성자가 질문을 받지 않아요');
+    expect(qaWriteErrorText({ code: 'FORBIDDEN' }, 'edit')).toMatch('답변이 달려서');
+    expect(qaWriteErrorText({ code: 'VALIDATION_FAILED', details: { pii: ['phone'] } }, 'answer')).toMatch('연락처');
+    expect(qaWriteErrorText({ code: 'UNKNOWN' }, 'ask')).toBeNull();
   });
 });
