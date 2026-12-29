@@ -191,6 +191,6 @@ describe('내 경험 가볍게 전부 (3D 탑·알림 설정, 12/29)', () => {
     const { ids } = await walk(createMockArchiveRepo());
     expect(brief.length).toBeGreaterThan(20);
     expect(brief.map((b) => b.id)).toEqual(ids);
-    expect(Object.keys(brief[0]).sort()).toEqual(['activityName', 'createdAt', 'genre', 'id', 'status', 'visibility']);
+    expect(Object.keys(brief[0]).sort()).toEqual(['activityName', 'createdAt', 'genre', 'id', 'periodStart', 'status', 'visibility']);
   });
 });

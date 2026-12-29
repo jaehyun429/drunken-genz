@@ -24,7 +24,7 @@
 | PUB-01·02 공개 | `/experience/[id]/publish` | ✅ real | ✅ 소윤 `/publish/*` | ③ 소규모 안내 ❌ (미리보기 응답에 칸 없음) |
 | PUB-03 인증·증빙 | 없음 | ❌ | ❌ | MVP 나중 (CLAUDE.md 13장) |
 | VAL-01 내 경험이 닿은 곳 | **없음** ⛔ | ❌ | ❌ 서버 API 없음 (`helpful_reason`·`question` 담김은 DB 에) | ROUTING 8장 미결 "reach 화면" |
-| EXP-DT 내보내기 | `/export` | ❌ stub | 서버 없음 (설계상 앱 expo-print) | **회의 뒤 폰 3D 와 같은 빌드로** (expo-print 네이티브) |
+| EXP-DT 내보내기 | `/export` | ✅ (12/29 2차-a) | 서버 없음 (앱 expo-print·expo-sharing) | 분석 문장·도움이 된 이유는 '준비 중' |
 
 ## 2. 요소별
 
@@ -117,7 +117,9 @@
 | PUB-02-④ | 확인 체크 후 공개하기 | 확인 버튼 | | 🔶 체크박스 없음 |
 | PUB-03 | 학교 메일·증빙 | 없음 | 없음 | ❌ MVP 나중 |
 | VAL-01-①~④ | 받은 질문·담긴 횟수·도움 이유·자주 언급 | 없음 | 서버 API 없음, 주소 없음 | ❌ ⛔ |
-| EXP-DT-①~③ | 고르기·포함 내용·PDF/복사 | `/export` stub | 앱 expo-print (CLAUDE.md 12장) | ❌ 네이티브 설치 필요 |
+| EXP-DT-① | 장르·기간 필터 + 기록 체크, 0개면 비활성 | ✅ 분야·시작한 해 + 체크 (`?ids=` 미리 체크), 내 경험 가볍게 전부 | 앱 | ✅ 에뮬레이터 |
+| EXP-DT-② | 버블 요약 / 한 줄·원문 / 공개용 분석 문장 / 도움이 된 이유 | 앞 둘 ✅ · 분석 문장(저장된 분석을 읽는 길이 💰 POST /analysis 뿐)·도움이 된 이유(Q&A 명세 뒤) '준비 중' | — | 🔶 |
+| EXP-DT-③ | PDF·텍스트 복사, 미리보기, 실패 시 다시 시도 | PDF → 공유 창 ✅ (한글 확인) · 텍스트 → RN 공유 창(복사 포함, expo-clipboard 안 씀) · 미리보기는 아래에 글로 · 실패 글 + 다시 누르기 | 앱 (`features/export/exportDoc.ts` 순수 함수, CLAUDE.md 12장) | ✅ 에뮬레이터 |
 
 ## 3. 12/28 저녁에 붙인 것 (커밋별)
 

@@ -25,7 +25,7 @@ export function createRealArchiveRepo(db: () => Db = getDb, pageSize = ARCHIVE_P
       const rows = unwrapDb(
         await db()
           .from('experience')
-          .select('id, activity_name, genre, status, visibility, created_at')
+          .select('id, activity_name, genre, status, visibility, period_start, created_at')
           .eq('user_id', userId)
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })

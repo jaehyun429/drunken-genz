@@ -128,13 +128,14 @@ export function toMyExperience(row: ExperienceRow): MyExperience {
   };
 }
 
-export function toMyExperienceBrief(row: Pick<ExperienceRow, 'id' | 'activity_name' | 'genre' | 'status' | 'visibility' | 'created_at'>): MyExperienceBrief {
+export function toMyExperienceBrief(row: Pick<ExperienceRow, 'id' | 'activity_name' | 'genre' | 'status' | 'visibility' | 'period_start' | 'created_at'>): MyExperienceBrief {
   return {
     id: row.id,
     activityName: row.activity_name,
     genre: row.genre,
     status: pickEnum(row.status, EXPERIENCE_STATUSES, 'MyExperienceBrief.status'),
     visibility: pickEnum(row.visibility, VISIBILITIES, 'MyExperienceBrief.visibility'),
+    periodStart: row.period_start,
     createdAt: row.created_at,
   };
 }
