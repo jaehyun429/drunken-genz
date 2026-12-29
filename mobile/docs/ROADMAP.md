@@ -403,7 +403,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - **release 다시 빌드 (12/29, 44분 30초) → 에뮬레이터 release 한 바퀴 통과** (쓰기 없음): 홈 · 보관소 3D 탑·리스트 · 경험 상세 · 질문(관련 경험) · 탐색 · 카드 · 찾아보기 · 활동 페이지 · 분석 · 알림함 · 프로필 · 설정 · 알림 설정 · 내보내기 PDF → 공유 창. 처음부터 끝까지 같은 프로세스, logcat FATAL 0, mapping 에서 `GLView` 이름 유지. 끝나고 개발 앱 다시 설치. (덤: 알림함에 서버가 보낸 실제 리마인드 '「카테캠」 이번 주 기록을 남겨볼까요?'가 와 있음 — 하영 ① 설정이 동작)
   - 예전 메모: 고치는 길 (하영 결정 대기): app.json 에 `expo-build-properties` 플러그인 `android.extraProguardRules: "-keep class expo.modules.gl.** { *; }"` (또는 release 축소 끄기). `android/` 는 prebuild 때 다시 만들어져 거기만 고치면 사라짐. 확인 뒤 개발 빌드 APK 다시 설치해 되돌림
 
-- [ ] **고정: release 한 바퀴** — 네이티브 패키지를 넣거나 SDK 를 올린 뒤엔 개발 빌드만 보지 말고 release(`./gradlew assembleRelease`, R8 켜짐)로: 홈 · 보관소(3D 탑·리스트) · 경험 상세 · 질문 · 탐색·관련 경험·카드 · 찾아보기·활동 페이지 · 분석 · 알림함 · 프로필 · 설정 · 내보내기(PDF·공유 창). 죽으면 logcat + `android/app/build/outputs/mapping/release/mapping.txt` 로 클래스 찾기. 끝나면 개발 앱(`app-debug.apk`) 다시 설치 (12/29 GLView 크래시에서 배움)
+- [ ] **고정: release 한 바퀴** — 네이티브 패키지를 넣거나 SDK 를 올린 뒤엔 개발 빌드만 보지 말고 release(`./gradlew assembleRelease`, R8 켜짐)로: 홈 · 보관소(3D 탑·리스트) · 경험 상세 · 질문 · 탐색·관련 경험·카드 · 찾아보기·활동 페이지 · 분석 · 알림함 · 프로필 · 설정 · 내보내기(PDF·공유 창). 죽으면 logcat + `android/app/build/outputs/mapping/release/mapping.txt` 로 클래스 찾기. 끝나면 개발 앱(`app-debug.apk`) 다시 설치 — prebuild 를 다시 돌렸으면 apk 가 지워져 있으니 `npm run android:build -- --no-bundler` (약 5분)로 다시 만들며 설치 (12/29 GLView 크래시에서 배움)
 
 ## 3. 현재 위치
 
