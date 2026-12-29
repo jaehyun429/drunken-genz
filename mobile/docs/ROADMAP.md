@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.61 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.62 · 최종 갱신: 2026-12-29
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -303,6 +303,14 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
     - **주소를 늘리지 않음**: '담은 활동' 은 새 탭(`?section=activities`) 대신 '담은 질문' 영역 위 묶음. 따로 탭이 필요하면 ROUTING 먼저
     - 에뮬레이터 real (읽기만): 홈 '더 적어보기' 2개(AISW마에스트로) → 답하기 시트(빈 칸·0/80·저장 꺼짐) → 저장 없이 닫음 · 담은 활동은 하영 계정 `{"items":[]}` 라 안 보임(맞음)
     - **하영이 누를 것**: ① 홈 → 더 적어보기 질문 → 한 줄 → 저장 → 홈에서 빠짐 ② 찾아보기 → 활동 페이지 → 담기 → 내 경험 → 담은 질문 → 위에 '담은 활동 1' → 누르면 활동 페이지
+- **Q&A (12/29 하영 OK, 명세 3.3 QA-01~05a)** — 대조표 `docs/spec/QA_점검.md`, ROUTING v0.3.20
+  - [x] **Q0** 문서: QA_점검(서버 동작 코드 근거), 명세_차이 B-19·B-20, ROUTING(ask 전체 화면·`?answerTo=`·`/report?targetType=`·`/report/[id]`·5장 content_deleted·옛 answer 주소 replace)
+  - [ ] **Q1** 데이터 층 real (qa·reports 저장소)
+  - [ ] **Q2** QA-01 카드 Q&A (방문자)
+  - [ ] **Q3** QA-02 질문 남기기 (전체 화면, 수정 `?edit=`)
+  - [ ] **Q4** QA-04 내 카드 (작성자) + 04a·b·c
+  - [ ] **Q5** QA-03 도움이 된 이유
+  - [ ] **Q6** QA-05 신고·차단 + 05a 글 삭제 안내
 - **2차-a (12/29 끝)** expo-gl·expo-print·expo-sharing·expo-device 빌드 → 폰 3D(위)·EXP-DT 내보내기. **2차-b (대기)** 푸시 토큰·EAS projectId·Firebase — Expo·Firebase 계정 명의 정해지면
 - ~~**2차 (1차 뒤 하영 OK)** — 새 개발 빌드 한 번: expo-gl(폰 3D) · expo-print·expo-sharing(EXP-DT) · 푸시 토큰(T10b, EAS projectId·FCM — eas login·Firebase 는 하영 계정 단계)~~
 - [ ] **T10b** 원격 푸시 (P1-T7 에서 옮김): 푸시 토큰 → `push_device` upsert(시작·포그라운드 복귀, 로그아웃 시 delete) · 서버 알림 코드(`jaehyun/notification` 머지 필요) · FCM v1(Firebase)·APNs(유료 Apple Developer) 인증 정보 · EAS projectId
@@ -401,6 +409,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v2.0.62: Q&A Q0 (대조표·B-19·20·ROUTING v0.3.20), Q1~Q6 계획 |
 | 2026-12-29 | v2.0.61: 프로필 비운 칸 null 확인 + 값 없으면 공개도 꺼짐 |
 | 2026-12-29 | v2.0.60: 내보내기 공개용 분석 문장 (DB 직접, 💰 없음), 하영 ①~④ 읽기 확인 |
 | 2026-12-29 | v2.0.59: 2차-a 빌드 — 폰 3D(지연 로딩·리스트 자동 전환·HUD), metro three 한 벌, EXP-DT 내보내기 PDF·텍스트 |

@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.19 (2026-12-29, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.20 (2026-12-29, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -77,7 +77,7 @@ URL 규칙: 영어 소문자 kebab-case, 명사, 복수형 안 씀 (`/card/[id]`
 | F5 | 회차 기록 | 푸시 리마인드 → `/experience/[id]/log/new` → 저장 → `/experience/[id]` |
 | F6 | 분석 | `/` 분석 카드 → `/analysis` → 근거 탭 → `/experience/[id]` |
 | F8 | 공식 활동 둘러보기 (12/28) | `/search` 공식 활동 행·장르로 둘러보기·혹시 이 활동인가요 → `/activity/[id]` → 후기 `/card/[id]` · Q&A `/card/[id]?qa=` · 비슷한 활동 `/activity/[otherId]` · 해봤어요/먼저 남기기 → `/record/activity` (공식 활동 미리 선택) |
-| F7 | 받은 질문에 답 | 푸시 → `/card/[myId]?qa=` → `/card/[myId]/qa/[qaId]/answer` |
+| F7 | 받은 질문에 답 | 푸시 → `/card/[myId]?qa=` → 답변 달기 → `/card/[myId]?answerTo=<qaId>` (화면 안 상태: 아래 입력창 + 그 질문으로 스크롤·강조, 12/29) |
 
 ## 3. 네비 계층
 
@@ -113,7 +113,7 @@ app/
 │   │   ├─ index.tsx · summarize.tsx · questions.tsx · publish.tsx
 │   │   └─ log/new.tsx
 │   ├─ question/[id]/  index.tsx · answer.tsx
-│   ├─ card/[id]/      index.tsx · ask.tsx · qa/[qaId]/answer.tsx · qa/[qaId]/helpful.tsx
+│   ├─ card/[id]/      index.tsx · ask.tsx (full) · qa/[qaId]/answer.tsx (옛 주소 → ?answerTo= replace) · qa/[qaId]/helpful.tsx
 │   ├─ user/[id].tsx
 │   ├─ analysis.tsx
 │   ├─ notifications.tsx
@@ -122,7 +122,8 @@ app/
 │   ├─ search.tsx                 찾아보기 검색 (PR #31, R-7)
 │   ├─ activity/[id].tsx          활동 페이지 ACT-01 (12/28 하영 OK)
 │   ├─ export.tsx
-│   └─ report.tsx                 formSheet
+│   ├─ report.tsx                 formSheet (?targetType=&targetId=)
+│   └─ report/[id].tsx            글 삭제 안내 QA-05a (12/29)
 │
 └─ dev/gallery.tsx · lab3d.tsx   __DEV__ 에서만
 ```
@@ -200,12 +201,13 @@ app/
 
 | 화면 ID | 화면 | URL | 표시 | params | 데이터 |
 |---|---|---|---|---|---|
-| EXP-02 | 카드 상세 (Q&A·도움 이유·반응) | `/card/[id]` | push | `?qa=` (그 Q&A로 스크롤) · `?fromQuestion=<questionId>` (탐색 질문에서 왔을 때 "내 질문과 이어져요" 배너, EXP-02-①. 내 질문이 아니거나 없으면 배너 없음) | API `GET /cards/{id}` · API `POST /reactions` · 내 카드면 `is_mine` → "내 카드예요" |
-| QA-01 | 질문 남기기 | `/card/[id]/ask` | modal | id | API `POST /pii-check` → 연락처 있으면 "지우고 보낼까요?" → 응답 `cleaned`를 입력창에 다시 넣음 (PR #30) → `POST /qa` **(서버 미구현)** (429 한도, **403 = 질문 받기 꺼짐 → 이 화면 안에서 안내**, 6장 예외) |
-| QA-02 | 답하기 (카드 주인만) | `/card/[id]/qa/[qaId]/answer` | modal | id, qaId | API `POST /qa/{id}/answer` **(서버 미구현)** |
-| ❓ | 도움이 된 이유 | `/card/[id]/qa/[qaId]/helpful` | sheet | id, qaId | API `POST /qa/{id}/helpful` **(서버 미구현)** (409 중복) |
+| EXP-02 | 카드 상세 (Q&A·도움 이유·반응) | `/card/[id]` | push | `?qa=` (그 Q&A로 스크롤) · `?answerTo=<qaId>` (내 카드: 답변 쓰기 상태 QA-04a — 아래 입력창 + 그 질문 스크롤·강조, 12/29. 남의 카드면 무시) · `?fromQuestion=<questionId>` (탐색 질문에서 왔을 때 "내 질문과 이어져요" 배너, EXP-02-①. 내 질문이 아니거나 없으면 배너 없음) | API `GET /cards/{id}` · API `POST /reactions` · 내 카드면 `is_mine` → "내 카드예요". Q&A '답변을 기다리고 있어요' 옆 **'비슷한 경험 보기 ›'** (QA-01-②): 카드에 공식 활동이 있으면 `/activity/[id]`, 없으면 `/search?q=<분야>` — 임시 TODO(기획) (12/29) |
+| QA-02 | 질문 남기기 (전체 화면, 12/29) | `/card/[id]/ask` | full | id · `?edit=<qaId>` (내 질문 수정, 답변 전만) | API `POST /pii-check` → 연락처 있으면 "지우고 보낼까요?" → `POST /qa` / 수정 `PATCH /qa/{id}` (429 `QA_DAILY_LIMIT`·`QA_PER_CARD_LIMIT`, `WRITE_RESTRICTED`, **403 = 질문 받기 꺼짐 → 이 화면 안에서 안내**, 6장 예외) |
+| QA-04a | 답하기 (카드 주인만) | ~~`/card/[id]/qa/[qaId]/answer` modal~~ → **`/card/[id]?answerTo=<qaId>`** (화면 안 상태, 12/29 하영) | — | id, qaId | 옛 주소는 알림 딥링크 호환용으로 `/card/[id]?answerTo=` 로 replace (6장). API `POST /qa/{id}/answer` (다시 보내면 수정 '수정됨') · `DELETE /qa/{id}/answer` |
+| QA-03 | 도움이 된 이유 | `/card/[id]/qa/[qaId]/helpful` | sheet | id, qaId | API `POST /qa/{id}/helpful` (409 `HELPFUL_ALREADY_SENT` — 서버는 답변마다 1번, 명세는 1카드 1회 → 명세_차이 B-19) |
 | ❓ | 남의 프로필 | `/user/[id]` | push | id | API `GET /profiles/{id}` **(서버 미구현)**. **id가 나면 `/profile`로 replace**. 베타는 프로필 공개가 없어서 카드 목록이 늘 빈 상태 → 빈 상태 화면 필수 |
-| ❓ | 신고·차단 | `/report` | sheet | `?targetType=experience\|qa\|user&targetId=` | API `POST /reports` **(서버 미구현)** → 성공 시 이전 화면 닫고 목록 갱신 |
+| QA-05 | 신고·차단 | `/report` | sheet | `?targetType=qa_question\|qa_answer&targetId=<qaId>` (12/29 — 모양은 넓게, 값은 지금 둘. 카드·사용자 신고가 생기면 값만 추가) | API `POST /reports` `{qa_id, target, reason, note, block}` → 성공 시 이전 화면 닫고 카드 상세 갱신 (내 화면에서 바로 숨김) |
+| QA-05a | 글 삭제 안내 | `/report/[id]` | push | id (`report_id`) | API `GET /reports/{id}` (지워진 글·사유·인정된 신고 횟수, 신고자는 안 보임). 내 글이 삭제된 신고만, 아니면 404 → 화면 안 안내 |
 
 ### 4.7 분석·알림·설정·기타
 
@@ -254,6 +256,8 @@ app/
 | `draft` | — | `/record` | 앱 로컬 알림 (API 3장) → 이어쓰기 확인 |
 | `verification` | — | `/notifications` | 기능 없음 |
 | `coffeechat_request` · `coffeechat_result` | — | `/notifications` | 2순위, 만들지 않음 |
+| `content_deleted` | `report_id, reason` (db/010) | `/report/{report_id}` (12/29 하영 OK) | 글 삭제 안내 QA-05a |
+| `report_received`·`report_deleted`·`report_restored`·`write_restricted`·`restriction_lifted` | — | `/notifications` | 알림함에서 문구만 |
 | 모르는 type | — | `/notifications` | API 1.4 |
 
 ~~방해 금지 묶음 "밤사이 알림 N개"~~ — 11/24 회의로 방해 금지 시간 없앰 (알림 브랜치 v0.3.7)
@@ -273,6 +277,7 @@ app/
 | 409 `VERSION_CONFLICT` | 기록 수정 | "다른 곳에서 고쳐졌어요" → 다시 불러오기 |
 | 기록 중 닫기 | `record/_layout` | draft 남기고 닫기 확인 |
 | `/user/{me}` | 화면 | `/profile`로 replace |
+| `/card/[id]/qa/[qaId]/answer` (옛 답하기 주소) | 화면 | `/card/[id]?answerTo=[qaId]` 로 replace (알림 딥링크 호환, 12/29) |
 | `write_more` 질문 상세 | 화면 | `/question/{id}/answer`로 replace |
 | `__DEV__` 아님 + `/dev/*` | 레이아웃 | not-found |
 
@@ -325,6 +330,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-29 | v0.3.20 Q&A (하영 결정): `/card/[id]/ask` 전체 화면 + `?edit=`, 답하기는 `/card/[id]?answerTo=` 화면 안 상태(옛 answer 주소는 replace), `/report?targetType=qa_question\|qa_answer&targetId=`, `/report/[id]` 글 삭제 안내 + 5장 `content_deleted` 목적지, F7 |
 | 2026-12-29 | v0.3.19 5장 알림 목적지: `helpful` → `/card/{experience_id}?qa=`, `activity_new` → `/activity/{activity_id}` (하영 OK) |
 | 2026-12-29 | v0.3.18 주소 변경 없음. 보관소 '담은 활동' 은 `?section=questions` 안 묶음(새 section 값 안 만듦), 홈 '더 적어보기' → `/question/[id]/answer` (N8) |
 | 2026-12-29 | v0.3.17 주소 변경 없음. 저장 완료 → (진행 중) 리마인드 요일·시간 `/settings/reminder/[experienceId]` 나가는 길, 푸시 권한은 리마인드 '받기' 때 처음 한 번 (N2) |
