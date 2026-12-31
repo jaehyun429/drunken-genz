@@ -38,3 +38,6 @@ export { ListRow } from './List/ListRow';
 export { SegmentedControl } from './Selection/SegmentedControl';
 export { TagRow } from './Badge/TagRow';
 export { SheetRow } from './Overlay/SheetRow';
+export { CountButton } from './Button/CountButton';
+export { LetterAvatar } from './Badge/LetterAvatar';
+export { IconButton } from './Button/IconButton';
