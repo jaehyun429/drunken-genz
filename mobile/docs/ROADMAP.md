@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.76 · 최종 갱신: 2026-12-31
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.77 · 최종 갱신: 2026-12-31
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -342,7 +342,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - [x] **T0** (12/31) `docs/CLAUDE_DESIGN.md` 초안 · `docs/design/FIGMA_구조.md`(화면)·`부품_대조.md`(부품) 앱 쪽 칸 · 명금님 질문 M-07~M-11
 - [x] **T3c** (12/31) 피그마 구조 파악 (MCP 10회) → `docs/design/FIGMA_구조.md`(시안 2·기획 와이어만 20·없음 16, 주석 요약 5.2, 앱과 다른 곳 5.3)·`부품_대조.md`(45종). 명금님 질문 M-12~M-16. 원본 응답은 `docs/design/figma-raw/`(git 밖)에 저장하고 다시 씀
 - [ ] **T4~** 부품 (CLAUDE_DESIGN 4장 순서, 부품 1~2개 = Task 1개): Button · Icon · Chip · Card · Header · TabBar · BottomSheet · BlockTag · LockedCard · Check · `<Unavailable />` · 빈 상태 · 로딩
-  - 진행 (12/31~, `src/components/`, 표는 `design/부품_대조.md` 5장, 확인 `drunkengenz://dev/gallery?part=…`): [x] 아이콘 바탕(SVG→PNG, `npm run icons:gen`) · [x] 버튼 · [x] 칩 · [x] 입력칸 · [x] 체크·라디오·토글 · [x] 배지·카드 · [x] 헤더·탭바 · [x] 블록 카드 · [x] 시트·확인 창·메뉴 · [x] 토스트 · [ ] 빈 상태·에러·로딩 · [ ] 아이콘 24종 비교
+  - 진행 (12/31~, `src/components/`, 표는 `design/부품_대조.md` 5장, 확인 `drunkengenz://dev/gallery?part=…`): [x] 아이콘 바탕(SVG→PNG, `npm run icons:gen`) · [x] 버튼 · [x] 칩 · [x] 입력칸 · [x] 체크·라디오·토글 · [x] 배지·카드 · [x] 헤더·탭바 · [x] 블록 카드 · [x] 시트·확인 창·메뉴 · [x] 토스트 · [x] 빈 상태·에러·로딩·`<Unavailable />` · [x] 아이콘 24종 비교 → **부품 끝. 화면에 넣는 것은 하영 OK 뒤** (BlockTag·LockedCard 는 피그마 원본이 없어 화면 교체 때)
 
 각 부품 완료 기준: 갤러리에 모든 상태 · 긴 텍스트/빈 값으로도 안 깨짐 · 토큰만 사용 · CLAUDE_DESIGN 4장 ✅
 
@@ -418,7 +418,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 | 항목 | 값 |
 |---|---|
 | 지금 Phase | **P2 끝** (12/31). 서버가 있는 영역은 전부 real (남의 프로필·정리 확인·흐름 요약만 소윤 서버 대기로 mock). **P3 진행 중**: 토큰·글꼴·갤러리·lint·문서 초안 끝 (12/31) |
-| 다음 Task | **P3 T4** 부품 (버튼부터) — ⛔ 하영 OK 뒤. 하영 수동 확인 `마지막_확인.md`, 팀 답 `팀_질문.md`, 2차-b 푸시는 계정 명의 뒤 |
+| 다음 Task | **P3** 화면의 옛 부품을 새 부품으로 교체 (view 만, 훅은 그대로) — ⛔ 하영 OK 뒤. 홈·보관소 시안 적용은 M-14 답 뒤. 하영 수동 확인 `마지막_확인.md`, 팀 답 `팀_질문.md`, 2차-b 푸시는 계정 명의 뒤 |
 | 막고 있는 것 | 남의 프로필 `GET /profiles/{id}`·`/summarize`·`/flow-summary` (소윤 미구현) · VAL-01 reach (기획·서버) · 명세_차이 B-03·B-05~07·B-09~18 답 · 서버는 재현 맥 + ngrok(꺼지면 NETWORK), 배포 위치 #43 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9·R-10(패키지 이름) (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
@@ -431,6 +431,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-31 | v2.0.77: P3 T4 — 공통 부품·아이콘(`src/components/`), 갤러리 '새 부품' 탭, 피그마 대조 표 |
 | 2026-12-31 | v2.0.76: P3 T3c — 피그마 구조 파악(화면·부품 대조, 주석 요약), 명금님 질문 M-12~M-16 |
 | 2026-12-31 | v2.0.75: P3 T0~T3b — 토큰 생성·SUIT 글꼴·갤러리·lint·CLAUDE_DESIGN 초안·화면/부품 표·명금님 질문 5개 |
 | 2026-12-31 | v2.0.74: `docs/HANDOFF.md` (P3 새 세션용 인수인계), 현재 위치 P2 끝 |

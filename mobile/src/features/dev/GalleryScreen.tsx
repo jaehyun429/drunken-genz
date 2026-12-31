@@ -20,6 +20,7 @@ import { Group, LONG, noop } from './gallery/Group';
 import { HeaderSection } from './gallery/HeaderSection';
 import { OverlaySection, ToastSection } from './gallery/OverlaySection';
 import { SelectionSection } from './gallery/SelectionSection';
+import { IconSection, StateSection } from './gallery/StateSection';
 
 const { spacing, radius } = primitive;
 
@@ -35,6 +36,8 @@ const PARTS = [
   { key: 'block', label: '블록 카드', Section: BlockSection },
   { key: 'overlay', label: '시트·확인 창', Section: OverlaySection },
   { key: 'toast', label: '토스트', Section: ToastSection },
+  { key: 'state', label: '빈 상태·로딩', Section: StateSection },
+  { key: 'icon', label: '아이콘', Section: IconSection },
 ] as const;
 
 const TABS = [
