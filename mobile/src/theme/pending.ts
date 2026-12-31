@@ -2,7 +2,7 @@
 // TODO(디자인): 팀_질문 M-09 — 새 버전 JSON 에 생기면 여기서 지우고 token 으로 바꾼다
 import { primitive, token } from './tokens';
 
-const { neutral, blue, red, yellow, purple } = primitive.color;
+const { neutral, blue, red, yellow, purple, brown } = primitive.color;
 
 export const pending = {
   // 비활성 버튼·글자
@@ -27,6 +27,19 @@ export const pending = {
   checkboxRadius: 5,
   // view-toggle(70:4092)에서 안 고른 아이콘. 피그마 그림에서 잰 값 #A4A4A4
   viewToggleIdle: neutral[400],
+  // 시트 바탕·손잡이 (137:1625). 그라데이션 변수 gradient/blue-neutral · brown-neutral 이 토큰 JSON 에 없어 원재료로 적음
+  sheet: {
+    default: { from: token.surface.primary, to: token.surface.primary, grabber: neutral[300] },
+    blue: { from: blue[200], to: neutral[100], grabber: blue[300] },
+    brown: { from: brown[100], to: neutral[100], grabber: brown[200] },
+  },
+  // 보관소 블록 카드 (146:2204 · 140:4296)
+  block: {
+    draftBackground: brown[0],
+    draftIcon: brown[200],
+    savedIcon: red[300],
+    slide: { edit: neutral[400], pin: blue[300], remove: red[300] },
+  },
   // 토글: 피그마가 원재료 색을 바로 씀 (116:2523)
   toggle: { on: token.button.primary, off: neutral[300], thumb: neutral[0] },
 } as const;

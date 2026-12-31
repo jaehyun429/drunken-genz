@@ -342,7 +342,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - [x] **T0** (12/31) `docs/CLAUDE_DESIGN.md` 초안 · `docs/design/FIGMA_구조.md`(화면)·`부품_대조.md`(부품) 앱 쪽 칸 · 명금님 질문 M-07~M-11
 - [x] **T3c** (12/31) 피그마 구조 파악 (MCP 10회) → `docs/design/FIGMA_구조.md`(시안 2·기획 와이어만 20·없음 16, 주석 요약 5.2, 앱과 다른 곳 5.3)·`부품_대조.md`(45종). 명금님 질문 M-12~M-16. 원본 응답은 `docs/design/figma-raw/`(git 밖)에 저장하고 다시 씀
 - [ ] **T4~** 부품 (CLAUDE_DESIGN 4장 순서, 부품 1~2개 = Task 1개): Button · Icon · Chip · Card · Header · TabBar · BottomSheet · BlockTag · LockedCard · Check · `<Unavailable />` · 빈 상태 · 로딩
-  - 진행 (12/31~, `src/components/`, 표는 `design/부품_대조.md` 5장, 확인 `drunkengenz://dev/gallery?part=…`): [x] 아이콘 바탕(SVG→PNG, `npm run icons:gen`) · [x] 버튼 · [x] 칩 · [x] 입력칸 · [x] 체크·라디오·토글 · [x] 배지·카드 · [x] 헤더·탭바 · [ ] 시트·확인 창·메뉴 · [ ] 토스트 · [ ] 빈 상태·에러·로딩 · [ ] 아이콘 24종 비교
+  - 진행 (12/31~, `src/components/`, 표는 `design/부품_대조.md` 5장, 확인 `drunkengenz://dev/gallery?part=…`): [x] 아이콘 바탕(SVG→PNG, `npm run icons:gen`) · [x] 버튼 · [x] 칩 · [x] 입력칸 · [x] 체크·라디오·토글 · [x] 배지·카드 · [x] 헤더·탭바 · [x] 블록 카드 · [x] 시트·확인 창·메뉴 · [x] 토스트 · [ ] 빈 상태·에러·로딩 · [ ] 아이콘 24종 비교
 
 각 부품 완료 기준: 갤러리에 모든 상태 · 긴 텍스트/빈 값으로도 안 깨짐 · 토큰만 사용 · CLAUDE_DESIGN 4장 ✅
 

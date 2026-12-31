@@ -4,12 +4,10 @@ import { Pressable, Text, View } from 'react-native';
 
 import { pending, primitive, token, typography } from '@/theme';
 
-import { Icon, type IconName } from '../Icon/Icon';
-import { TOUCH_MIN } from '../touch';
+import { CardIconButton } from './CardIconButton';
 
 const { spacing, radius } = primitive;
 const TAG_WIDTH = 50;
-const ICON_BUTTON = 32;
 
 const TYPE = {
   try_next: { label: '해볼것', name: '해볼 것', look: pending.chip.selected.yellow },
@@ -30,21 +28,6 @@ export type QuestionCardProps = {
   onToggleSaved?: () => void;
   onMenu?: () => void;
 };
-
-function IconButton({ name, label, selected, onPress, side }: { name: IconName; label: string; selected?: boolean; onPress: () => void; side: 'left' | 'right' }) {
-  const extra = (TOUCH_MIN - ICON_BUTTON) / 2;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={selected === undefined ? undefined : { selected }}
-      onPress={onPress}
-      // 별과 ⋯ 가 붙어 있어 서로 겹치지 않게 바깥쪽으로만 넓힘
-      hitSlop={{ top: extra, bottom: extra, left: side === 'left' ? extra * 2 : 0, right: side === 'right' ? extra * 2 : 0 }}>
-      <Icon name={name} size={32} color={token.icon.secondary} />
-    </Pressable>
-  );
-}
 
 export function QuestionCard({ type, text, memo, linkedTitle, onPress, saved = false, onToggleSaved, onMenu }: QuestionCardProps) {
   const { label, name, look } = TYPE[type];
@@ -75,8 +58,8 @@ export function QuestionCard({ type, text, memo, linkedTitle, onPress, saved = f
           </Pressable>
           {onToggleSaved || onMenu ? (
             <View style={{ flexDirection: 'row' }}>
-              {onToggleSaved ? <IconButton side="left" name={saved ? 'star' : 'star-outline'} label={saved ? '담기 해제' : '질문 담기'} selected={saved} onPress={onToggleSaved} /> : null}
-              {onMenu ? <IconButton side="right" name="meatball" label="질문 메뉴" onPress={onMenu} /> : null}
+              {onToggleSaved ? <CardIconButton side="left" name={saved ? 'star' : 'star-outline'} label={saved ? '담기 해제' : '질문 담기'} selected={saved} onPress={onToggleSaved} /> : null}
+              {onMenu ? <CardIconButton side="right" name="meatball" label="질문 메뉴" onPress={onMenu} /> : null}
             </View>
           ) : null}
         </View>

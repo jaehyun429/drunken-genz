@@ -11,12 +11,14 @@ import {
   Box, Chip, ChipWrap, Field, Hint, LinkText, Panel, RadioRow, ScreenHeader, Section, Sheet, SubLabel, TagBar, Toast, TypeTag, WireButton,
 } from '@/ui/wire';
 
+import { BlockSection } from './gallery/BlockSection';
 import { ButtonSection } from './gallery/ButtonSection';
 import { BadgeSection, CardSection } from './gallery/CardSection';
 import { ChipSection } from './gallery/ChipSection';
 import { FieldSection } from './gallery/FieldSection';
 import { Group, LONG, noop } from './gallery/Group';
 import { HeaderSection } from './gallery/HeaderSection';
+import { OverlaySection, ToastSection } from './gallery/OverlaySection';
 import { SelectionSection } from './gallery/SelectionSection';
 
 const { spacing, radius } = primitive;
@@ -30,6 +32,9 @@ const PARTS = [
   { key: 'badge', label: '배지', Section: BadgeSection },
   { key: 'card', label: '카드', Section: CardSection },
   { key: 'header', label: '머리·탭바', Section: HeaderSection },
+  { key: 'block', label: '블록 카드', Section: BlockSection },
+  { key: 'overlay', label: '시트·확인 창', Section: OverlaySection },
+  { key: 'toast', label: '토스트', Section: ToastSection },
 ] as const;
 
 const TABS = [
