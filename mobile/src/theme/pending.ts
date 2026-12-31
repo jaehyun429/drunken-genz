@@ -21,4 +21,8 @@ export const pending = {
     },
   },
   divider: neutral[200],
+  // 체크박스 모서리: 피그마 값 5 (118:393). 모서리 토큰은 8 부터라 이름이 없음
+  checkboxRadius: 5,
+  // 토글: 피그마가 원재료 색을 바로 씀 (116:2523)
+  toggle: { on: token.button.primary, off: neutral[300], thumb: neutral[0] },
 } as const;

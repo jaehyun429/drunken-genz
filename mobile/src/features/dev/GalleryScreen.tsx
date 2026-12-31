@@ -15,6 +15,7 @@ import { ButtonSection } from './gallery/ButtonSection';
 import { ChipSection } from './gallery/ChipSection';
 import { FieldSection } from './gallery/FieldSection';
 import { Group, LONG, noop } from './gallery/Group';
+import { SelectionSection } from './gallery/SelectionSection';
 
 const { spacing, radius } = primitive;
 
@@ -23,6 +24,7 @@ const PARTS = [
   { key: 'button', label: '버튼', Section: ButtonSection },
   { key: 'chip', label: '칩', Section: ChipSection },
   { key: 'field', label: '입력칸', Section: FieldSection },
+  { key: 'select', label: '체크·토글', Section: SelectionSection },
 ] as const;
 
 const TABS = [
