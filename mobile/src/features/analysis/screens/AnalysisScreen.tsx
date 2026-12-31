@@ -1,10 +1,7 @@
-// /analysis — 분석 view (ANA-01). 로직은 useAnalysisScreen — 디자인(P3)이 오면 이 파일만 갈아엎는다
-import { ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
+// /analysis — 분석 view (ANA-01). 로직은 useAnalysisScreen. 시안 없음 — 부품·토큰으로 (P3 12/31)
+import { ButtonRow, Header, LabeledText, Result, Screen, ScreenScroll, SegmentedControl, Skeleton, Stack, Surface, TextArea, TextButton, Txt } from '@/components';
 import { ANALYSIS_EDIT_MAX, ANALYSIS_MIN_RECORDS } from '@/constants/limits';
 import type { Pattern } from '@/models';
-import { Box, Chip, Field, Hint, LinkText, ScreenHeader, SubLabel, WIRE, WireButton } from '@/ui/wire';
 
 import { useAnalysisScreen } from '../useAnalysisScreen';
 import { AI_SCOPE, criteriaRetryLabel, criteriaStatus, criteriaTexts, feedbackLabel, patternText, reaskLabel } from '../view';
@@ -15,63 +12,83 @@ export function AnalysisScreen() {
   const s = useAnalysisScreen();
   const a = s.a;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: WIRE.white }} edges={['top', 'bottom']}>
-      <ScreenHeader title="분석" onBack={s.back} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        {s.analysis.isPending ? <Text style={{ color: WIRE.sub }}>기록을 살펴보는 중이에요… 처음엔 30초쯤 걸릴 수 있어요</Text> : null}
-        {s.loadError ? (
-          <Box>
-            <Hint>{s.loadError}</Hint>
-            <WireButton title="다시 시도" kind="secondary" onPress={() => s.analysis.refetch()} />
-          </Box>
+    <Screen>
+      <Header title="분석" onBack={s.back} />
+      <ScreenScroll gap={5}>
+        {s.analysis.isPending ? (
+          <>
+            <Txt color="secondary">기록을 살펴보는 중이에요… 처음엔 30초쯤 걸릴 수 있어요</Txt>
+            <Skeleton />
+          </>
         ) : null}
+        {s.loadError ? <Result type="error" title="분석을 못 불러왔어요" description={s.loadError} action={{ label: '다시 시도', onPress: () => void s.analysis.refetch() }} /> : null}
         {a?.locked ? (
           // 잠김: 화면 안에서 보여줌 (ROUTING ANA-01, redirect 안 함)
-          <Box>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: WIRE.ink }}>기록이 {ANALYSIS_MIN_RECORDS}개 모이면 열려요</Text>
-            <Text style={{ color: WIRE.sub }}>지금 {a.recordCount}개 · 경험과 회차 기록을 함께 세요</Text>
-            <WireButton title="기록하기" onPress={s.newRecord} />
-          </Box>
+          <Result
+            icon="lock"
+            title={`기록이 ${ANALYSIS_MIN_RECORDS}개 모이면 열려요`}
+            description={`지금 ${a.recordCount}개 · 경험과 회차 기록을 함께 세요`}
+            action={{ label: '기록하기', onPress: s.newRecord }}
+          />
         ) : null}
         {a && !a.locked ? (
           <>
             {/* ANA-01-① AI 사용 범위 배너 + 자세히(ANA-01a) */}
-            <Box soft>
-              <Text style={{ color: WIRE.ink }}>{AI_SCOPE.summary(a.recordCount)}</Text>
-              <LinkText title={s.scopeOpen ? '접기' : '자세히'} onPress={s.toggleScope} />
+            <Surface tone="blue">
+              <Txt>{AI_SCOPE.summary(a.recordCount)}</Txt>
+              <TextButton size="small" label={s.scopeOpen ? '접기' : '자세히'} accessibilityLabel={s.scopeOpen ? 'AI가 읽은 것 접기' : 'AI가 읽은 것 자세히'} onPress={s.toggleScope} />
               {s.scopeOpen ? (
-                <View style={{ gap: 4 }}>
-                  <SubLabel>읽은 것</SubLabel>
-                  {AI_SCOPE.used.map((t) => <Text key={t} style={{ color: WIRE.ink }}>· {t}</Text>)}
-                  <SubLabel>읽지 않은 것</SubLabel>
-                  {AI_SCOPE.unused.map((t) => <Text key={t} style={{ color: WIRE.ink }}>· {t}</Text>)}
+                <Stack gap={3}>
+                  <ScopeList title="읽은 것" items={AI_SCOPE.used} />
+                  <ScopeList title="읽지 않은 것" items={AI_SCOPE.unused} />
                   {/* TODO(기획·재현): 원문을 분석에서 빼는 옵션 (ANA-01a-①) — 서버에 옵션 없음 */}
-                </View>
+                </Stack>
               ) : null}
-            </Box>
-            <View style={{ gap: 4 }}>
-              <Text style={{ fontSize: 20, fontWeight: '700', color: WIRE.ink }}>되풀이되는 선택</Text>
-              <Text style={{ color: WIRE.sub }}>기록 {a.recordCount}개에서 두 번 이상 보인 것만 골랐어요</Text>
-            </View>
+            </Surface>
+            <Stack gap={1}>
+              <Txt variant="heading3B" accessibilityRole="header">되풀이되는 선택</Txt>
+              <Txt color="secondary">기록 {a.recordCount}개에서 두 번 이상 보인 것만 골랐어요</Txt>
+            </Stack>
             {a.hasNewRecords ? (
-              <Box soft>
-                <Text style={{ color: WIRE.ink }}>새 기록이 있어요. 다시 분석하면 새 기록까지 살펴봐요</Text>
-                <WireButton title={s.busy ? '분석하는 중…' : '다시 분석하기'} kind="secondary" disabled={s.busy} onPress={s.reanalyze} />
-              </Box>
+              <Surface tone="blue" gap={3}>
+                <Txt>새 기록이 있어요. 다시 분석하면 새 기록까지 살펴봐요</Txt>
+                <ButtonRow secondary={{ label: s.busy ? '분석하는 중…' : '다시 분석하기', disabled: s.busy, onPress: s.reanalyze }} />
+              </Surface>
             ) : null}
-            {a.patterns.length === 0 ? <Hint>아직 되풀이되는 선택이 보이지 않아요. 기록이 쌓이면 다시 살펴볼게요</Hint> : null}
+            {a.patterns.length === 0 ? <Txt color="secondary">아직 되풀이되는 선택이 보이지 않아요. 기록이 쌓이면 다시 살펴볼게요</Txt> : null}
             {s.shown.map((p) => (
               <PatternCard key={p.id} p={p} s={s} />
             ))}
-            {s.hiddenCount > 0 || s.showAll ? <LinkText title={s.showAll ? '접기' : `더보기 (${s.hiddenCount})`} onPress={s.toggleShowAll} /> : null}
+            {s.hiddenCount > 0 || s.showAll ? <TextButton label={s.showAll ? '접기' : `더보기 (${s.hiddenCount})`} onPress={s.toggleShowAll} /> : null}
             <CriteriaPart s={s} />
             <NextPart s={s} />
-            {s.actionError ? <Hint>{s.actionError}</Hint> : null}
-            {a.lastUpdated ? <Text style={{ fontSize: 12, color: WIRE.sub }}>마지막 분석 {a.lastUpdated.slice(0, 10)}</Text> : null}
+            {s.actionError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{s.actionError}</Txt> : null}
+            {a.lastUpdated ? <Txt variant="detailM" color="secondary">마지막 분석 {a.lastUpdated.slice(0, 10)}</Txt> : null}
           </>
         ) : null}
-      </ScrollView>
-    </SafeAreaView>
+      </ScreenScroll>
+    </Screen>
+  );
+}
+
+function ScopeList({ title, items }: { title: string; items: readonly string[] }) {
+  return (
+    <Stack gap={1}>
+      <Txt variant="detailB" color="secondary">{title}</Txt>
+      {items.map((t) => (
+        <Txt key={t}>· {t}</Txt>
+      ))}
+    </Stack>
+  );
+}
+
+// 응답한 뒤 한 줄: 상태 + 바꾸기
+function Answered({ text, onReopen }: { text: string; onReopen: () => void }) {
+  return (
+    <Stack row gap={3} align="center">
+      <Txt variant="detailM" color="secondary" flex>{text}</Txt>
+      <TextButton size="small" label="응답 바꾸기" onPress={onReopen} />
+    </Stack>
   );
 }
 
@@ -80,21 +97,22 @@ function PatternCard({ p, s }: { p: Pattern; s: S }) {
   const status = s.reopened.includes(p.id) ? null : feedbackLabel(p);
   const editing = s.editing?.target === p.id;
   return (
-    <Box>
-      {reask ? <Text style={{ fontSize: 13, fontWeight: '600', color: '#5B78B5' }}>{reask}</Text> : null}
-      <Text style={{ fontSize: 17, fontWeight: '600', color: WIRE.ink }}>{patternText(p)}</Text>
-      {p.editedText ? <Text style={{ fontSize: 12, color: WIRE.sub }}>직접 수정</Text> : null}
-      <SubLabel>근거 {p.evidence.length}개</SubLabel>
-      {p.evidence.map((e) => (
-        <LinkText key={`${e.experienceId}-${e.logId ?? ''}`} title={`${e.activityName}${e.logDate ? ` · ${e.logDate} 회차` : ''} ›`} onPress={() => s.openEvidence(e.experienceId)} />
-      ))}
+    <Surface gap={3}>
+      <Stack gap={1}>
+        {reask ? <Txt variant="detailB" color="brand">{reask}</Txt> : null}
+        <Txt variant="heading4B">{patternText(p)}</Txt>
+        {p.editedText ? <Txt variant="detailM" color="secondary">직접 수정</Txt> : null}
+      </Stack>
+      <Stack gap={1}>
+        <Txt variant="detailB" color="secondary">근거 {p.evidence.length}개</Txt>
+        {p.evidence.map((e) => (
+          <TextButton key={`${e.experienceId}-${e.logId ?? ''}`} label={`${e.activityName}${e.logDate ? ` · ${e.logDate} 회차` : ''}`} showChevron onPress={() => s.openEvidence(e.experienceId)} />
+        ))}
+      </Stack>
       {editing ? (
         <EditBox s={s} />
       ) : status ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Text style={{ color: WIRE.sub }}>{status}</Text>
-          <LinkText title="응답 바꾸기" onPress={() => s.reopen(p.id)} />
-        </View>
+        <Answered text={status} onReopen={() => s.reopen(p.id)} />
       ) : (
         <Answers
           disabled={s.busy}
@@ -104,7 +122,7 @@ function PatternCard({ p, s }: { p: Pattern; s: S }) {
           onLater={() => s.respond(p.id, 'later')}
         />
       )}
-    </Box>
+    </Surface>
   );
 }
 
@@ -115,46 +133,50 @@ function CriteriaPart({ s }: { s: S }) {
   if (!t.exists)
     // 패턴 2개 미만이거나 못 찾음 → 칸 없음. 방금 '아니에요'로 새 문장을 못 찾았으면 안내만 (ANA-01-④)
     return s.retryEmpty ? (
-      <Box soft>
-        <Text style={{ color: WIRE.sub }}>지금 기록으로는 새 문장을 만들기 어려워요. 기록이 늘면 다시 만들어요</Text>
-      </Box>
+      <Surface tone="blue">
+        <Txt color="secondary">지금 기록으로는 새 문장을 만들기 어려워요. 기록이 늘면 다시 만들어요</Txt>
+      </Surface>
     ) : null;
   const status = s.reopened.includes('criteria') ? null : criteriaStatus(c);
   const editing = s.editing?.target === 'criteria';
+  const edited = s.criteriaTab === 'private' ? c.editedPrivate : c.editedPublic;
   return (
-    <Box soft>
-      <Text style={{ fontSize: 18, fontWeight: '700', color: WIRE.ink }}>나의 선택 기준</Text>
-      {/* 나만 보기 / 공개용 탭 (ANA-01-④). 공개용은 내보내기의 '공개용 분석 문장'에 쓰임 */}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Chip label="나만 보기" selected={s.criteriaTab === 'private'} onPress={() => s.setCriteriaTab('private')} />
-        <Chip label="공개용" selected={s.criteriaTab === 'public'} onPress={() => s.setCriteriaTab('public')} />
-      </View>
-      <Text style={{ fontSize: 16, color: WIRE.ink }}>{(s.criteriaTab === 'private' ? t.private : t.public) ?? '이 문장은 아직 없어요'}</Text>
-      {s.criteriaTab === 'public' ? <Text style={{ fontSize: 12, color: WIRE.sub }}>공개 전에 다시 확인해요 · 내보내기에 쓰여요</Text> : null}
-      {(s.criteriaTab === 'private' ? c.editedPrivate : c.editedPublic) ? <Text style={{ fontSize: 12, color: WIRE.sub }}>직접 수정</Text> : null}
-      <Text style={{ fontSize: 12, color: WIRE.sub }}>{criteriaRetryLabel(c)}</Text>
-      {editing ? (
-        <EditBox s={s} withPublic={t.public != null} />
-      ) : status && !c.reask ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Text style={{ flex: 1, color: WIRE.sub }}>{status}</Text>
-          <LinkText title="응답 바꾸기" onPress={() => s.reopen('criteria')} />
-        </View>
-      ) : (
-        <>
-          {status ? <Text style={{ fontSize: 13, fontWeight: '600', color: '#5B78B5' }}>{status}</Text> : null}
-          <Answers
-            disabled={s.busy}
-            onYes={() => s.respondCriteria('yes')}
-            onEdit={() => s.startEdit('criteria', t.private ?? '', t.public ?? undefined)}
-            onNo={s.retryCriteria}
-            noLabel="아니에요 (새 문장)"
-            noDisabled={c.retryLeft <= 0}
-            onLater={() => s.respondCriteria('later')}
-          />
-        </>
-      )}
-    </Box>
+    <Stack gap={3}>
+      <Txt variant="heading3B" accessibilityRole="header">나의 선택 기준</Txt>
+      {/* 나만 보기 / 공개용 (ANA-01-④). 공개용은 내보내기의 '공개용 분석 문장'에 쓰임 */}
+      <SegmentedControl
+        items={[
+          { key: 'private', label: '나만 보기' },
+          { key: 'public', label: '공개용' },
+        ]}
+        selected={s.criteriaTab}
+        onChange={(key) => s.setCriteriaTab(key === 'public' ? 'public' : 'private')}
+      />
+      <Surface gap={3}>
+        <Txt variant="heading4B">{(s.criteriaTab === 'private' ? t.private : t.public) ?? '이 문장은 아직 없어요'}</Txt>
+        <Txt variant="detailM" color="secondary">
+          {[edited ? '직접 수정' : null, criteriaRetryLabel(c), s.criteriaTab === 'public' ? '공개 전에 다시 확인해요 · 내보내기에 쓰여요' : null].filter(Boolean).join(' · ')}
+        </Txt>
+        {editing ? (
+          <EditBox s={s} withPublic={t.public != null} />
+        ) : status && !c.reask ? (
+          <Answered text={status} onReopen={() => s.reopen('criteria')} />
+        ) : (
+          <>
+            {status ? <Txt variant="detailB" color="brand">{status}</Txt> : null}
+            <Answers
+              disabled={s.busy}
+              onYes={() => s.respondCriteria('yes')}
+              onEdit={() => s.startEdit('criteria', t.private ?? '', t.public ?? undefined)}
+              onNo={s.retryCriteria}
+              noLabel="아니에요 (새 문장)"
+              noDisabled={c.retryLeft <= 0}
+              onLater={() => s.respondCriteria('later')}
+            />
+          </>
+        )}
+      </Surface>
+    </Stack>
   );
 }
 
@@ -163,57 +185,37 @@ function NextPart({ s }: { s: S }) {
   const qs = s.a!.savedQuestions;
   if (!qs.length) return null;
   return (
-    <View style={{ gap: 8 }}>
-      <Text style={{ fontSize: 18, fontWeight: '700', color: WIRE.ink }}>다음에 해볼 것</Text>
+    <Stack gap={3}>
+      <Txt variant="heading3B" accessibilityRole="header">다음에 해볼 것</Txt>
       {qs.map((q) => (
-        <Box key={q.id}>
-          <Text style={{ color: WIRE.ink }}>{q.text}</Text>
-          {q.sourceActivityName ? <Text style={{ fontSize: 12, color: WIRE.sub }}>「{q.sourceActivityName}」에서</Text> : null}
-          <LinkText title="관련 경험 보기 ›" onPress={() => s.openRelated(q.id)} />
-        </Box>
+        <Surface key={q.id}>
+          <LabeledText label={q.sourceActivityName ? `「${q.sourceActivityName}」에서` : '담은 질문'} values={[q.text]} />
+          <TextButton label="관련 경험 보기" showChevron onPress={() => s.openRelated(q.id)} />
+        </Surface>
       ))}
-    </View>
+    </Stack>
   );
 }
 
 function Answers(props: { disabled: boolean; onYes: () => void; onEdit: () => void; onNo: () => void; onLater: () => void; noLabel?: string; noDisabled?: boolean }) {
   return (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <WireButton title="맞아요" disabled={props.disabled} onPress={props.onYes} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <WireButton title="수정할게요" kind="secondary" disabled={props.disabled} onPress={props.onEdit} />
-        </View>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <WireButton title={props.noLabel ?? '아니에요'} kind="secondary" disabled={props.disabled || props.noDisabled} onPress={props.onNo} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <WireButton title="아직 모르겠어요" kind="secondary" disabled={props.disabled} onPress={props.onLater} />
-        </View>
-      </View>
-    </View>
+    <Stack gap={2}>
+      <ButtonRow secondary={{ label: '수정할게요', disabled: props.disabled, onPress: props.onEdit }} primary={{ label: '맞아요', disabled: props.disabled, onPress: props.onYes }} />
+      <Stack row gap={5} justify="center">
+        <TextButton label={props.noLabel ?? '아니에요'} disabled={props.disabled || props.noDisabled} onPress={props.onNo} />
+        <TextButton label="아직 모르겠어요" disabled={props.disabled} onPress={props.onLater} />
+      </Stack>
+    </Stack>
   );
 }
 
 function EditBox({ s, withPublic }: { s: S; withPublic?: boolean }) {
   const e = s.editing!;
   return (
-    <View style={{ gap: 8 }}>
-      <Field value={e.text} onChangeText={s.setEditText} maxLength={ANALYSIS_EDIT_MAX} placeholder={`${ANALYSIS_EDIT_MAX}자까지`} invalid={!!s.editError} />
-      {withPublic ? <Field value={e.publicText ?? ''} onChangeText={s.setEditPublicText} maxLength={ANALYSIS_EDIT_MAX} placeholder="공개용 문장" /> : null}
-      {s.editError ? <Hint>{s.editError}</Hint> : null}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <WireButton title="저장" disabled={s.busy} onPress={s.saveEdit} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <WireButton title="취소" kind="secondary" onPress={s.cancelEdit} />
-        </View>
-      </View>
-    </View>
+    <Stack gap={2}>
+      <TextArea value={e.text} onChangeText={s.setEditText} maxLength={ANALYSIS_EDIT_MAX} accessibilityLabel="고칠 문장" placeholder={`${ANALYSIS_EDIT_MAX}자까지`} error={s.editError} />
+      {withPublic ? <TextArea value={e.publicText ?? ''} onChangeText={s.setEditPublicText} maxLength={ANALYSIS_EDIT_MAX} label="공개용 문장" placeholder="공개용 문장" /> : null}
+      <ButtonRow secondary={{ label: '취소', onPress: s.cancelEdit }} primary={{ label: '저장', disabled: s.busy, onPress: s.saveEdit }} />
+    </Stack>
   );
 }
