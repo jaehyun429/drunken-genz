@@ -7,7 +7,7 @@
 ## 1. 원칙
 
 1. **view 만 바꾼다.** 로직 훅(`use…`)은 그대로 (ROADMAP 2.9). 디자인 때문에 훅을 고쳐야 하면 멈추고 묻는다
-2. **색·글자·간격은 `@/theme` 에서만.** 직접 쓰면 lint 가 경고 (`local/no-hardcoded-style`)
+2. **색·글자·간격은 `@/theme` 에서만.** 직접 쓰면 lint 에러 (`local/no-hardcoded-style`, 12/31). 예외는 홈·보관소 블록 파일 5개뿐 — 시안 입힐 때 `eslint.config.js` 에서 지움
 3. **부품 먼저, 화면은 조립.** 화면을 만들다 부품이 부족하면 부품부터 (ROADMAP P4)
 4. **피그마에 없는 건 만들지 않는다.** 임시값은 `TODO(디자인)` + `팀_질문.md` 명금 절
 5. **시안이 없는 화면은 레이아웃만** (루트 CLAUDE.md 13장)
@@ -42,7 +42,7 @@
 
 순서: 버튼 → 칩 → 입력칸 → 카드 → 시트·확인 창 → 토스트 → 빈 상태. 목록과 피그마 대조는 [`design/부품_대조.md`](design/부품_대조.md).
 
-새 부품은 `@/components` 에서 가져온다 (옛 `@/ui/wire` 는 화면 교체 때 없앰). 이 폴더는 색·크기를 직접 쓰면 lint 에러. 아이콘은 `<Icon name>` 만 쓰고, 추가는 SVG 를 `assets/icons/svg` 에 넣고 `npm run icons:gen`.
+새 부품은 `@/components` 에서 가져온다 (옛 `@/ui/wire` 는 화면 교체 때 없앰). 아이콘은 `<Icon name>` 만 쓰고, 추가는 SVG 를 `assets/icons/svg` 에 넣고 `npm run icons:gen`.
 
 부품 하나 끝내는 기준: 갤러리에 모든 상태 · 긴 글자/빈 값에도 안 깨짐 · 토큰만 사용 · 누르는 곳 44pt 이상 · 스크린리더 이름 · 피그마 스크린샷과 차이 기록
 

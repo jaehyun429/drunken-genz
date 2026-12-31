@@ -122,8 +122,9 @@ function reason(error: unknown): string {
 }
 
 // 내 profile 행이 있는지 (본인 행만 읽힘 — RLS). 읽기만
+// queryClient 를 거치지 않는 유일한 읽기 → 다시 시도(3번, 1·2·4초)를 여기서만 켠다 (기본은 supabase.ts 에서 끔). 없으면 한 번만 삐끗해도 '연결 실패' 화면
 async function hasProfile(userId: string): Promise<boolean> {
-  const row = unwrapDbMaybe(await getDb().from('profile').select('user_id').eq('user_id', userId).maybeSingle());
+  const row = unwrapDbMaybe(await getDb().from('profile').select('user_id').eq('user_id', userId).maybeSingle().retry(true));
   return row !== null;
 }
 

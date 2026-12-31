@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.78 · 최종 갱신: 2026-12-31
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.79 · 최종 갱신: 2026-12-31
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -336,7 +336,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 - [x] **T2** (12/31) SUIT Medium·Bold 고정 파일 + `expo-font` (실행 중 `useFonts`), 다 불러올 때까지 세션 확인과 같은 로딩 화면, 실패하면 기본 글꼴
   - **실제 경로**: `assets/fonts/SUIT-{Medium,Bold}.ttf` (sun-typeface/SUIT v2.0.5, 파일당 약 590KB, 고치지 않은 원본) + 라이선스 `assets/fonts/OFL.txt` (OFL 1.1 — 앱에 넣어 배포 가능, 라이선스 글 같이 두기) · `src/theme/fonts.ts` · `app/_layout.tsx`
   - **굵기는 fontWeight 가 아니라 fontFamily** (`SUIT-Bold`). 다른 굵기가 필요하면 파일 + `FONT_SOURCES` + `gen-tokens.js FONT_FILES`
-  - **다시 빌드 필요 없음**: expo-font 네이티브는 expo 안에 이미 있음 (12/29 개발 빌드 그대로 에뮬레이터에서 SUIT 확인). `expo install` 이 `app.json` 에 넣은 플러그인은 뺌 (빌드 때 글꼴을 박는 방식일 때만 필요). release 빌드에서는 아직 확인 안 함 → 다음 release 한 바퀴 때 글꼴도 보기
+  - **다시 빌드 필요 없음**: expo-font 네이티브는 expo 안에 이미 있음 (12/29 개발 빌드 그대로 에뮬레이터에서 SUIT 확인). `expo install` 이 `app.json` 에 넣은 플러그인은 뺌 (빌드 때 글꼴을 박는 방식일 때만 필요). release 빌드에서도 확인 (12/31)
 - [x] **T3** (12/31) 개발용 갤러리 `/dev/gallery` (`__DEV__`에서만) — 탭 4개: 부품(지금 `wire.tsx` 부품 전부·상태별) / 색 / 글자 / 간격·그림자. 화면 `src/features/dev/GalleryScreen.tsx`. 여는 법: `adb shell am start -a android.intent.action.VIEW -d "drunkengenz://dev/gallery"`
 - [x] **T3b** (12/31) 색·크기 직접 쓰기 lint `local/no-hardcoded-style` (`eslint-rules.js`, 테스트 `eslint-rules.test.js`) — 지금은 warn, 파일마다 한 줄(색 N개·크기 N개). 대상 `app`·`src/features`·`src/ui` 의 tsx. 처음 44개 파일. 와이어프레임을 다 바꾸면 error 로
 - [x] **T0** (12/31) `docs/CLAUDE_DESIGN.md` 초안 · `docs/design/FIGMA_구조.md`(화면)·`부품_대조.md`(부품) 앱 쪽 칸 · 명금님 질문 M-07~M-11
@@ -435,6 +435,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-31 | v2.0.79: 하드코딩 lint error (예외 5개), 진짜 데이터·비행기 모드·release 한 바퀴(글꼴·아이콘·3D·PDF 통과), 오프라인 에러 50초 → 5초 (재시도 겹침), 아이폰은 Expo Go 로 확인 |
 | 2026-12-31 | v2.0.78: P3-T5 화면을 새 부품으로 (영역 6개, 하드코딩 경고 44 → 5), 옛 부품은 홈만 |
 | 2026-12-31 | v2.0.77: P3 T4 — 공통 부품·아이콘(`src/components/`), 갤러리 '새 부품' 탭, 피그마 대조 표 |
 | 2026-12-31 | v2.0.76: P3 T3c — 피그마 구조 파악(화면·부품 대조, 주석 요약), 명금님 질문 M-12~M-16 |
