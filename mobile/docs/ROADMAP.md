@@ -331,7 +331,8 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 
 **목표:** 화면을 만들 때 필요한 부품이 전부 미리 있다. 화면 작업은 조립만.
 
-- [ ] **T1** Figma `get_variable_defs`로 토큰 → `src/theme/` (1층 primitive / 2층 semantic). CLAUDE_DESIGN 2장
+- [x] **T1** (12/31) 피그마 변수 JSON → `src/theme/` (1층 primitive / 2층 token). CLAUDE_DESIGN 2장. MCP `get_variable_defs` 대신 명금님이 주는 JSON 이 원본
+  - **실제 경로**: 원본 `design/tokens/figma-variables_v{N}.json`(가장 큰 N) · `npm run tokens:gen` = `scripts/gen-tokens.js` → `src/theme/tokens.ts`(손으로 안 고침) + 바뀐 토큰 목록(비교 기준 `design/tokens/last-generated.json`) · 임시 용도 토큰 `src/theme/pending.ts`(TODO(디자인)) · 가져올 땐 `@/theme` · 테스트 `scripts/gen-tokens.test.js` (tokens.ts 가 원본과 다르면 실패)
 - [ ] **T2** SUIT 폰트 굵기별 정적 파일 + `expo-font`, 로딩 전 스플래시 유지
 - [ ] **T3** 개발용 갤러리 `app/dev/gallery.tsx` (`__DEV__`에서만)
 - [ ] **T4~** 부품 (CLAUDE_DESIGN 4장 순서, 부품 1~2개 = Task 1개): Button · Icon · Chip · Card · Header · TabBar · BottomSheet · BlockTag · LockedCard · Check · `<Unavailable />` · 빈 상태 · 로딩

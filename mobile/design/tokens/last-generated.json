@@ -1,0 +1,197 @@
+{
+  "source": "figma-variables_v1.json",
+  "values": {
+    "Service System:spacing-1": 4,
+    "Service System:spacing-2": 8,
+    "Service System:spacing-3": 12,
+    "Service System:spacing-4": 16,
+    "Service System:spacing-5": 20,
+    "Service System:spacing-7": 32,
+    "Primitives:color/blue/100": "#E1EBF8",
+    "Primitives:color/blue/200": "#A2B9DC",
+    "Primitives:color/blue/300": "#6184BD",
+    "Primitives:color/neutral/0": "#FFFFFF",
+    "Primitives:color/blue/400": "#485F84",
+    "Primitives:color/neutral/100": "#F8F8F8",
+    "Primitives:color/neutral/200": "#E4E4E4",
+    "Primitives:color/neutral/300": "#BDBDBD",
+    "Primitives:color/neutral/400": "#A4A4A4",
+    "Primitives:color/neutral/500": "#8A8A8A",
+    "Primitives:color/neutral/600": "#222222",
+    "Primitives:color/yellow/100": "#F9D18B",
+    "Primitives:color/yellow/200": "#F0AA4E",
+    "Primitives:color/yellow/300": "#C2893F",
+    "Primitives:color/purple/200": "#9F4EF0",
+    "Primitives:color/purple/100": "#D9C5FF",
+    "Primitives:color/purple/300": "#8A38F5",
+    "Primitives:color/red/100": "#ECB2AB",
+    "Primitives:color/brown/100": "#C9B8A7",
+    "Primitives:color/brown/200": "#A38672",
+    "Primitives:color/brown/300": "#756052",
+    "Primitives:spacing/spacing-1": 4,
+    "Primitives:spacing/spacing-2": 8,
+    "Primitives:spacing/spacing-3": 12,
+    "Primitives:spacing/spacing-4": 16,
+    "Primitives:spacing/spacing-5": 20,
+    "Primitives:spacing/spacing-6": 24,
+    "Primitives:spacing/spacing-7": 28,
+    "Primitives:border-radius/radius-1": 8,
+    "Primitives:border-radius/radius-2": 12,
+    "Primitives:border-radius/radius-3": 20,
+    "Primitives:border-radius/radius-full": 100,
+    "Primitives:color/red/200": "#F06F61",
+    "Primitives:color/red/300": "#C15043",
+    "Primitives:color/red/400": "#943E34",
+    "Primitives:spacing-1/2": 2,
+    "Primitives:color/brown/0": "#E1CAB3",
+    "Tokens:surface/primary": "#F8F8F8",
+    "Tokens:border/default/color": "#BDBDBD",
+    "Tokens:text/primary": "#222222",
+    "Tokens:border/default/weight": 1,
+    "Tokens:text/secondary": "#8A8A8A",
+    "Tokens:text/contrast": "#F8F8F8",
+    "Tokens:icon/primary": "#222222",
+    "Tokens:icon/secondary": "#8A8A8A",
+    "Tokens:icon/contrast": "#F8F8F8",
+    "Tokens:icon/brand": "#6184BD",
+    "Tokens:text/brand": "#6184BD",
+    "Tokens:button/primary": "#6184BD",
+    "Tokens:button/primary-pressed": "#485F84",
+    "Tokens:button/secondary": "#FFFFFF",
+    "Tokens:button/secondary-pressed": "#E4E4E4",
+    "Tokens:button/accent": "#C15043",
+    "Tokens:button/accent-pressed": "#943E34",
+    "Tokens:border/brand/color": "#6184BD",
+    "Tokens:border/brand/weight": 1.5,
+    "Tokens:field/background": "#F8F8F8",
+    "Tokens:field/background-focused": "#E1EBF8",
+    "Tokens:toast/background": "#8A8A8A",
+    "Tokens:toast/background-blue": "#6184BD",
+    "Tokens:menu/item/background-color": "#F8F8F8",
+    "Tokens:card/background": "#F8F8F8",
+    "Tokens:block-modal/background": "#F8F8F8",
+    "Typography:Text font/Heading1-B": {
+      "fontFamily": "SUIT-Bold",
+      "fontSize": 32,
+      "lineHeight": 38,
+      "letterSpacing": 0
+    },
+    "Typography:Text font/Heading2-B": {
+      "fontFamily": "SUIT-Bold",
+      "fontSize": 28,
+      "lineHeight": 34,
+      "letterSpacing": 0
+    },
+    "Typography:Text font/Heading3-B": {
+      "fontFamily": "SUIT-Bold",
+      "fontSize": 22,
+      "lineHeight": 26,
+      "letterSpacing": 0
+    },
+    "Typography:Text font/Heading3-M": {
+      "fontFamily": "SUIT-Medium",
+      "fontSize": 22,
+      "lineHeight": 26,
+      "letterSpacing": 0
+    },
+    "Typography:Text font/Heading4-B": {
+      "fontFamily": "SUIT-Bold",
+      "fontSize": 18,
+      "lineHeight": 22,
+      "letterSpacing": 0
+    },
+    "Typography:Text font/Heading4-M": {
+      "fontFamily": "SUIT-Medium",
+      "fontSize": 18,
+      "lineHeight": 22,
+      "letterSpacing": 0
+    },
+    "Typography:Text font/Body-B": {
+      "fontFamily": "SUIT-Bold",
+      "fontSize": 14,
+      "lineHeight": 18,
+      "letterSpacing": 0
+    },
+    "Typography:Text font/Body-M": {
+      "fontFamily": "SUIT-Medium",
+      "fontSize": 14,
+      "lineHeight": 18,
+      "letterSpacing": 0
+    },
+    "Typography:Text font/Detail-B": {
+      "fontFamily": "SUIT-Bold",
+      "fontSize": 12,
+      "lineHeight": 14,
+      "letterSpacing": 0
+    },
+    "Typography:Text font/Detail-M": {
+      "fontFamily": "SUIT-Medium",
+      "fontSize": 12,
+      "lineHeight": 14,
+      "letterSpacing": 0
+    },
+    "Typography:Button font/Large": {
+      "fontFamily": "SUIT-Bold",
+      "fontSize": 16,
+      "lineHeight": 20,
+      "letterSpacing": 0
+    },
+    "Typography:Button font/Medium": {
+      "fontFamily": "SUIT-Bold",
+      "fontSize": 14,
+      "lineHeight": 18,
+      "letterSpacing": 0
+    },
+    "Typography:Button font/Small": {
+      "fontFamily": "SUIT-Bold",
+      "fontSize": 12,
+      "lineHeight": 14,
+      "letterSpacing": 0
+    },
+    "Typography:Button font/Tiny": {
+      "fontFamily": "SUIT-Bold",
+      "fontSize": 10,
+      "lineHeight": 12,
+      "letterSpacing": 0
+    },
+    "Effects:scroll-blur": {
+      "blurRadius": 18.7
+    },
+    "Effects:elevation/100": {
+      "boxShadow": [
+        {
+          "offsetX": 0,
+          "offsetY": 1,
+          "blurRadius": 3,
+          "spreadDistance": 0,
+          "color": "rgba(0, 0, 0, 0.15)"
+        },
+        {
+          "offsetX": 0,
+          "offsetY": 1,
+          "blurRadius": 2,
+          "spreadDistance": 0,
+          "color": "rgba(0, 0, 0, 0.3)"
+        }
+      ]
+    },
+    "Effects:elevation/200": {
+      "boxShadow": [
+        {
+          "offsetX": 0,
+          "offsetY": 1,
+          "blurRadius": 3,
+          "spreadDistance": 0,
+          "color": "rgba(0, 0, 0, 0.3)"
+        },
+        {
+          "offsetX": 0,
+          "offsetY": 4,
+          "blurRadius": 8,
+          "spreadDistance": 0,
+          "color": "rgba(0, 0, 0, 0.15)"
+        }
+      ]
+    }
+  }
+}
