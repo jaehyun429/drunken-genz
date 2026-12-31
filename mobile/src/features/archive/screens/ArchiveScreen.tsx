@@ -249,7 +249,7 @@ function SavedPart({ a }: { a: A }) {
                   linkedTitle={linked}
                   memo={memo.note || null}
                   saved={q.saved}
-                  onToggleSaved={q.saved && !update.isPending ? () => update.mutate({ id: q.id, patch: { saved: false } }) : undefined}
+                  onToggleSaved={q.saved ? () => (update.isPending ? undefined : update.mutate({ id: q.id, patch: { saved: false } })) : undefined}
                 />
                 {memo.tried ? <Txt variant="detailM" color="secondary">해봤어요 답 · {memo.tried}</Txt> : null}
                 {!linked ? (

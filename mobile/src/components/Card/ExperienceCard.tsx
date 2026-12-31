@@ -19,6 +19,8 @@ export type ExperienceCardProps = {
   /** 쓰다 만 기록일 때 안내. 예) 완성되지 않은 기록이에요 */
   draftStatus?: string;
   metadata?: string;
+  /** 본인이 쓴 한 줄 (남의 경험 카드, 임시 M-16) */
+  quote?: string | null;
   onPress: () => void;
   accessibilityLabel?: string;
   /** 있으면 › 대신 ⋯ (피그마 카드엔 없음 — 보관소 리스트의 메뉴, M-14 ④) */
@@ -27,7 +29,7 @@ export type ExperienceCardProps = {
   link?: { label: string; onPress: () => void };
 };
 
-export function ExperienceCard({ title, status, badges, draftStatus, metadata, onPress, accessibilityLabel, onMenu, link }: ExperienceCardProps) {
+export function ExperienceCard({ title, status, badges, draftStatus, metadata, quote, onPress, accessibilityLabel, onMenu, link }: ExperienceCardProps) {
   const small = [typography.textFont.detailM, { color: token.text.secondary }];
   const box = { borderRadius: radius[2], borderWidth: token.border.default.weight, borderColor: token.border.default.color } as const;
   const split = !!(onMenu || link);
@@ -58,6 +60,7 @@ export function ExperienceCard({ title, status, badges, draftStatus, metadata, o
             {badges ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] }}>{badges}</View> : null}
           </>
         )}
+        {quote ? <Text style={[typography.textFont.bodyM, { color: token.text.primary }]}>{quote}</Text> : null}
         {metadata ? <Text style={small}>{metadata}</Text> : null}
       </View>
       {onMenu ? null : <Icon name="chevron-right" color={token.icon.secondary} />}
