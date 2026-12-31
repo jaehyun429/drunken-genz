@@ -44,51 +44,51 @@
 
 ## 2. 화면 표
 
-- **앱 상태**: `와이어` = 로직 끝, 회색 와이어프레임 (view 만 바꾸면 됨) / `뼈대` = 개발용 간판이거나 응답을 글자로 보여주는 화면
+- **앱 상태**: `새 부품` = 새 부품·토큰으로 바꿈 (12/31 P3-T5. 시안이 오면 배치를 다시 맞춤) / `와이어` = 로직 끝, 회색 와이어프레임 (view 만 바꾸면 됨) / `뼈대` = 개발용 간판이거나 응답을 글자로 보여주는 화면
 - **시안**: `✅ 시안` = 명금님 디자인 / `기획 와이어만` = 기획이 만든 회색 틀(페이지 `1:3`)만 있음, 디자인 전 / `❌ 없음`
 - **상태 프레임**: 로딩·빈 화면·에러·잠김 같은 상태 시안이 있는지
 - view 경로는 `src/features/` 아래
 
 | 화면 ID | 화면 | 주소 | 표시 | view | 앱 상태 | 피그마 프레임 (노드) | 상태 프레임 | 시안 |
 |---|---|---|---|---|---|---|---|---|
-| ❓ | 시작 | `/welcome` | push | `ScreenStub (뼈대)` | 뼈대 | — | — | ❌ 없음 |
-| ❓ | 로그인·가입 | `/login` | push | `auth/screens/LoginScreen` | 와이어 | — | — | ❌ 없음 |
-| PRF-⑨ | 프로필 만들기 (닉네임 필수) | `/onboarding/profile` | push | `profile/screens/OnboardingProfileStub` | 뼈대 | — | — | ❌ 없음 |
+| ❓ | 시작 | `/welcome` | push | `auth/screens/WelcomeScreen` | 새 부품 | — | — | ❌ 없음 |
+| ❓ | 로그인·가입 | `/login` | push | `auth/screens/LoginScreen` | 새 부품 | — | — | ❌ 없음 |
+| PRF-⑨ | 프로필 만들기 (닉네임 필수) | `/onboarding/profile` | push | `profile/screens/OnboardingProfileScreen` | 새 부품 | — | — | ❌ 없음 |
 | HOME-01 | 홈 | `/` | 탭 | `home/screens/HomeScreen` | 와이어 | `165:7700` 01a 잠금(처음 화면) · `165:8000` 01b 잠금 해제 · `165:7817` 01b 최근 경험 고름 · `165:7877`·`171:11035` 01b 더보기(1)(2) · `165:7756` 01c 미뤄둔 경험 · `165:7937` 01 알림 있음 | 선택·잠김·메뉴 있음 / **빈·로딩·에러 없음** | ✅ 시안 |
-| ARC-01/03 | 내 경험 (블록/리스트 · 담은 질문 · 내 분석) | `/archive` | 탭 | `archive/screens/ArchiveScreen` | 와이어 | `165:8154` 01 3D · `165:8418`·`165:8435` 02a 미완성 블록(1)(2) · `165:8452`·`165:8466` 02b 완성 블록(1)(2) · `165:8166`·`165:8206`·`165:8186` 03a 리스트(1)~(3) · `165:8303`·`165:8326`·`165:8349`·`165:8372`·`165:8395` 04 담은 질문(1)~(5) | 선택·메뉴·밀기·필터 있음 / **빈·로딩·에러·장르별 정렬 없음** | ✅ 시안 |
-| ❓ | 탐색 | `/explore` | 탭 | `explore/ExploreScreen` | 와이어 | EXP-01 `3:1128` | 관련 경험 없음 `3:1213` | 기획 와이어만 |
-| PRF | 내 프로필 | `/profile` | 탭 | `profile/screens/MyProfileScreen` | 와이어 | PRF-01 `1:357` | 없음 | 기획 와이어만 |
-| ❓ | 기록 시작 (이어쓰기 확인) | `/record` | 전체 화면 | `record/screens/RecordEntryScreen` | 와이어 | — | — | ❌ 없음 |
-| REC-01 | 활동 찾기 (상태·활동명·공식 활동·기수) | `/record/activity` | 전체 화면 | `record/screens/RecordStepScreen + StepFields` | 와이어 | REC-01 `3:384` | 입력 중 `3:433` · 결과 없음 `3:480` | 기획 와이어만 |
-| REC-02 | 분류 (분야·유형) | `/record/genre` | 전체 화면 | `record/screens/RecordStepScreen + StepFields` | 와이어 | REC-02 `3:521` | 없음 | 기획 와이어만 |
-| REC-03 | 역할·기간·장소 | `/record/role` | 전체 화면 | `record/screens/RecordStepScreen + StepFields` | 와이어 | REC-03 `3:581` | 없음 | 기획 와이어만 |
-| REC-04 | 주로 한 일 (칩 1~3 + 보강 80자) | `/record/did` | 전체 화면 | `record/screens/RecordStepScreen + StepFields` | 와이어 | REC-04 `3:640` | 직접 입력 창 `3:902` | 기획 와이어만 |
-| REC-05 | 조건 | `/record/conditions` | 전체 화면 | `record/screens/RecordStepScreen + StepFields` | 와이어 | REC-05 `3:704` | 없음 | 기획 와이어만 |
-| REC-06 | 상황·감정 | `/record/feelings` | 전체 화면 | `record/screens/RecordStepScreen + StepFields` | 와이어 | REC-06 `3:756` | 없음 | 기획 와이어만 |
-| REC-07 | 한 줄 | `/record/one-liner` | 전체 화면 | `record/screens/RecordStepScreen + StepFields` | 와이어 | REC-07 `3:812` | 없음 | 기획 와이어만 |
-| ❓ | 저장 완료 | `/record/saved` | 투명 모달 | `record/screens/RecordSavedScreen` | 와이어 | REC-07a `3:937` | 없음 | 기획 와이어만 |
-| ARC-? | 경험 상세 | `/experience/[id]` | push | `archive/screens/ExperienceDetailScreen` | 와이어 | REC-09 `3:1054` (진행 중만) | 없음 | 기획 와이어만 |
-| REC-08 | 정리 확인 (+ 더 적어보기) | `/experience/[id]/summarize` | push | `record/screens/RecordReviewScreen` | 와이어 | REC-08 `3:980` | 없음 | 기획 와이어만 |
-| ❓ | 이 경험의 질문 | `/experience/[id]/questions` | push | `question/screens/ExperienceQuestionsStub` | 뼈대 | — | — | ❌ 없음 |
-| PUB-01 | 공개 설정 (범위 → 미리보기·가림 → 확정) | `/experience/[id]/publish` | 모달 | `publish/screens/PublishScreen` | 와이어 | PUB-01 `3:1806` · PUB-02 `3:1858` | 없음 | 기획 와이어만 |
-| ❓ | 회차 기록 | `/experience/[id]/log/new` | 시트 | `archive/screens/LogNewScreen` | 와이어 | — | — | ❌ 없음 |
-| ❓ | 질문 상세 + 관련 경험 | `/question/[id]` | push | `explore/RelatedScreen` | 와이어 | — | — | ❌ 없음 |
-| ❓ | 더 적어보기 답하기 | `/question/[id]/answer` | 시트 | `question/screens/QuestionAnswerScreen` | 와이어 | — | — | ❌ 없음 |
-| EXP-02 | 카드 상세 (Q&A·도움 이유·반응) | `/card/[id]` | push | `cards/screens/CardDetailScreen` | 와이어 | EXP-02 `3:1256` · QA-01 `3:1354` | 없음 | 기획 와이어만 |
-| QA-02 | 질문 남기기 (전체 화면) · 내 질문 수정 ?edit= | `/card/[id]/ask` | 전체 화면 | `qa/screens/QaAskScreen` | 와이어 | QA-02 `3:1551` (모달로 그려짐. 앱은 전체 화면) | 없음 | 기획 와이어만 |
-| QA-03 | 도움이 된 이유 | `/card/[id]/qa/[qaId]/helpful` | 시트 | `qa/screens/HelpfulScreen` | 와이어 | QA-03 `3:1596` | 없음 | 기획 와이어만 |
+| ARC-01/03 | 내 경험 (블록/리스트 · 담은 질문 · 내 분석) | `/archive` | 탭 | `archive/screens/ArchiveScreen` | 새 부품 (블록은 전) | `165:8154` 01 3D · `165:8418`·`165:8435` 02a 미완성 블록(1)(2) · `165:8452`·`165:8466` 02b 완성 블록(1)(2) · `165:8166`·`165:8206`·`165:8186` 03a 리스트(1)~(3) · `165:8303`·`165:8326`·`165:8349`·`165:8372`·`165:8395` 04 담은 질문(1)~(5) | 선택·메뉴·밀기·필터 있음 / **빈·로딩·에러·장르별 정렬 없음** | ✅ 시안 |
+| ❓ | 탐색 | `/explore` | 탭 | `explore/ExploreScreen` | 새 부품 | EXP-01 `3:1128` | 관련 경험 없음 `3:1213` | 기획 와이어만 |
+| PRF | 내 프로필 | `/profile` | 탭 | `profile/screens/MyProfileScreen` | 새 부품 | PRF-01 `1:357` | 없음 | 기획 와이어만 |
+| ❓ | 기록 시작 (이어쓰기 확인) | `/record` | 전체 화면 | `record/screens/RecordEntryScreen` | 새 부품 | — | — | ❌ 없음 |
+| REC-01 | 활동 찾기 (상태·활동명·공식 활동·기수) | `/record/activity` | 전체 화면 | `record/screens/RecordStepScreen + StepFields` | 새 부품 | REC-01 `3:384` | 입력 중 `3:433` · 결과 없음 `3:480` | 기획 와이어만 |
+| REC-02 | 분류 (분야·유형) | `/record/genre` | 전체 화면 | `record/screens/RecordStepScreen + StepFields` | 새 부품 | REC-02 `3:521` | 없음 | 기획 와이어만 |
+| REC-03 | 역할·기간·장소 | `/record/role` | 전체 화면 | `record/screens/RecordStepScreen + StepFields` | 새 부품 | REC-03 `3:581` | 없음 | 기획 와이어만 |
+| REC-04 | 주로 한 일 (칩 1~3 + 보강 80자) | `/record/did` | 전체 화면 | `record/screens/RecordStepScreen + StepFields` | 새 부품 | REC-04 `3:640` | 직접 입력 창 `3:902` | 기획 와이어만 |
+| REC-05 | 조건 | `/record/conditions` | 전체 화면 | `record/screens/RecordStepScreen + StepFields` | 새 부품 | REC-05 `3:704` | 없음 | 기획 와이어만 |
+| REC-06 | 상황·감정 | `/record/feelings` | 전체 화면 | `record/screens/RecordStepScreen + StepFields` | 새 부품 | REC-06 `3:756` | 없음 | 기획 와이어만 |
+| REC-07 | 한 줄 | `/record/one-liner` | 전체 화면 | `record/screens/RecordStepScreen + StepFields` | 새 부품 | REC-07 `3:812` | 없음 | 기획 와이어만 |
+| ❓ | 저장 완료 | `/record/saved` | 투명 모달 | `record/screens/RecordSavedScreen` | 새 부품 | REC-07a `3:937` | 없음 | 기획 와이어만 |
+| ARC-? | 경험 상세 | `/experience/[id]` | push | `archive/screens/ExperienceDetailScreen` | 새 부품 | REC-09 `3:1054` (진행 중만) | 없음 | 기획 와이어만 |
+| REC-08 | 정리 확인 (+ 더 적어보기) | `/experience/[id]/summarize` | push | `record/screens/RecordReviewScreen` | 새 부품 | REC-08 `3:980` | 없음 | 기획 와이어만 |
+| ❓ | 이 경험의 질문 | `/experience/[id]/questions` | push | `question/screens/ExperienceQuestionsScreen` | 새 부품 | — | — | ❌ 없음 |
+| PUB-01 | 공개 설정 (범위 → 미리보기·가림 → 확정) | `/experience/[id]/publish` | 모달 | `publish/screens/PublishScreen` | 새 부품 | PUB-01 `3:1806` · PUB-02 `3:1858` | 없음 | 기획 와이어만 |
+| ❓ | 회차 기록 | `/experience/[id]/log/new` | 시트 | `archive/screens/LogNewScreen` | 새 부품 | — | — | ❌ 없음 |
+| ❓ | 질문 상세 + 관련 경험 | `/question/[id]` | push | `explore/RelatedScreen` | 새 부품 | — | — | ❌ 없음 |
+| ❓ | 더 적어보기 답하기 | `/question/[id]/answer` | 시트 | `question/screens/QuestionAnswerScreen` | 새 부품 | — | — | ❌ 없음 |
+| EXP-02 | 카드 상세 (Q&A·도움 이유·반응) | `/card/[id]` | push | `cards/screens/CardDetailScreen` | 새 부품 | EXP-02 `3:1256` · QA-01 `3:1354` | 없음 | 기획 와이어만 |
+| QA-02 | 질문 남기기 (전체 화면) · 내 질문 수정 ?edit= | `/card/[id]/ask` | 전체 화면 | `qa/screens/QaAskScreen` | 새 부품 | QA-02 `3:1551` (모달로 그려짐. 앱은 전체 화면) | 없음 | 기획 와이어만 |
+| QA-03 | 도움이 된 이유 | `/card/[id]/qa/[qaId]/helpful` | 시트 | `qa/screens/HelpfulScreen` | 새 부품 | QA-03 `3:1596` | 없음 | 기획 와이어만 |
 | ❓ | 남의 프로필 | `/user/[id]` | push | `profile/screens/UserStub` | 뼈대 | — | — | ❌ 없음 |
-| QA-05 | 신고·차단 | `/report` | 시트 | `qa/screens/ReportScreen` | 와이어 | CC-04 `3:1687` | 없음 | 기획 와이어만 |
-| QA-05a | 글 삭제 안내 | `/report/[id]` | push | `qa/screens/DeletedReportScreen` | 와이어 | — | — | ❌ 없음 |
-| ANA-01 | 분석 | `/analysis` | push | `analysis/screens/AnalysisScreen` | 와이어 | ANA-01 `3:1727` | 읽은 것 `3:2000` · 문장 수정 `3:2031` | 기획 와이어만 |
-| ❓ | 알림함 | `/notifications` | push | `notifications/screens/InboxScreen` | 와이어 | — | — | ❌ 없음 |
-| ❓ | 설정 | `/settings` | push | `settings/screens/SettingsScreen` | 와이어 | — | — | ❌ 없음 |
-| ❓ | 알림 설정 | `/settings/notifications` | push | `notifications/screens/NotificationSettingsScreen` | 와이어 | — | — | ❌ 없음 |
-| ❓ | 활동별 리마인드 | `/settings/reminder/[experienceId]` | push | `notifications/screens/ReminderScreen` | 와이어 | — | — | ❌ 없음 |
-| ACT-01 | 활동 페이지 | `/activity/[id]` | push | `activity/screens/ActivityScreen` | 와이어 | — | — | ❌ 없음 |
-| EXP-03a | 찾아보기 검색 | `/search` | push | `search/screens/SearchScreen` | 와이어 | — | — | ❌ 없음 |
-| PRF-⑩ | 프로필 편집 | `/profile-edit` | 모달 | `profile/screens/ProfileEditScreen` | 와이어 | PRF-02 `1:458` | 없음 | 기획 와이어만 |
-| ❓ | 내보내기 | `/export` | 모달 | `export/screens/ExportScreen` | 와이어 | EXP-DT `3:2091` (데스크톱 크기) | 없음 | 기획 와이어만 |
+| QA-05 | 신고·차단 | `/report` | 시트 | `qa/screens/ReportScreen` | 새 부품 | CC-04 `3:1687` | 없음 | 기획 와이어만 |
+| QA-05a | 글 삭제 안내 | `/report/[id]` | push | `qa/screens/DeletedReportScreen` | 새 부품 | — | — | ❌ 없음 |
+| ANA-01 | 분석 | `/analysis` | push | `analysis/screens/AnalysisScreen` | 새 부품 | ANA-01 `3:1727` | 읽은 것 `3:2000` · 문장 수정 `3:2031` | 기획 와이어만 |
+| ❓ | 알림함 | `/notifications` | push | `notifications/screens/InboxScreen` | 새 부품 | — | — | ❌ 없음 |
+| ❓ | 설정 | `/settings` | push | `settings/screens/SettingsScreen` | 새 부품 | — | — | ❌ 없음 |
+| ❓ | 알림 설정 | `/settings/notifications` | push | `notifications/screens/NotificationSettingsScreen` | 새 부품 | — | — | ❌ 없음 |
+| ❓ | 활동별 리마인드 | `/settings/reminder/[experienceId]` | push | `notifications/screens/ReminderScreen` | 새 부품 | — | — | ❌ 없음 |
+| ACT-01 | 활동 페이지 | `/activity/[id]` | push | `activity/screens/ActivityScreen` | 새 부품 | — | — | ❌ 없음 |
+| EXP-03a | 찾아보기 검색 | `/search` | push | `search/screens/SearchScreen` | 새 부품 | — | — | ❌ 없음 |
+| PRF-⑩ | 프로필 편집 | `/profile-edit` | 모달 | `profile/screens/ProfileEditScreen` | 새 부품 | PRF-02 `1:458` | 없음 | 기획 와이어만 |
+| ❓ | 내보내기 | `/export` | 모달 | `export/screens/ExportScreen` | 새 부품 | EXP-DT `3:2091` (데스크톱 크기) | 없음 | 기획 와이어만 |
 
 주소 없이 화면 안에서 뜨는 것 (피그마에는 따로 프레임이 있을 수 있음):
 
