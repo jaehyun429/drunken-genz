@@ -1,7 +1,8 @@
 // 부품 모아보기 /dev/gallery (ROADMAP P3-T3, 개발 빌드에서만 — app/dev/_layout.tsx 가 막음)
-// 토큰(@/theme)과 지금 쓰는 부품(src/ui/wire.tsx)을 상태별로 한 화면에. 부품을 새로 만들면 여기부터 바꿔 보고 docs/design/부품_대조.md 에 적는다
-import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+// 새 부품(@/components)·옛 부품(src/ui/wire.tsx)·토큰(@/theme)을 상태별로. 새 부품 하나만 열기: drunkengenz://dev/gallery?part=button
+// 부품을 새로 만들면 여기부터 바꿔 보고 docs/design/부품_대조.md 에 적는다
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,12 +11,17 @@ import {
   Box, Chip, ChipWrap, Field, Hint, LinkText, Panel, RadioRow, ScreenHeader, Section, Sheet, SubLabel, TagBar, Toast, TypeTag, WireButton,
 } from '@/ui/wire';
 
+import { ButtonSection } from './gallery/ButtonSection';
+import { Group, LONG, noop } from './gallery/Group';
+
 const { spacing, radius } = primitive;
-const LONG = '아주 긴 글자가 들어와도 화면 밖으로 나가거나 겹치지 않는지 보는 칸이에요. 멋쟁이사자처럼 대학 14기 운영진';
-const noop = () => {};
+
+// 새 부품 (P3-T4 순서대로)
+const PARTS = [{ key: 'button', label: '버튼', Section: ButtonSection }] as const;
 
 const TABS = [
-  { key: 'parts', label: '부품' },
+  { key: 'new', label: '새 부품' },
+  { key: 'parts', label: '옛 부품' },
   { key: 'color', label: '색' },
   { key: 'type', label: '글자' },
   { key: 'space', label: '간격·그림자' },
@@ -23,7 +29,9 @@ const TABS = [
 type TabKey = (typeof TABS)[number]['key'];
 
 export function GalleryScreen() {
-  const [tab, setTab] = useState<TabKey>('parts');
+  const [tab, setTab] = useState<TabKey>('new');
+  const { part: asked } = useLocalSearchParams<{ part?: string }>();
+  const part = PARTS.find((p) => p.key === asked) ?? PARTS[0];
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: token.surface.primary }}>
       <ScreenHeader title="부품 모아보기" onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
@@ -33,8 +41,16 @@ export function GalleryScreen() {
             <Chip key={key} label={label} selected={key === tab} onPress={() => setTab(key)} />
           ))}
         </ChipWrap>
+        {tab === 'new' ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing[2], paddingTop: spacing[2] }}>
+            {PARTS.map(({ key, label }) => (
+              <Chip key={key} label={label} selected={key === part.key} onPress={() => router.setParams({ part: key })} />
+            ))}
+          </ScrollView>
+        ) : null}
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing[4], gap: spacing[6] }} keyboardShouldPersistTaps="handled">
+        {tab === 'new' ? <part.Section /> : null}
         {tab === 'parts' ? <Parts /> : null}
         {tab === 'color' ? <Colors /> : null}
         {tab === 'type' ? <Typography /> : null}
@@ -44,17 +60,7 @@ export function GalleryScreen() {
   );
 }
 
-function Group({ title, note, children }: { title: string; note?: string; children?: ReactNode }) {
-  return (
-    <View style={{ gap: spacing[2] }}>
-      <Text accessibilityRole="header" style={[typography.textFont.heading4B, { color: token.text.primary }]}>{title}</Text>
-      {note ? <Text style={[typography.textFont.detailM, { color: token.text.secondary }]}>{note}</Text> : null}
-      {children}
-    </View>
-  );
-}
-
-// ---------- 부품 (P3-T4~ 에서 하나씩 토큰으로 바꿈) ----------
+// ---------- 옛 부품 (화면을 새 부품으로 다 바꾸면 지움) ----------
 function Parts() {
   const [chips, setChips] = useState<string[]>(['고름']);
   const [radio, setRadio] = useState('a');
