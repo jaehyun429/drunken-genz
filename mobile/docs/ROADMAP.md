@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.73 · 최종 갱신: 2026-12-29
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.75 · 최종 갱신: 2026-12-31
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -64,7 +64,7 @@ Phase      몇 주짜리 큰 목표.          "왜 이 순서인가"가 있다
 
 ## P0. 문서
 
-- [x] **T1** `mobile/docs/`에 `ROUTING.md`·`ROADMAP.md`·`CLAUDE_DESIGN.md` 커밋 — ROUTING·ROADMAP 커밋 완료 (12/20), CLAUDE_DESIGN 은 P3 전에
+- [x] **T1** `mobile/docs/`에 `ROUTING.md`·`ROADMAP.md`·`CLAUDE_DESIGN.md` 커밋 — ROUTING·ROADMAP 커밋 완료 (12/20), CLAUDE_DESIGN 초안 12/31
 - [x] **T2** 루트 `CLAUDE.md`에 "앱 작업 전에 `mobile/docs/ROUTING.md`·`ROADMAP.md`를 읽는다. 라우트를 바꾸면 `ROUTING.md` 먼저" 추가
 - [x] **T3** ROUTING 7장 R-1·R-2·R-7 "확정 12/19" 표시
   - 완료 기준: 새 클코 세션에서 "작업 전에 뭘 읽어야 해?"에 세 문서를 답한다
@@ -339,6 +339,8 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - **다시 빌드 필요 없음**: expo-font 네이티브는 expo 안에 이미 있음 (12/29 개발 빌드 그대로 에뮬레이터에서 SUIT 확인). `expo install` 이 `app.json` 에 넣은 플러그인은 뺌 (빌드 때 글꼴을 박는 방식일 때만 필요). release 빌드에서는 아직 확인 안 함 → 다음 release 한 바퀴 때 글꼴도 보기
 - [x] **T3** (12/31) 개발용 갤러리 `/dev/gallery` (`__DEV__`에서만) — 탭 4개: 부품(지금 `wire.tsx` 부품 전부·상태별) / 색 / 글자 / 간격·그림자. 화면 `src/features/dev/GalleryScreen.tsx`. 여는 법: `adb shell am start -a android.intent.action.VIEW -d "drunkengenz://dev/gallery"`
 - [x] **T3b** (12/31) 색·크기 직접 쓰기 lint `local/no-hardcoded-style` (`eslint-rules.js`, 테스트 `eslint-rules.test.js`) — 지금은 warn, 파일마다 한 줄(색 N개·크기 N개). 대상 `app`·`src/features`·`src/ui` 의 tsx. 처음 44개 파일. 와이어프레임을 다 바꾸면 error 로
+- [x] **T0** (12/31) `docs/CLAUDE_DESIGN.md` 초안 · `docs/design/FIGMA_구조.md`(화면)·`부품_대조.md`(부품) 앱 쪽 칸 · 명금님 질문 M-07~M-11
+- [ ] **T3c** 피그마 구조 파악 (MCP) → 위 두 문서의 피그마 쪽 칸. ⛔ 하영 OK + MCP 한도 확인 뒤. 원본 응답은 `docs/design/figma-raw/`(git 밖)에 저장하고 다시 씀
 - [ ] **T4~** 부품 (CLAUDE_DESIGN 4장 순서, 부품 1~2개 = Task 1개): Button · Icon · Chip · Card · Header · TabBar · BottomSheet · BlockTag · LockedCard · Check · `<Unavailable />` · 빈 상태 · 로딩
 
 각 부품 완료 기준: 갤러리에 모든 상태 · 긴 텍스트/빈 값으로도 안 깨짐 · 토큰만 사용 · CLAUDE_DESIGN 4장 ✅
@@ -414,8 +416,8 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 
 | 항목 | 값 |
 |---|---|
-| 지금 Phase | **P2 끝** (12/31). 서버가 있는 영역은 전부 real (남의 프로필·정리 확인·흐름 요약만 소윤 서버 대기로 mock). 다음 **P3 토큰·부품** (새 세션, `docs/HANDOFF.md` 부터) |
-| 다음 Task | **P3 T1** 토큰 → `src/theme/` (디자인 사전 작업 0에서 시작). 하영 수동 확인 `마지막_확인.md`, 팀 답 `팀_질문.md`, 2차-b 푸시는 계정 명의 뒤 |
+| 지금 Phase | **P2 끝** (12/31). 서버가 있는 영역은 전부 real (남의 프로필·정리 확인·흐름 요약만 소윤 서버 대기로 mock). **P3 진행 중**: 토큰·글꼴·갤러리·lint·문서 초안 끝 (12/31) |
+| 다음 Task | **P3 T3c** 피그마 구조 파악 (하영 OK + MCP 한도 확인 뒤) → T4 부품 (버튼부터). 하영 수동 확인 `마지막_확인.md`, 팀 답 `팀_질문.md`, 2차-b 푸시는 계정 명의 뒤 |
 | 막고 있는 것 | 남의 프로필 `GET /profiles/{id}`·`/summarize`·`/flow-summary` (소윤 미구현) · VAL-01 reach (기획·서버) · 명세_차이 B-03·B-05~07·B-09~18 답 · 서버는 재현 맥 + ngrok(꺼지면 NETWORK), 배포 위치 #43 |
 | 대기 중인 결정 | ROUTING R-3·R-4·R-5·R-8·R-9·R-10(패키지 이름) (R-1·R-2·R-7 확정 12/19) |
 | 대기 중인 디자이너 답 | CLAUDE_DESIGN D-02~D-07, D-09, D-11 |
@@ -428,6 +430,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-31 | v2.0.75: P3 T0~T3b — 토큰 생성·SUIT 글꼴·갤러리·lint·CLAUDE_DESIGN 초안·화면/부품 표·명금님 질문 5개 |
 | 2026-12-31 | v2.0.74: `docs/HANDOFF.md` (P3 새 세션용 인수인계), 현재 위치 P2 끝 |
 | 2026-12-29 | v2.0.73: expo-gl R8 keep 규칙(expo-build-properties), 다른 모듈 점검, release 한 바퀴 고정 항목 |
 | 2026-12-29 | v2.0.72: 베타 APK 시험 빌드 — 빌드·서명·비밀 값 통과, release 에서 GLView R8 크래시 발견 |

@@ -48,3 +48,5 @@ yarn-error.*
 supabase/.temp/
 # 3D 원본 GLB (약 20MB). scripts/optimize-models.mjs 의 입력
 /assets/three/raw/
+# 피그마 MCP 원본 응답 (레포가 공개라 커밋하지 않음). 정리한 것만 docs/design/*.md 에
+/docs/design/figma-raw/

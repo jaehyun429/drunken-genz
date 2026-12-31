@@ -8,7 +8,7 @@
 ## 1. 지금 상태 한 장
 
 - **Phase**: P2 끝 (데이터·로직). **다음은 P3 토큰·부품** → P4 화면. 화면은 전부 회색 와이어프레임(`src/ui/wire.tsx`)
-- **디자인 사전 작업**: **아직 0** — `src/theme/` 없음, `app/dev/gallery.tsx` 없음, `docs/CLAUDE_DESIGN.md` 없음, 토큰 lint 없음, 부품/화면 목록 없음. ROADMAP P3 T1~T4 부터 시작
+- **디자인 사전 작업**: 끝 (12/31) — 토큰(`npm run tokens:gen`)·SUIT 글꼴·`/dev/gallery`·lint·`docs/CLAUDE_DESIGN.md`·`docs/design/`. 다음은 피그마 구조 파악(P3-T3c) → 부품. **피그마 MCP 한도를 먼저 확인** (12/31 계정이 View 로 보임)
 - **테스트**: `npm run check` 통과, 47 suites · 363 tests (12/29)
 - **마지막 커밋**: 이 문서 커밋 (직전 `e5df2ac` release 한 바퀴 메모)
 
@@ -31,7 +31,7 @@
 
 ### 커밋·push
 - **Task 1개 = 커밋 1개**. 커밋·주석은 한국어, 변수명은 영어. 명세 번호 붙이기 (`feat(REC-04): …`)
-- 커밋 끝: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+- 커밋 끝: `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`
 - 하영이 말하면 push. **force push 절대 금지**. PR 은 하영이 말할 때만
 - 커밋 전 `npm run check` (tsc + lint + jest) — 출력의 "Suites" 실패도 확인
 - Task 끝날 때마다 ROADMAP 체크·3장 현재 위치·변경 이력 갱신, 짧게 보고하고 계속
@@ -75,7 +75,7 @@
 | 무엇 | 어디 | 상태 |
 |---|---|---|
 | 하영이 누를 수동 확인 19줄 | `docs/마지막_확인.md` | 1~7(두 번째 계정 → Q&A 두 계정 흐름), 12 done_answer, 13·7 결정, 15·16 푸시(2차-b 뒤), 18·19 실기기 대기 |
-| 팀 질문 43개 (🔴 6: J-01 처리방침 · M-01 디자인 일정 · T-01 푸시 계정 · T-02 서버 배포 · T-03 APK 배포·서명 키 · T-08 베타 비용) | `docs/팀_질문.md` (카톡용 문장 포함) | 팀 답 대기. 답 오면 해당 줄·ROADMAP 갱신 |
+| 팀 질문 48개 (🔴 6: J-01 처리방침 · M-01 디자인 일정 · T-01 푸시 계정 · T-02 서버 배포 · T-03 APK 배포·서명 키 · T-08 베타 비용) | `docs/팀_질문.md` (카톡용 문장 포함) | 팀 답 대기. 답 오면 해당 줄·ROADMAP 갱신 |
 | 2차-b 원격 푸시 | ROADMAP, 마지막_확인 15·16 | 계정 명의 정해진 뒤. `pushDevice.ts` 는 이미 있음(권한 있으면 토큰 upsert, 로그아웃 때 삭제) |
 | 폰 3D draw call **8/7** (예산 ≤ 7 넘음) | ROADMAP P5 메모 | 폰에만 임시저장 나무 블록 묶음이 하나 더. **3D 세션 몫** — 앱 세션은 고치지 않음 |
 | 입력 `maxLength` 가 이모지를 UTF-16 으로 셈 | — | P3 입력 부품 만들 때 |
