@@ -5,7 +5,9 @@ import { Pressable, Text, View } from 'react-native';
 
 import { pending, primitive, token, typography } from '@/theme';
 
+import { TextButton } from '../Button/TextButton';
 import { Icon } from '../Icon/Icon';
+import { CardIconButton } from './CardIconButton';
 
 const { spacing, radius } = primitive;
 
@@ -19,27 +21,33 @@ export type ExperienceCardProps = {
   metadata?: string;
   onPress: () => void;
   accessibilityLabel?: string;
+  /** 있으면 › 대신 ⋯ (피그마 카드엔 없음 — 보관소 리스트의 메뉴, M-14 ④) */
+  onMenu?: () => void;
+  /** 카드 아래 글자 버튼. 예) 이 경험에서 나온 질문 3 */
+  link?: { label: string; onPress: () => void };
 };
 
-export function ExperienceCard({ title, status, badges, draftStatus, metadata, onPress, accessibilityLabel }: ExperienceCardProps) {
+export function ExperienceCard({ title, status, badges, draftStatus, metadata, onPress, accessibilityLabel, onMenu, link }: ExperienceCardProps) {
   const small = [typography.textFont.detailM, { color: token.text.secondary }];
-  return (
+  const box = { borderRadius: radius[2], borderWidth: token.border.default.weight, borderColor: token.border.default.color } as const;
+  const split = !!(onMenu || link);
+  const body = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing[3],
-        paddingHorizontal: spacing[4],
-        paddingVertical: spacing[3],
-        borderRadius: radius[2],
-        borderWidth: token.border.default.weight,
-        borderColor: token.border.default.color,
-        // TODO(디자인): M-16 눌림은 임시
-        backgroundColor: pressed ? pending.cardPressed : token.surface.primary,
-      })}>
+      style={({ pressed }) => [
+        split ? { flex: 1 } : box,
+        {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing[3],
+          paddingHorizontal: spacing[4],
+          paddingVertical: spacing[3],
+          // TODO(디자인): M-16 눌림은 임시
+          backgroundColor: pressed ? pending.cardPressed : token.surface.primary,
+        },
+      ]}>
       <View style={{ flex: 1, gap: spacing[1] }}>
         <Text style={[typography.textFont.bodyB, { color: token.text.primary }]}>{title}</Text>
         {draftStatus ? (
@@ -52,7 +60,26 @@ export function ExperienceCard({ title, status, badges, draftStatus, metadata, o
         )}
         {metadata ? <Text style={small}>{metadata}</Text> : null}
       </View>
-      <Icon name="chevron-right" color={token.icon.secondary} />
+      {onMenu ? null : <Icon name="chevron-right" color={token.icon.secondary} />}
     </Pressable>
+  );
+  if (!split) return body;
+  // 메뉴·글자 버튼은 카드 몸통과 형제로 (버튼 안에 버튼이면 스크린리더가 못 고름)
+  return (
+    <View style={[box, { overflow: 'hidden', backgroundColor: token.surface.primary }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+        {body}
+        {onMenu ? (
+          <View style={{ paddingTop: spacing[2], paddingRight: spacing[3] }}>
+            <CardIconButton side="right" name="meatball" label={`${title} 메뉴`} onPress={onMenu} />
+          </View>
+        ) : null}
+      </View>
+      {link ? (
+        <View style={{ paddingHorizontal: spacing[4], paddingBottom: spacing[1] }}>
+          <TextButton size="small" showChevron label={link.label} onPress={link.onPress} />
+        </View>
+      ) : null}
+    </View>
   );
 }

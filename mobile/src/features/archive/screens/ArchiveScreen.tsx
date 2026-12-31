@@ -1,24 +1,27 @@
 // /archive — 내 경험 view (ARC-01 내 경험 · ARC-02 담은 질문, 12/28). 로직은 useArchive·useExperienceMenu — 디자인(P3)이 오면 이 파일만 갈아엎는다
 import { router, useIsFocused, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 
+import { BottomSheet, ButtonRow, Chip, ChipGroup, ExperienceCard, Gutter, Header, ListRow, QuestionCard, Result, Screen, ScreenScroll, SegmentedControl, SheetRow, Stack, TextButton, Txt, ViewToggle } from '@/components';
 import { isAppError } from '@/api';
 import { AlreadyDoneSheet, ExperiencePickerSheet, periodOf } from '@/features/explore/parts';
 import { questionMemo } from '@/features/explore/memo';
 import { useUpdateQuestion } from '@/features/question/hooks';
 import { startRecordForQuestion } from '@/features/record/startForQuestion';
 import type { MyExperience, MyQuestion } from '@/models';
+import { primitive } from '@/theme';
 import { BLOCKS_SUPPORTED } from '@/three/lite';
-import { Box, Chip, ChipWrap, Hint, LinkText, Sheet, SubLabel, TypeTag, WIRE, WireButton } from '@/ui/wire';
 
 import { LazyBlockView } from '../blocks/lazyBlockView';
-import { ViewToggle, type ArchiveView } from '../blocks/ViewToggle';
-import { useArchive, VISIBILITY_LABEL, type SavedFilter } from '../useArchive';
+import { useArchive, type SavedFilter } from '../useArchive';
 import { useExperienceMenu } from '../useExperienceMenu';
 import { useBlocks3d } from '../useBlocks3d';
 import { DRAFT_BLOCK_ID, useTower } from '../useTower';
+
+import { ExperienceBadges } from './ExperienceBadges';
+
+type ArchiveView = 'block' | 'list'; // ROUTING 4.2 의 ?view=
 
 export function ArchiveScreen() {
   const a = useArchive();
@@ -28,50 +31,51 @@ export function ArchiveScreen() {
   const view: ArchiveView = b3d.available && params.view !== 'list' ? 'block' : 'list';
   const showBlocks = view === 'block' && a.section === 'experiences' && a.list.isSuccess;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: WIRE.white }} edges={['top']}>
+    <Screen edges={['top']}>
       {showBlocks ? <BlocksPart key={b3d.mountKey} a={a} b3d={b3d} /> : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 }}>
-        <Text style={{ flex: 1, fontSize: 22, fontWeight: '700', color: WIRE.ink }}>내 경험</Text>
-        <View style={{ flexDirection: 'row', gap: 16 }}>
-          <LinkText title="내 분석" onPress={a.openAnalysis} />
-          <LinkText title="+ 기록" onPress={a.newRecord} />
-        </View>
-      </View>
+      <Header
+        type="home"
+        title="내 경험"
+        right={
+          <Stack row gap={4}>
+            <TextButton label="내 분석" onPress={a.openAnalysis} />
+            <TextButton label="+ 기록" onPress={a.newRecord} />
+          </Stack>
+        }
+      />
       {/* ARC-① 두 영역 */}
-      <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: WIRE.line, marginHorizontal: 16 }}>
-        <Tab label={`내 경험 ${a.total}`} active={a.section === 'experiences'} onPress={() => a.setSection('experiences')} />
-        <Tab label={`담은 질문 ${a.keptCount}`} active={a.section === 'questions'} onPress={() => a.setSection('questions')} />
-      </View>
-      {b3d.available && a.section === 'experiences' ? (
-        <View style={{ paddingHorizontal: 16, paddingTop: 12, alignItems: 'flex-end' }}>
-          <ViewToggle view={view} onChange={(next) => router.setParams({ view: next })} />
-        </View>
-      ) : null}
+      <Gutter gap={3}>
+        <SegmentedControl
+          items={[
+            { key: 'experiences', label: `내 경험 ${a.total}` },
+            { key: 'questions', label: `담은 질문 ${a.keptCount}` },
+          ]}
+          selected={a.section}
+          onChange={a.setSection}
+        />
+        {b3d.available && a.section === 'experiences' ? (
+          <Stack row justify="flex-end">
+            <ViewToggle value={view === 'block' ? '3d' : 'list'} onChange={(next) => router.setParams({ view: next === '3d' ? 'block' : 'list' })} />
+          </Stack>
+        ) : null}
+      </Gutter>
       {BLOCKS_SUPPORTED && b3d.failureText && a.section === 'experiences' ? (
-        <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-          <Hint>{b3d.failureText} — 리스트로 보여드려요</Hint>
-          {__DEV__ ? <LinkText title="개발용 · 3D 다시 시도" onPress={b3d.retry} /> : null}
-        </View>
+        <Gutter>
+          <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{b3d.failureText} — 리스트로 보여드려요</Txt>
+          {__DEV__ ? <TextButton label="개발용 · 3D 다시 시도" onPress={b3d.retry} /> : null}
+        </Gutter>
       ) : null}
       {showBlocks ? null : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+        // 영역마다 스크롤을 새로 — 목록을 내린 채 '담은 질문'으로 바꾸면 빈 화면처럼 보이던 문제 (12/31)
+        <ScreenScroll key={a.section} gap={4}>
           {a.section === 'experiences' ? <ExperiencesPart a={a} /> : <SavedPart a={a} />}
-        </ScrollView>
+        </ScreenScroll>
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 type A = ReturnType<typeof useArchive>;
-
-function Tab({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={onPress} style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: active ? 2 : 0, borderColor: WIRE.ink }}>
-      <Text style={{ fontSize: 16, fontWeight: active ? '700' : '400', color: active ? WIRE.ink : WIRE.sub }}>{label}</Text>
-    </Pressable>
-  );
-}
-
 
 // ARC-01 3D 뷰. 화면 전체 뒤에 깔리고 머리말·탭은 그 위에 얹힌다
 function BlocksPart({ a, b3d }: { a: A; b3d: ReturnType<typeof useBlocks3d> }) {
@@ -94,9 +98,9 @@ function BlocksPart({ a, b3d }: { a: A; b3d: ReturnType<typeof useBlocks3d> }) {
         onUnavailable={b3d.onUnavailable}
       />
       {__DEV__ ? (
-        <View style={{ position: 'absolute', left: 8, bottom: 8, right: 8, gap: 4 }} pointerEvents="box-none">
-          {b3d.hud ? <Text style={{ fontSize: 11, color: b3d.hud.over ? '#B00020' : '#333', backgroundColor: 'rgba(255,255,255,0.7)', alignSelf: 'flex-start', paddingHorizontal: 4 }}>{b3d.hud.text}</Text> : null}
-          <LinkText title="개발용 · GL 실패 흉내" onPress={b3d.simulateFailure} />
+        <View style={{ position: 'absolute', left: primitive.spacing[2], bottom: primitive.spacing[2], right: primitive.spacing[2] }} pointerEvents="box-none">
+          {b3d.hud ? <Txt variant="detailM" color={b3d.hud.over ? 'error' : 'primary'}>{b3d.hud.text}</Txt> : null}
+          <TextButton label="개발용 · GL 실패 흉내" onPress={b3d.simulateFailure} />
         </View>
       ) : null}
       <MenuSheet e={menuFor} items={menuFor ? menu.itemsFor(menuFor) : []} onClose={() => setMenuFor(null)} />
@@ -107,75 +111,60 @@ function BlocksPart({ a, b3d }: { a: A; b3d: ReturnType<typeof useBlocks3d> }) {
 function ExperiencesPart({ a }: { a: A }) {
   const [menuFor, setMenuFor] = useState<MyExperience | null>(null);
   const menu = useExperienceMenu(() => setMenuFor(null));
-  if (a.list.isPending) return <Text>불러오는 중…</Text>;
+  if (a.list.isPending) return <Txt>불러오는 중…</Txt>;
   if (a.list.isError)
     return (
-      <View style={{ gap: 8 }}>
-        <Hint>내 경험을 못 불러왔어요 ({isAppError(a.list.error) ? a.list.error.code : String(a.list.error)})</Hint>
-        <WireButton title="다시 불러오기" kind="secondary" onPress={() => void a.list.refetch()} />
-      </View>
+      <Stack gap={2}>
+        <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">내 경험을 못 불러왔어요 ({isAppError(a.list.error) ? a.list.error.code : String(a.list.error)})</Txt>
+        <ButtonRow secondary={{ label: '다시 불러오기', onPress: () => void a.list.refetch() }} />
+      </Stack>
     );
   return (
     <>
       {/* ARC-② 정렬 */}
-      <ChipWrap>
+      <ChipGroup>
         <Chip label="최신 기록순" selected={a.sort === 'recent'} onPress={() => a.setSort('recent')} />
         <Chip label="장르별" selected={a.sort === 'genre'} onPress={() => a.setSort('genre')} />
-      </ChipWrap>
+      </ChipGroup>
       {/* ARC-③ 작성 중 (폰 임시저장). TODO(기획): 명세 30일 보관(POL-02) vs 지금 7일(CLAUDE.md 6장) */}
       {a.draftName ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="이어서 쓰기" onPress={a.resumeDraft} style={{ backgroundColor: '#FFF4D6', borderRadius: 10, padding: 14, flexDirection: 'row' }}>
-          <Text style={{ flex: 1, color: WIRE.ink }}>작성 중 1 · {a.draftName}</Text>
-          <Text style={{ color: WIRE.sub }}>이어서 쓰기 ›</Text>
-        </Pressable>
+        <ExperienceCard title={a.draftName} draftStatus="작성 중이에요 · 이어서 쓰기" accessibilityLabel={`${a.draftName} 이어서 쓰기`} onPress={a.resumeDraft} />
       ) : null}
       {!a.experiences.length && !a.draftName ? (
-        <Box soft>
-          <Text style={{ color: WIRE.ink }}>아직 기록이 없어요</Text>
-          <WireButton title="기록하러 가기" onPress={a.newRecord} />
-        </Box>
+        <Result title="아직 기록이 없어요" action={{ label: '기록하러 가기', onPress: a.newRecord }} />
       ) : null}
       {/* ARC-④ 고정 */}
-      {a.pinned.length ? <SubLabel>📌 고정</SubLabel> : null}
+      {a.pinned.length ? <Txt variant="detailB" color="secondary">고정</Txt> : null}
       {a.pinned.map((e) => (
-        <ExperienceCard key={e.id} e={e} count={a.questionCount.get(e.id) ?? 0} a={a} onMenu={() => setMenuFor(e)} />
+        <MyExperienceCard key={e.id} e={e} count={a.questionCount.get(e.id) ?? 0} a={a} onMenu={() => setMenuFor(e)} />
       ))}
       {a.groups.map((g) => (
-        <View key={g.title ?? 'all'} style={{ gap: 12 }}>
-          <SubLabel>{g.title ?? '전체'}</SubLabel>
+        <Stack gap={3} key={g.title ?? 'all'}>
+          <Txt variant="detailB" color="secondary">{g.title ?? '전체'}</Txt>
           {g.items.map((e) => (
-            <ExperienceCard key={e.id} e={e} count={a.questionCount.get(e.id) ?? 0} a={a} onMenu={() => setMenuFor(e)} />
+            <MyExperienceCard key={e.id} e={e} count={a.questionCount.get(e.id) ?? 0} a={a} onMenu={() => setMenuFor(e)} />
           ))}
-        </View>
+        </Stack>
       ))}
-      {a.list.hasNextPage ? <LinkText title={a.list.isFetchingNextPage ? '불러오는 중…' : '더 불러오기'} onPress={() => void a.list.fetchNextPage()} /> : null}
-      {menu.errorText ? <Hint>{menu.errorText}</Hint> : null}
+      {a.list.hasNextPage ? <TextButton label={a.list.isFetchingNextPage ? '불러오는 중…' : '더 불러오기'} onPress={() => void a.list.fetchNextPage()} /> : null}
+      {menu.errorText ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{menu.errorText}</Txt> : null}
       <MenuSheet e={menuFor} items={menuFor ? menu.itemsFor(menuFor) : []} onClose={() => setMenuFor(null)} />
     </>
   );
 }
 
 // ARC-⑤ 경험 카드: 제목·기간·역할, 상태·공개 범위·분야 태그, "이 경험에서 나온 질문 N ›". 누르면 경험 상세
-// 카드 몸통·⋯·질문 링크는 형제로 둔다 (Pressable 안에 Pressable 이면 웹에서 button 안 button 경고)
-function ExperienceCard({ e, count, a, onMenu }: { e: MyExperience; count: number; a: A; onMenu: () => void }) {
+function MyExperienceCard({ e, count, a, onMenu }: { e: MyExperience; count: number; a: A; onMenu: () => void }) {
   return (
-    <View style={{ borderWidth: 1, borderColor: WIRE.line, borderRadius: 12, padding: 14, gap: 8 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={e.activityName} onPress={() => a.openExperience(e.id)} style={{ gap: 8, paddingRight: 28 }}>
-        <Text style={{ fontSize: 17, fontWeight: '700', color: WIRE.ink }}>{e.activityName}</Text>
-        <Text style={{ fontSize: 13, color: WIRE.sub }}>{[periodOf(e), e.role].join(' · ')}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {[e.status === 'in_progress' ? '진행 중' : '끝', VISIBILITY_LABEL[e.visibility] ?? '나만 보기', e.genre].map((t) => (
-            <Text key={t} style={{ backgroundColor: '#E2E2E6', borderRadius: 4, paddingHorizontal: 8, paddingVertical: 3, fontSize: 13, color: WIRE.ink }}>
-              {t}
-            </Text>
-          ))}
-        </View>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${e.activityName} 메뉴`} onPress={onMenu} hitSlop={12} style={{ position: 'absolute', top: 12, right: 14 }}>
-        <Text style={{ fontSize: 20, color: WIRE.sub }}>⋯</Text>
-      </Pressable>
-      <LinkText title={`이 경험에서 나온 질문 ${count} ›`} onPress={() => a.openQuestions(e.id)} />
-    </View>
+    <ExperienceCard
+      title={e.activityName}
+      accessibilityLabel={e.activityName}
+      status={[periodOf(e), e.role].join(' · ')}
+      badges={<ExperienceBadges e={e} />}
+      onPress={() => a.openExperience(e.id)}
+      onMenu={onMenu}
+      link={{ label: `이 경험에서 나온 질문 ${count}`, onPress: () => a.openQuestions(e.id) }}
+    />
   );
 }
 
@@ -183,21 +172,19 @@ function ExperienceCard({ e, count, a, onMenu }: { e: MyExperience; count: numbe
 export function MenuSheet({ e, items, onClose }: { e: MyExperience | null; items: { key: string; label: string; onPress: () => void; danger?: boolean }[]; onClose: () => void }) {
   if (!e) return null;
   return (
-    <Sheet visible onClose={onClose} title={e.activityName}>
+    <BottomSheet visible onClose={onClose} title={e.activityName}>
       {items.map((it) => (
-        <Pressable
+        <SheetRow
           key={it.key}
-          accessibilityRole="button"
-          accessibilityLabel={it.label}
+          label={it.label}
+          danger={it.danger}
           onPress={() => {
             if (it.key !== 'delete') onClose();
             it.onPress();
           }}
-          style={{ paddingVertical: 14, borderBottomWidth: 1, borderColor: WIRE.soft }}>
-          <Text style={{ fontSize: 16, color: it.danger ? '#B3261E' : WIRE.ink }}>{it.label}</Text>
-        </Pressable>
+        />
       ))}
-    </Sheet>
+    </BottomSheet>
   );
 }
 
@@ -213,20 +200,21 @@ const FILTERS: { key: SavedFilter; label: string }[] = [
 function SavedActivitiesPart({ a }: { a: A }) {
   const q = a.savedActivities;
   if (q.isPending) return null;
-  if (q.isError) return <Hint>담은 활동을 못 불러왔어요 ({isAppError(q.error) ? q.error.code : ''})</Hint>;
+  if (q.isError) return <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">담은 활동을 못 불러왔어요 ({isAppError(q.error) ? q.error.code : ''})</Txt>;
   if (!q.data.length) return null;
   return (
-    <View style={{ gap: 8 }}>
-      <SubLabel>담은 활동 {q.data.length}</SubLabel>
+    <Stack gap={2}>
+      <Txt variant="detailB" color="secondary">담은 활동 {q.data.length}</Txt>
       {q.data.map((act) => (
-        <Pressable key={act.id} accessibilityRole="button" onPress={() => a.openActivity(act.id)} style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: WIRE.line }}>
-          <Text style={{ color: WIRE.ink }}>{act.name} ›</Text>
-          <Text style={{ fontSize: 12, color: WIRE.sub }}>
-            {[act.organizer, act.genre, act.experienceCount != null ? `경험 ${act.experienceCount}개` : null, act.notify ? '새 경험 알림 받음' : null].filter(Boolean).join(' · ')}
-          </Text>
-        </Pressable>
+        <ListRow
+          key={act.id}
+          title={act.name}
+          accessibilityLabel={act.name}
+          detail={[act.organizer, act.genre, act.experienceCount != null ? `경험 ${act.experienceCount}개` : null, act.notify ? '새 경험 알림 받음' : null].filter(Boolean).join(' · ')}
+          onPress={() => a.openActivity(act.id)}
+        />
       ))}
-    </View>
+    </Stack>
   );
 }
 
@@ -235,43 +223,46 @@ function SavedPart({ a }: { a: A }) {
   const [picker, setPicker] = useState(false);
   const [pickId, setPickId] = useState<string | null>(null);
   const update = useUpdateQuestion();
-  if (a.questions.isPending) return <Text>불러오는 중…</Text>;
-  if (a.questions.isError) return <Hint>담은 질문을 못 불러왔어요 ({isAppError(a.questions.error) ? a.questions.error.code : ''})</Hint>;
+  if (a.questions.isPending) return <Txt>불러오는 중…</Txt>;
+  if (a.questions.isError) return <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">담은 질문을 못 불러왔어요 ({isAppError(a.questions.error) ? a.questions.error.code : ''})</Txt>;
   return (
     <>
       <SavedActivitiesPart a={a} />
-      <ChipWrap>
+      <ChipGroup>
         {FILTERS.map((f) => (
           <Chip key={f.key} label={f.label} selected={a.savedFilter === f.key} onPress={() => a.setSavedFilter(f.key)} />
         ))}
-      </ChipWrap>
-      {!a.questionGroups.length ? <Hint>담은 질문이 없어요. 탐색에서 ☆ 담기로 모아 둘 수 있어요</Hint> : null}
+      </ChipGroup>
+      {!a.questionGroups.length ? <Txt variant="detailM" color="secondary">담은 질문이 없어요. 탐색에서 ☆ 담기로 모아 둘 수 있어요</Txt> : null}
       {a.questionGroups.map((g) => (
-        <View key={g.title} style={{ gap: 10 }}>
-          <SubLabel>{g.title}에서</SubLabel>
+        <Stack gap={3} key={g.title}>
+          <Txt variant="detailB" color="secondary">{g.title}에서</Txt>
           {g.items.map((q) => {
             const memo = questionMemo(q);
             const linked = a.linkedName(q.linkedExperienceId);
             return (
-              <Box key={q.id} soft={!!linked}>
-                <TypeTag label={linked ? '해봤어요 ✓' : q.type === 'imagine' ? '상상해보기' : '해볼 것'} />
-                <Text style={{ fontSize: 16, color: linked ? WIRE.sub : WIRE.ink }}>{q.text}</Text>
-                {linked ? <Text style={{ fontSize: 13, color: WIRE.sub }}>연결된 기록 · {linked}</Text> : null}
-                {memo.note ? <Text style={{ fontSize: 13, color: WIRE.sub }}>메모 · “{memo.note}”</Text> : null}
-                {memo.tried ? <Text style={{ fontSize: 13, color: WIRE.sub }}>해봤어요 답 · {memo.tried}</Text> : null}
+              // 별 = 담기/해제 (피그마 bookmark). 안 담은 질문은 여기에 없으므로 늘 해제
+              <Stack gap={2} key={q.id}>
+                <QuestionCard
+                  type={linked ? 'done' : q.type === 'imagine' ? 'imagine' : 'try_next'}
+                  text={q.text}
+                  linkedTitle={linked}
+                  memo={memo.note || null}
+                  saved={q.saved}
+                  onToggleSaved={q.saved && !update.isPending ? () => update.mutate({ id: q.id, patch: { saved: false } }) : undefined}
+                />
+                {memo.tried ? <Txt variant="detailM" color="secondary">해봤어요 답 · {memo.tried}</Txt> : null}
                 {!linked ? (
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <WireButton title="관련 경험 보기" onPress={() => a.openRelated(q.id)} />
-                    {q.type === 'try_next' ? <WireButton title="해봤어요" kind="secondary" onPress={() => setDoneFor(q)} /> : null}
-                  </View>
+                  <ButtonRow
+                    secondary={q.type === 'try_next' ? { label: '해봤어요', onPress: () => setDoneFor(q) } : undefined}
+                    primary={{ label: '관련 경험 보기', onPress: () => a.openRelated(q.id) }}
+                  />
                 ) : null}
-                {q.saved ? <LinkText title="담기 해제" disabled={update.isPending} onPress={() => update.mutate({ id: q.id, patch: { saved: false } })} /> : null}
-              </Box>
+              </Stack>
             );
           })}
-        </View>
+        </Stack>
       ))}
-      <Text style={{ fontSize: 13, color: WIRE.sub }}>담기 해제는 카드를 왼쪽으로 밀거나 ⋯ 메뉴에서 (방식은 디자인에서)</Text>
       <AlreadyDoneSheet
         key={doneFor?.id ?? 'none'}
         question={doneFor}
