@@ -333,7 +333,10 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 
 - [x] **T1** (12/31) 피그마 변수 JSON → `src/theme/` (1층 primitive / 2층 token). CLAUDE_DESIGN 2장. MCP `get_variable_defs` 대신 명금님이 주는 JSON 이 원본
   - **실제 경로**: 원본 `design/tokens/figma-variables_v{N}.json`(가장 큰 N) · `npm run tokens:gen` = `scripts/gen-tokens.js` → `src/theme/tokens.ts`(손으로 안 고침) + 바뀐 토큰 목록(비교 기준 `design/tokens/last-generated.json`) · 임시 용도 토큰 `src/theme/pending.ts`(TODO(디자인)) · 가져올 땐 `@/theme` · 테스트 `scripts/gen-tokens.test.js` (tokens.ts 가 원본과 다르면 실패)
-- [ ] **T2** SUIT 폰트 굵기별 정적 파일 + `expo-font`, 로딩 전 스플래시 유지
+- [x] **T2** (12/31) SUIT Medium·Bold 고정 파일 + `expo-font` (실행 중 `useFonts`), 다 불러올 때까지 세션 확인과 같은 로딩 화면, 실패하면 기본 글꼴
+  - **실제 경로**: `assets/fonts/SUIT-{Medium,Bold}.ttf` (sun-typeface/SUIT v2.0.5, 파일당 약 590KB, 고치지 않은 원본) + 라이선스 `assets/fonts/OFL.txt` (OFL 1.1 — 앱에 넣어 배포 가능, 라이선스 글 같이 두기) · `src/theme/fonts.ts` · `app/_layout.tsx`
+  - **굵기는 fontWeight 가 아니라 fontFamily** (`SUIT-Bold`). 다른 굵기가 필요하면 파일 + `FONT_SOURCES` + `gen-tokens.js FONT_FILES`
+  - **다시 빌드 필요 없음**: expo-font 네이티브는 expo 안에 이미 있음 (12/29 개발 빌드 그대로 에뮬레이터에서 SUIT 확인). `expo install` 이 `app.json` 에 넣은 플러그인은 뺌 (빌드 때 글꼴을 박는 방식일 때만 필요). release 빌드에서는 아직 확인 안 함 → 다음 release 한 바퀴 때 글꼴도 보기
 - [ ] **T3** 개발용 갤러리 `app/dev/gallery.tsx` (`__DEV__`에서만)
 - [ ] **T4~** 부품 (CLAUDE_DESIGN 4장 순서, 부품 1~2개 = Task 1개): Button · Icon · Chip · Card · Header · TabBar · BottomSheet · BlockTag · LockedCard · Check · `<Unavailable />` · 빈 상태 · 로딩
 

@@ -1,5 +1,4 @@
 // 루트 레이아웃 (ROUTING 3장). Provider 를 감싸고, 인증 가드 세 개로 보이는 그룹을 고른다 (원칙 5: 가드는 여기 한 곳)
-// 폰트·테마는 P3
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -12,6 +11,7 @@ import { useDraftReminderSync } from '@/features/record/draftReminder';
 import { createChannelsIfAllowed } from '@/navigation/androidChannels';
 import { useRememberLinkWhileSignedOut } from '@/navigation/linkDestination';
 import { useNotificationRouting } from '@/navigation/notificationRouting';
+import { useAppFonts } from '@/theme/fonts';
 
 export default function RootLayout() {
   // 앱 안의 단 하나의 캐시 (ROADMAP P2, 기본값은 src/api/queryClient.ts). 다시 그려져도 새로 만들지 않게 state 에 둔다
@@ -29,6 +29,7 @@ export default function RootLayout() {
 
 function RootStack() {
   const { session, profile, status, error, retryProfileCheck } = useSession();
+  const fontsReady = useAppFonts();
   // 알림을 누르면 ROUTING 5장대로 이동. 로그인 전이면 목적지를 기억했다가 (app) 가드를 통과한 뒤
   useNotificationRouting(session && profile);
   // "쓰다 만 기록" 2일째 로컬 알림 예약 맞추기
@@ -40,7 +41,8 @@ function RootStack() {
   // 로그아웃 상태에서 들어온 링크는 기억했다가 로그인 뒤 그 주소로 (ROUTING 6장, 꺼내는 곳은 useNotificationRouting)
   useRememberLinkWhileSignedOut(status);
   // 저장된 세션 확인 중(real 만)엔 가드를 정하지 않는다 — 정해지기 전에 Stack 을 그리면 들어온 주소를 잃는다 (ROUTING 6장)
-  if (status === 'loading') return <SessionLoading />;
+  // 글꼴도 같이 기다린다 — 기본 글꼴로 먼저 그렸다가 바뀌며 깜빡이지 않게 (P3-T2)
+  if (status === 'loading' || !fontsReady) return <SessionLoading />;
   // 로그인은 됐는데 profile 을 못 읽음(오프라인 등) → 온보딩으로 보내지 않고 다시 시도 (P6 12/29, ROUTING 6장)
   if (status === 'profileUnknown') return <ProfileCheckFailed error={error} onRetry={retryProfileCheck} />;
   return (
