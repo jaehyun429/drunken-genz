@@ -337,7 +337,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - **실제 경로**: `assets/fonts/SUIT-{Medium,Bold}.ttf` (sun-typeface/SUIT v2.0.5, 파일당 약 590KB, 고치지 않은 원본) + 라이선스 `assets/fonts/OFL.txt` (OFL 1.1 — 앱에 넣어 배포 가능, 라이선스 글 같이 두기) · `src/theme/fonts.ts` · `app/_layout.tsx`
   - **굵기는 fontWeight 가 아니라 fontFamily** (`SUIT-Bold`). 다른 굵기가 필요하면 파일 + `FONT_SOURCES` + `gen-tokens.js FONT_FILES`
   - **다시 빌드 필요 없음**: expo-font 네이티브는 expo 안에 이미 있음 (12/29 개발 빌드 그대로 에뮬레이터에서 SUIT 확인). `expo install` 이 `app.json` 에 넣은 플러그인은 뺌 (빌드 때 글꼴을 박는 방식일 때만 필요). release 빌드에서는 아직 확인 안 함 → 다음 release 한 바퀴 때 글꼴도 보기
-- [ ] **T3** 개발용 갤러리 `app/dev/gallery.tsx` (`__DEV__`에서만)
+- [x] **T3** (12/31) 개발용 갤러리 `/dev/gallery` (`__DEV__`에서만) — 탭 4개: 부품(지금 `wire.tsx` 부품 전부·상태별) / 색 / 글자 / 간격·그림자. 화면 `src/features/dev/GalleryScreen.tsx`. 여는 법: `adb shell am start -a android.intent.action.VIEW -d "drunkengenz://dev/gallery"`
 - [ ] **T4~** 부품 (CLAUDE_DESIGN 4장 순서, 부품 1~2개 = Task 1개): Button · Icon · Chip · Card · Header · TabBar · BottomSheet · BlockTag · LockedCard · Check · `<Unavailable />` · 빈 상태 · 로딩
 
 각 부품 완료 기준: 갤러리에 모든 상태 · 긴 텍스트/빈 값으로도 안 깨짐 · 토큰만 사용 · CLAUDE_DESIGN 4장 ✅
