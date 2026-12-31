@@ -10,7 +10,7 @@ import { useLogNew } from '../useLogNew';
 export function LogNewScreen() {
   const l = useLogNew();
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['bottom']}>
       <Header title="오늘 기록" onBack={() => router.back()} />
       <ScreenScroll gap={5}>
         {l.experience.isPending ? <Txt>불러오는 중…</Txt> : null}

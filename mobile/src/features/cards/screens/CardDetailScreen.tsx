@@ -5,7 +5,7 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View, type ScrollViewInstance } from 'react-native';
 
-import { isAppError } from '@/api';
+import { errorText, isAppError } from '@/api';
 import { Badge, BottomCta, ButtonRow, Chip, ChipGroup, GenreBadge, Header, InlineNotice, LabeledText, Result, Screen, ScreenFooter, ScreenScroll, Skeleton, Stack, Surface, TagRow, TextButton, TextField, Txt } from '@/components';
 import { REACTION_CHIPS, REACTION_HELPFUL } from '@/constants/choices';
 import { CHIP_NOTE_MAX } from '@/constants/limits';
@@ -42,7 +42,7 @@ export function CardDetailScreen() {
           {isAppError(detail.error) && detail.error.code === 'NOT_FOUND' ? (
             <Result title="비공개로 바뀐 경험이에요" />
           ) : (
-            <Result type="error" title="카드를 못 불러왔어요" description={isAppError(detail.error) ? detail.error.code : undefined} action={{ label: '다시 시도', onPress: () => void detail.refetch() }} />
+            <Result type="error" title="카드를 못 불러왔어요" description={errorText(detail.error)} action={{ label: '다시 시도', onPress: () => void detail.refetch() }} />
           )}
         </ScreenScroll>
       ) : (

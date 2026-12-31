@@ -34,6 +34,8 @@ export function createDbClient(config: DbConfig): Db {
       detectSessionInUrl: false, // 링크로 로그인 받지 않음 (개발용 비밀번호 로그인만)
       // lock 옵션은 안 넣음: supabase-js 2.121 부터 폐기 예정, 기본(lockless)이 권장 (auth-js GoTrueClient 주석, 12/28 확인)
     },
+    // 읽기를 라이브러리가 또 3번 다시 시도하지 않게 — 다시 시도는 queryClient 한 곳에서만 (겹치면 오프라인 에러가 50초 넘게 안 뜸, 12/31)
+    db: { retry: false },
     // DB 읽기·쓰기 + 로그인 토큰 갱신 요청에도 시간 제한 (12/28 — 오래 켜 둔 뒤 갱신 요청이 끝없이 멈추던 것으로 추정)
     global: { fetch: createTimedFetch(() => globalThis.fetch, () => DB_TIMEOUT_MS) as typeof fetch },
   });
