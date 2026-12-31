@@ -1,9 +1,7 @@
-// /settings/notifications — 알림 설정 view (N3). 로직은 useNotificationSettingsScreen. 디자인 오면 이 파일만
+// /settings/notifications — 알림 설정 view (N3). 로직은 useNotificationSettingsScreen. 시안 없음 — 부품·토큰으로 (P3 12/31)
 import { router, type Href } from 'expo-router';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Box, Hint, LinkText, ScreenHeader, SubLabel, WIRE } from '@/ui/wire';
+import { Header, ListRow, Result, Screen, ScreenScroll, Section, ToggleRow, Txt } from '@/components';
 
 import { useNotificationSettingsScreen } from '../useNotificationSettingsScreen';
 
@@ -13,49 +11,31 @@ export function NotificationSettingsScreen() {
   const a = useNotificationSettingsScreen();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/settings' as Href));
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: WIRE.white }} edges={['top', 'bottom']}>
-      <ScreenHeader title="알림 설정" onBack={back} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
-        {a.loading ? <Text>불러오는 중…</Text> : null}
-        {a.loadError ? (
-          <Box>
-            <Hint>{a.loadError}</Hint>
-            <LinkText title="다시 시도" onPress={a.retry} />
-          </Box>
-        ) : null}
+    <Screen>
+      <Header title="알림 설정" onBack={back} />
+      <ScreenScroll gap={5}>
+        {a.loading ? <Txt color="secondary">불러오는 중…</Txt> : null}
+        {a.loadError ? <Result type="error" title="알림 설정을 못 불러왔어요" description={a.loadError} action={{ label: '다시 시도', onPress: a.retry }} /> : null}
         {!a.loading && !a.loadError ? (
           <>
             <PermissionNote status={a.permission} onOpenSettings={a.openPhoneSettings} />
-            <Row title="앱 푸시 받기" help="끄면 폰 알림만 안 오고, 알림함에는 쌓여요" on={a.pushEnabled} onChange={a.setPushEnabled} disabled={a.saving} />
-            <SubLabel>종류별</SubLabel>
-            {a.categories.map((c) => (
-              <Row key={c.key} title={c.label} help={c.help} on={c.on} onChange={(on) => a.setCategory(c.key, on)} disabled={a.saving || !a.pushEnabled} />
-            ))}
-            {a.saveError ? <Hint>{a.saveError}</Hint> : null}
-            <SubLabel>진행 중 활동 리마인드</SubLabel>
-            {a.remindersLoading ? <Text>불러오는 중…</Text> : null}
-            {!a.remindersLoading && !a.reminders.length ? <Text style={{ color: WIRE.sub }}>진행 중인 활동이 없어요</Text> : null}
-            {a.reminders.map((r) => (
-              <Pressable key={r.id} accessibilityRole="button" onPress={() => a.openReminder(r.id)} style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: WIRE.line }}>
-                <Text style={{ color: WIRE.ink }}>{r.name}</Text>
-                <Text style={{ fontSize: 13, color: WIRE.sub }}>{r.label} ›</Text>
-              </Pressable>
-            ))}
+            <ToggleRow label="앱 푸시 받기" sub="끄면 폰 알림만 안 오고, 알림함에는 쌓여요" value={a.pushEnabled} onChange={a.setPushEnabled} disabled={a.saving} />
+            <Section title="종류별">
+              {a.categories.map((c) => (
+                <ToggleRow key={c.key} label={c.label} sub={c.help || undefined} value={c.on} onChange={(on) => a.setCategory(c.key, on)} disabled={a.saving || !a.pushEnabled} />
+              ))}
+              {a.saveError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.saveError}</Txt> : null}
+            </Section>
+            <Section title="진행 중 활동 리마인드">
+              {a.remindersLoading ? <Txt color="secondary">불러오는 중…</Txt> : null}
+              {!a.remindersLoading && !a.reminders.length ? <Txt color="secondary">진행 중인 활동이 없어요</Txt> : null}
+              {a.reminders.map((r) => (
+                <ListRow key={r.id} title={r.name} detail={r.label} accessibilityLabel={`${r.name}, ${r.label}`} onPress={() => a.openReminder(r.id)} />
+              ))}
+            </Section>
           </>
         ) : null}
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-function Row({ title, help, on, onChange, disabled }: { title: string; help: string; on: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: disabled ? WIRE.sub : WIRE.ink }}>{title}</Text>
-        {help ? <Text style={{ fontSize: 12, color: WIRE.sub }}>{help}</Text> : null}
-      </View>
-      <Switch accessibilityLabel={title} value={on} onValueChange={onChange} disabled={disabled} />
-    </View>
+      </ScreenScroll>
+    </Screen>
   );
 }

@@ -2,11 +2,12 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StatusBar, Text, View } from 'react-native';
+import { StatusBar, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { createQueryClient } from '@/api/queryClient';
 import { SessionProvider, useSession } from '@/auth/session';
+import { Result, Screen, ScreenScroll, Txt } from '@/components';
 import { useDraftReminderSync } from '@/features/record/draftReminder';
 import { createChannelsIfAllowed } from '@/navigation/androidChannels';
 import { useRememberLinkWhileSignedOut } from '@/navigation/linkDestination';
@@ -68,25 +69,25 @@ function RootStack() {
   );
 }
 
-// 디자인 없음 (P3). 보통 1초 안쪽
+// 보통 1초 안쪽. 글꼴이 아직 없을 수 있어 기본 글자로 둔다
 function SessionLoading() {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>로그인 확인 중…</Text>
-    </View>
+    <Screen>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <Text>로그인 확인 중…</Text>
+      </View>
+    </Screen>
   );
 }
 
 // 로그인은 됐는데 profile 을 못 읽음 (오프라인·서버 문제). 주소는 그대로 두고 다시 시도만 (가드를 정하지 않음)
 function ProfileCheckFailed({ error, onRetry }: { error: string | null; onRetry: () => void }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
-      <Text style={{ fontSize: 16, fontWeight: '600' }}>연결을 확인해 주세요</Text>
-      <Text style={{ color: '#666', textAlign: 'center' }}>내 정보를 불러오지 못했어요. 인터넷에 연결된 뒤 다시 시도해 주세요</Text>
-      {__DEV__ && error ? <Text style={{ fontSize: 12, color: '#999', textAlign: 'center' }}>{error}</Text> : null}
-      <Pressable accessibilityRole="button" onPress={onRetry} style={{ paddingVertical: 10, paddingHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: '#999' }}>
-        <Text>다시 시도</Text>
-      </Pressable>
-    </View>
+    <Screen>
+      <ScreenScroll>
+        <Result type="error" title="연결을 확인해 주세요" description="내 정보를 불러오지 못했어요. 인터넷에 연결된 뒤 다시 시도해 주세요" action={{ label: '다시 시도', onPress: onRetry }} />
+        {__DEV__ && error ? <Txt variant="detailM" color="secondary" center>{error}</Txt> : null}
+      </ScreenScroll>
+    </Screen>
   );
 }

@@ -1,14 +1,13 @@
-// 온보딩 프로필 만들기 stub (PRF-⑨, P2-T3b). 디자인 없음 — 닉네임 칸 하나 + 저장, 상태는 글자로
+// /onboarding/profile — 프로필 만들기 view (PRF-⑨, P2-T3b). 시안 없음 — 부품·토큰으로 (P3 12/31)
 // 저장되면 세션 profile=true → 루트 가드가 (app) 홈으로 보낸다 (여기서 이동하지 않음)
 import { useState } from 'react';
-import { Button, Text, TextInput, View } from 'react-native';
 
 import { isAppError } from '@/api/AppError';
 import { SessionPanel } from '@/auth/SessionPanel';
 import { useSession } from '@/auth/session';
+import { ButtonRow, Header, Screen, ScreenScroll, Stack, TextButton, TextField, Txt } from '@/components';
 import { ERROR_MESSAGES, VALIDATION_MESSAGES, type ValidationReason } from '@/constants/errors';
 import { NICKNAME_MAX, NICKNAME_MIN } from '@/constants/limits';
-import { ScreenStub } from '@/navigation/ScreenStub';
 
 import { useCreateProfile } from '../hooks';
 
@@ -19,53 +18,38 @@ function messageFor(error: unknown): string {
   return reason && reason in VALIDATION_MESSAGES ? VALIDATION_MESSAGES[reason] : ERROR_MESSAGES[error.code];
 }
 
-function NicknameForm() {
-  const { mode, session } = useSession();
+export function OnboardingProfileScreen() {
+  const { session, signOut } = useSession();
   const [nickname, setNickname] = useState('');
   const create = useCreateProfile();
-  const error = create.error;
   return (
-    <View style={{ gap: 4 }}>
-      <Text style={{ fontWeight: 'bold' }}>닉네임 ({NICKNAME_MIN}~{NICKNAME_MAX}자, 필수)</Text>
-      <TextInput
-        value={nickname}
-        onChangeText={setNickname}
-        placeholder="닉네임"
-        autoCapitalize="none"
-        autoCorrect={false}
-        editable={!create.isPending}
-        style={{ borderWidth: 1, padding: 8 }}
-      />
-      <Button
-        title={create.isPending ? '저장 중…' : '저장'}
-        disabled={!session || create.isPending}
-        onPress={() => create.mutate(nickname)}
-      />
-      {mode === 'real' ? <Text>저장하면 팀 Supabase profile 에 진짜 행이 생김</Text> : <Text>가짜 세션: 메모리에서만 저장</Text>}
-      {error ? (
-        isAppError(error) ? (
-          <Text>
-            에러: {error.code} → 문구 &quot;{messageFor(error)}&quot;
-            {Object.keys(error.details).length ? ` · details ${JSON.stringify(error.details)}` : ''}
-          </Text>
-        ) : (
-          <Text>에러 (AppError 아님): {String(error)}</Text>
-        )
-      ) : null}
-    </View>
-  );
-}
-
-export function OnboardingProfileStub() {
-  return (
-    <ScreenStub
-      id="onboardingProfile"
-      extra={
-        <View style={{ gap: 16 }}>
-          <NicknameForm />
-          <SessionPanel />
-        </View>
-      }
-    />
+    <Screen>
+      <Header title="프로필 만들기" />
+      <ScreenScroll gap={5}>
+        {/* TODO(기획): 안내 문구 */}
+        <TextField
+          label="닉네임"
+          required
+          value={nickname}
+          onChangeText={setNickname}
+          placeholder="닉네임"
+          help={`${NICKNAME_MIN}~${NICKNAME_MAX}자. 학교·전공·학년은 나중에 프로필에서 적을 수 있어요`}
+          error={create.error ? messageFor(create.error) : null}
+          maxLength={NICKNAME_MAX}
+          showCount
+          autoCapitalize="none"
+          disabled={create.isPending}
+        />
+        <ButtonRow primary={{ label: create.isPending ? '저장하는 중…' : '저장', disabled: !session || create.isPending, onPress: () => create.mutate(nickname) }} />
+        {/* 뒤로가기 없음 — 다른 계정으로 들어가려면 로그아웃 (ROUTING 4.1) */}
+        <TextButton label="로그아웃" onPress={() => void signOut()} />
+        {__DEV__ ? (
+          <Stack gap={1}>
+            <Txt variant="detailB" color="secondary">개발용</Txt>
+            <SessionPanel />
+          </Stack>
+        ) : null}
+      </ScreenScroll>
+    </Screen>
   );
 }

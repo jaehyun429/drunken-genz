@@ -1,6 +1,6 @@
 // 화면 바탕 + 스크롤 + 아래 고정 줄. 좌우 여백 16 은 피그마 화면(390 안에 358)에서
 import type { ReactNode, Ref } from 'react';
-import { ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { pending, primitive, token } from '@/theme';
@@ -17,12 +17,15 @@ export function Screen({ edges = ['top', 'bottom'], children }: { edges?: readon
   );
 }
 
-export function ScreenScroll({ gap = 4, scrollRef, children }: { gap?: Space; scrollRef?: Ref<ScrollViewInstance>; children: ReactNode }) {
+type ScrollProps = { gap?: Space; scrollRef?: Ref<ScrollViewInstance>; /** 아래로 당겨 새로고침 */ refresh?: { refreshing: boolean; onRefresh: () => void }; children: ReactNode };
+
+export function ScreenScroll({ gap = 4, scrollRef, refresh, children }: ScrollProps) {
   return (
     <ScrollView
       ref={scrollRef}
       style={{ flex: 1 }}
       keyboardShouldPersistTaps="handled"
+      refreshControl={refresh ? <RefreshControl {...refresh} /> : undefined}
       contentContainerStyle={{ gap: spacing[gap], paddingHorizontal: spacing[4], paddingTop: spacing[4], paddingBottom: spacing[7] }}>
       {children}
     </ScrollView>
