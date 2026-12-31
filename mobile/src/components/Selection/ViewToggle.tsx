@@ -33,7 +33,7 @@ export function ViewToggle({ value, onChange }: { value: ViewMode; onChange: (mo
             onPress={() => onChange(mode)}
             hitSlop={touchSlop(ITEM.height)}
             style={{ ...ITEM, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: selected ? token.button.primary : 'transparent' }}>
-            <Icon name={icon} size={32} color={selected ? token.icon.contrast : token.icon.secondary} />
+            <Icon name={icon} size={32} color={selected ? token.icon.contrast : pending.viewToggleIdle} />
           </Pressable>
         );
       })}
