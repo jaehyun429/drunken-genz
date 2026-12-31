@@ -22,10 +22,24 @@ module.exports = defineConfig([
       ],
     },
   },
-  // 화면·부품은 색·글자 크기·간격을 직접 쓰지 않고 @/theme 토큰으로 (ROADMAP P3). 와이어프레임을 다 바꾸면 'error' 로 올린다
+  // 화면·부품은 색·글자 크기·간격을 직접 쓰지 않고 @/theme 토큰으로 (ROADMAP P3). 12/31 error 로 올림
   {
     files: ['app/**/*.tsx', 'src/features/**/*.tsx', 'src/ui/**/*.tsx'],
     plugins: { local: localRules },
+    rules: { 'local/no-hardcoded-style': 'error' },
+  },
+  // 예외 5개 (12/31 하영 결정): 홈·보관소 블록은 시안의 동작이 앱과 달라 명금님 답(팀_질문 M-14)을 기다리느라 아직 옛 모양.
+  // 시안을 입힐 때 그 파일을 여기서 지운다. 새 파일을 더 넣지 않기
+  {
+    files: [
+      // 홈 시안 때 지움 (HOME-01)
+      'src/features/home/screens/HomeScreen.tsx',
+      'src/features/analysis/screens/AnalysisCard.tsx', // 홈에 뜨는 분석 카드
+      'src/ui/wire.tsx', // 옛 부품, 홈만 씀 — 파일째 지움
+      // 보관소 블록 시안 때 지움 (ARC-01)
+      'src/features/archive/blocks/BlockView.tsx',
+      'src/features/archive/blocks/lazyBlockView.tsx',
+    ],
     rules: { 'local/no-hardcoded-style': 'warn' },
   },
   // 새 부품은 처음부터 토큰만 (P3-T4)
