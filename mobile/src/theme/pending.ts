@@ -1,8 +1,8 @@
 // 피그마에 아직 없는 용도 토큰의 임시값. 색은 원재료(primitive)에서만 고른다
 // TODO(디자인): 팀_질문 M-09 — 새 버전 JSON 에 생기면 여기서 지우고 token 으로 바꾼다
-import { primitive } from './tokens';
+import { primitive, token } from './tokens';
 
-const { neutral, blue, red } = primitive.color;
+const { neutral, blue, red, yellow, purple } = primitive.color;
 
 export const pending = {
   // 비활성 버튼·글자
@@ -11,9 +11,14 @@ export const pending = {
   error: { text: red[300], border: red[300] },
   // 모달·시트 뒤 어두운 막
   dim: 'rgba(0, 0, 0, 0.4)',
+  // 칩: 색은 피그마 Chip(118:386) 그대로. 용도 토큰 이름만 아직 없음 (M-09 ④ · M-10)
   chip: {
-    selected: { background: blue[300], border: blue[300], text: neutral[100] },
-    unselected: { background: neutral[0], border: neutral[300], text: neutral[600] },
+    unselected: { background: token.surface.primary, border: token.border.default.color, text: token.text.secondary },
+    selected: {
+      blue: { background: blue[100], border: token.border.brand.color, text: token.text.brand },
+      yellow: { background: yellow[100], border: yellow[300], text: yellow[300] },
+      purple: { background: purple[100], border: purple[300], text: purple[300] },
+    },
   },
   divider: neutral[200],
 } as const;
