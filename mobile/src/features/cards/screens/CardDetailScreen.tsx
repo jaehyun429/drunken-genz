@@ -3,7 +3,7 @@
 // 데이터: GET /cards/{id}, POST /reactions (서버, 지금은 늘 mock — src/api/index.ts). Q&A 모양은 #44 머지 뒤 바뀜 (ROADMAP)
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, View, type ScrollViewInstance } from 'react-native';
+import { View, type ScrollViewInstance } from 'react-native';
 
 import { isAppError } from '@/api';
 import { Badge, BottomCta, ButtonRow, Chip, ChipGroup, GenreBadge, Header, InlineNotice, LabeledText, Result, Screen, ScreenFooter, ScreenScroll, Skeleton, Stack, Surface, TagRow, TextButton, TextField, Txt } from '@/components';
@@ -46,10 +46,7 @@ export function CardDetailScreen() {
           )}
         </ScreenScroll>
       ) : (
-        // 답변 입력창(QA-04a)이 키보드에 가리지 않게 (안드로이드는 adjustResize 로 이미 됨)
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <CardBody id={id} d={detail.data} fromQuestion={fromQuestion} focusQaId={focusQaId} answerTo={answerTo || null} />
-        </KeyboardAvoidingView>
+        <CardBody id={id} d={detail.data} fromQuestion={fromQuestion} focusQaId={focusQaId} answerTo={answerTo || null} />
       )}
     </Screen>
   );

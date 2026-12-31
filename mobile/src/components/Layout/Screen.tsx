@@ -1,6 +1,6 @@
 // 화면 바탕 + 스크롤 + 아래 고정 줄. 좌우 여백 16 은 피그마 화면(390 안에 358)에서
 import type { ReactNode, Ref } from 'react';
-import { RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView, RefreshControl, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { pending, primitive, token } from '@/theme';
@@ -12,7 +12,10 @@ const { spacing } = primitive;
 export function Screen({ edges = ['top', 'bottom'], children }: { edges?: readonly Edge[]; children: ReactNode }) {
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: token.surface.primary }}>
-      {children}
+      {/* 키보드가 입력칸·아래 버튼을 가리지 않게. 안드로이드도 화면 끝까지 그리는 방식(edge-to-edge)이라 창이 저절로 줄지 않음 (12/31 에뮬레이터 확인) */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        {children}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
