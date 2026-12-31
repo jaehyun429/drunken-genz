@@ -2,6 +2,8 @@
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
+const localRules = require('./eslint-rules');
+
 module.exports = defineConfig([
   expoConfig,
   {
@@ -19,5 +21,11 @@ module.exports = defineConfig([
         },
       ],
     },
+  },
+  // 화면·부품은 색·글자 크기·간격을 직접 쓰지 않고 @/theme 토큰으로 (ROADMAP P3). 와이어프레임을 다 바꾸면 'error' 로 올린다
+  {
+    files: ['app/**/*.tsx', 'src/features/**/*.tsx', 'src/ui/**/*.tsx'],
+    plugins: { local: localRules },
+    rules: { 'local/no-hardcoded-style': 'warn' },
   },
 ]);
