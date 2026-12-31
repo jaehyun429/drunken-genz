@@ -50,3 +50,5 @@ supabase/.temp/
 /assets/three/raw/
 # 피그마 MCP 원본 응답 (레포가 공개라 커밋하지 않음). 정리한 것만 docs/design/*.md 에
 /docs/design/figma-raw/
+# 화면 before/after 스크린샷 (P3 부품 교체)
+/docs/design/shots/

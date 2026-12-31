@@ -18,6 +18,7 @@ import { ChipSection } from './gallery/ChipSection';
 import { FieldSection } from './gallery/FieldSection';
 import { Group, LONG, noop } from './gallery/Group';
 import { HeaderSection } from './gallery/HeaderSection';
+import { LayoutSection } from './gallery/LayoutSection';
 import { OverlaySection, ToastSection } from './gallery/OverlaySection';
 import { SelectionSection } from './gallery/SelectionSection';
 import { IconSection, StateSection } from './gallery/StateSection';
@@ -37,6 +38,7 @@ const PARTS = [
   { key: 'overlay', label: '시트·확인 창', Section: OverlaySection },
   { key: 'toast', label: '토스트', Section: ToastSection },
   { key: 'state', label: '빈 상태·로딩', Section: StateSection },
+  { key: 'layout', label: '단계·줄·묶음', Section: LayoutSection },
   { key: 'icon', label: '아이콘', Section: IconSection },
 ] as const;
 

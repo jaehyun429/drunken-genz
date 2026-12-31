@@ -76,3 +76,12 @@ it('TextButton: 비활성이면 안 눌림, 화살표는 켤 때만', async () =
   expect(onPress).toHaveBeenCalledTimes(1);
   expect(screen.queryByTestId('icon-chevron-right', { includeHiddenElements: true })).toBeNull();
 });
+
+it('BottomCta: 시안대로 높이 40, 누르는 곳은 44', async () => {
+  await render(<BottomCta primary={{ label: '다음', onPress: noop }} secondary={{ label: '이전', onPress: noop }} />);
+  for (const name of ['이전', '다음']) {
+    const button = screen.getByRole('button', { name });
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject({ minHeight: 40 });
+    expect(button.props.hitSlop).toMatchObject({ top: 2, bottom: 2 });
+  }
+});

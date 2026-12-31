@@ -21,6 +21,8 @@ type Common = {
   loading?: boolean;
   /** 남은 너비를 다 채움 (가로로 나란히 놓을 때도 같은 너비) */
   stretch?: boolean;
+  /** 시안이 높이를 따로 정한 곳 (Bottom CTA 40) */
+  minHeight?: number;
   /** 갤러리에서 눌린 모양을 보여줄 때만 */
   forcePressed?: boolean;
 };
@@ -63,7 +65,7 @@ function boxStyle(variant: ButtonVariant, size: ButtonSize, iconOnly: boolean, p
 }
 
 export function Button(props: ButtonProps) {
-  const { variant = 'filled', size = 'large', onPress, disabled = false, loading = false, stretch, forcePressed } = props;
+  const { variant = 'filled', size = 'large', onPress, disabled = false, loading = false, stretch, minHeight, forcePressed } = props;
   const iconOnly = props.label === undefined;
   const off = disabled || loading;
   // 불러오는 중에는 색을 그대로 두고 도는 표시만 (흐려지면 '못 누름'으로 보임). TODO(디자인): M-16
@@ -71,7 +73,7 @@ export function Button(props: ButtonProps) {
   const s = SIZE[size];
   // accent 는 피그마에 크기가 하나 (글자 Medium, 높이 44)
   const font = variant === 'accent' ? typography.buttonFont.medium : s.font;
-  const side = ICON + 2 * (variant === 'accent' ? spacing[3] : s.iconPad);
+  const side = Math.max(minHeight ?? 0, ICON + 2 * (variant === 'accent' ? spacing[3] : s.iconPad));
   return (
     <Pressable
       accessibilityRole="button"
@@ -80,7 +82,7 @@ export function Button(props: ButtonProps) {
       disabled={off}
       onPress={onPress}
       hitSlop={touchSlop(side, iconOnly ? side : undefined)}
-      style={({ pressed }) => [boxStyle(variant, size, iconOnly, !off && (pressed || !!forcePressed), disabled), stretch ? { flex: 1 } : { alignSelf: iconOnly ? 'center' : 'flex-start' }]}>
+      style={({ pressed }) => [boxStyle(variant, size, iconOnly, !off && (pressed || !!forcePressed), disabled), { minHeight }, stretch ? { flex: 1 } : { alignSelf: iconOnly ? 'center' : 'flex-start' }]}>
       {loading ? (
         <View style={{ width: ICON, height: ICON, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator size="small" color={content} />

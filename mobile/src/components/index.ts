@@ -1,6 +1,6 @@
 // 디자인 부품 (P3-T4). 화면은 여기서 가져온다: import { Button } from '@/components'
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button/Button';
-export { BottomCta, type CtaAction } from './Button/BottomCta';
+export { BottomCta, ButtonRow, type CtaAction } from './Button/BottomCta';
 export { TextButton } from './Button/TextButton';
 export { Icon, ICON_NAMES, type IconName, type IconSize } from './Icon/Icon';
 export { Chip, ChipGroup, type ChipProps, type ChipType } from './Chip/Chip';
@@ -27,3 +27,12 @@ export { Result, type ResultProps } from './State/Result';
 export { Skeleton } from './State/Skeleton';
 export { Unavailable } from './State/Unavailable';
 export { InlineNotice } from './State/InlineNotice';
+export { Txt, type TxtColor, type TxtVariant } from './Layout/Txt';
+export { Stack, type Space } from './Layout/Stack';
+export { Gutter, Screen, ScreenFooter, ScreenScroll } from './Layout/Screen';
+export { LabeledText, Section } from './Layout/Section';
+export { Surface } from './Layout/Surface';
+export { Divider } from './Layout/Divider';
+export { ProgressStepper } from './Progress/ProgressStepper';
+export { ListRow } from './List/ListRow';
+export { SegmentedControl } from './Selection/SegmentedControl';
