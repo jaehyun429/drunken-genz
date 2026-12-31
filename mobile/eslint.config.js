@@ -28,4 +28,10 @@ module.exports = defineConfig([
     plugins: { local: localRules },
     rules: { 'local/no-hardcoded-style': 'warn' },
   },
+  // 새 부품은 처음부터 토큰만 (P3-T4)
+  {
+    files: ['src/components/**/*.tsx'],
+    plugins: { local: localRules },
+    rules: { 'local/no-hardcoded-style': 'error' },
+  },
 ]);
