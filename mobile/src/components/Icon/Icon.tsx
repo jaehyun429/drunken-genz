@@ -7,14 +7,15 @@ import { token } from '@/theme';
 import { ICONS } from './icons';
 
 export type IconName = keyof typeof ICONS;
-export type IconSize = 20 | 32;
+// 24 는 피그마 알림 버튼에서만 씀 (32 그림을 줄여서)
+export type IconSize = 20 | 24 | 32;
 export const ICON_NAMES = Object.keys(ICONS) as IconName[];
 
 export function Icon({ name, size = 20, color = token.icon.primary }: { name: IconName; size?: IconSize; color?: string }) {
   return (
     <Image
       testID={`icon-${name}`}
-      source={ICONS[name][size]}
+      source={ICONS[name][size === 20 ? 20 : 32]}
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"

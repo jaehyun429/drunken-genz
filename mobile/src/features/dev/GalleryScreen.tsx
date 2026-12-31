@@ -16,6 +16,7 @@ import { BadgeSection, CardSection } from './gallery/CardSection';
 import { ChipSection } from './gallery/ChipSection';
 import { FieldSection } from './gallery/FieldSection';
 import { Group, LONG, noop } from './gallery/Group';
+import { HeaderSection } from './gallery/HeaderSection';
 import { SelectionSection } from './gallery/SelectionSection';
 
 const { spacing, radius } = primitive;
@@ -28,6 +29,7 @@ const PARTS = [
   { key: 'select', label: '체크·토글', Section: SelectionSection },
   { key: 'badge', label: '배지', Section: BadgeSection },
   { key: 'card', label: '카드', Section: CardSection },
+  { key: 'header', label: '머리·탭바', Section: HeaderSection },
 ] as const;
 
 const TABS = [
