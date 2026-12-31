@@ -3,3 +3,8 @@ export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '.
 export { BottomCta, type CtaAction } from './Button/BottomCta';
 export { TextButton } from './Button/TextButton';
 export { Icon, ICON_NAMES, type IconName, type IconSize } from './Icon/Icon';
+export { Chip, ChipGroup, type ChipProps, type ChipType } from './Chip/Chip';
+export { TextField } from './TextField/TextField';
+export { TextArea } from './TextField/TextArea';
+export { SearchField } from './TextField/SearchField';
+export { countText, limitText } from './TextField/textLength';

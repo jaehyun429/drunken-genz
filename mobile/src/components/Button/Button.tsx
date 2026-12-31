@@ -80,7 +80,7 @@ export function Button(props: ButtonProps) {
       disabled={off}
       onPress={onPress}
       hitSlop={touchSlop(side, iconOnly ? side : undefined)}
-      style={({ pressed }) => [boxStyle(variant, size, iconOnly, !off && (pressed || !!forcePressed), disabled), stretch ? { flex: 1 } : { alignSelf: 'flex-start' }]}>
+      style={({ pressed }) => [boxStyle(variant, size, iconOnly, !off && (pressed || !!forcePressed), disabled), stretch ? { flex: 1 } : { alignSelf: iconOnly ? 'center' : 'flex-start' }]}>
       {loading ? (
         <View style={{ width: ICON, height: ICON, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator size="small" color={content} />

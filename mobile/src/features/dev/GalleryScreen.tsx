@@ -12,12 +12,18 @@ import {
 } from '@/ui/wire';
 
 import { ButtonSection } from './gallery/ButtonSection';
+import { ChipSection } from './gallery/ChipSection';
+import { FieldSection } from './gallery/FieldSection';
 import { Group, LONG, noop } from './gallery/Group';
 
 const { spacing, radius } = primitive;
 
 // 새 부품 (P3-T4 순서대로)
-const PARTS = [{ key: 'button', label: '버튼', Section: ButtonSection }] as const;
+const PARTS = [
+  { key: 'button', label: '버튼', Section: ButtonSection },
+  { key: 'chip', label: '칩', Section: ChipSection },
+  { key: 'field', label: '입력칸', Section: FieldSection },
+] as const;
 
 const TABS = [
   { key: 'new', label: '새 부품' },
