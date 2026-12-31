@@ -12,6 +12,7 @@ import {
 } from '@/ui/wire';
 
 import { ButtonSection } from './gallery/ButtonSection';
+import { BadgeSection, CardSection } from './gallery/CardSection';
 import { ChipSection } from './gallery/ChipSection';
 import { FieldSection } from './gallery/FieldSection';
 import { Group, LONG, noop } from './gallery/Group';
@@ -25,6 +26,8 @@ const PARTS = [
   { key: 'chip', label: '칩', Section: ChipSection },
   { key: 'field', label: '입력칸', Section: FieldSection },
   { key: 'select', label: '체크·토글', Section: SelectionSection },
+  { key: 'badge', label: '배지', Section: BadgeSection },
+  { key: 'card', label: '카드', Section: CardSection },
 ] as const;
 
 const TABS = [
