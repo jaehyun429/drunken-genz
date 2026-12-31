@@ -1,6 +1,6 @@
 // 기록 단계별 입력칸 — 지은님 프로토타입 REC-01~07 (12/27) 순서. 시안이 없어 부품·토큰으로만 정리 (P3 12/31)
 // 칩 목록은 constants/choices.ts 한 곳. 검사·계산은 fields.ts 순수 함수 (fields.test.ts)
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import {
@@ -108,7 +108,7 @@ function ActivityStep({ f, set, setAll, official, setOfficial }: Props) {
         </ChipGroup>
       </Section>
       <Section title="활동명" required help="내가 알아볼 수 있는 이름이면 돼요">
-        <TextField value={f.activityName} onChangeText={(v) => set('activityName', v)} placeholder="예) 학과 과제전 준비위원회" maxLength={ACTIVITY_NAME_MAX + 10} />
+        <TextField value={f.activityName} onChangeText={(v) => set('activityName', v)} placeholder="예) 학과 과제전 준비위원회" maxLength={ACTIVITY_NAME_MAX + 10} accessibilityLabel="활동명" error={nameProblem?.reason} />
       </Section>
       <Section title="공식 활동 찾기 (선택)" help="같은 활동을 한 사람의 경험과 이어져요. 줄임말로도 찾을 수 있어요">
         <OfficialActivitySearch f={f} set={set} official={official} setOfficial={setOfficial} />
@@ -366,6 +366,9 @@ function DidStep({ f, set, setAll }: Props) {
   );
 }
 
+// 칩 줄 안에서 한 줄을 다 씀
+const FullRow = ({ children }: { children: ReactNode }) => <View style={{ width: '100%' }}>{children}</View>;
+
 // "+ 직접 입력" 칩 → 누르면 그 자리에 입력칸 (프로토타입은 모달 REC-04a — 모달 모양은 디자인 때)
 // 로직(길이·연락처 검사)은 useDirectChip
 function DirectInput({ onAdd, full, onFull }: { onAdd: (chip: string) => void; full: boolean; onFull: () => void }) {
@@ -374,7 +377,7 @@ function DirectInput({ onAdd, full, onFull }: { onAdd: (chip: string) => void; f
   if (!open) return <Chip label="+ 직접 입력" onPress={() => (full ? onFull() : setOpen(true))} />;
   const add = () => void d.submit().then((added) => added && setOpen(false));
   return (
-    <View style={{ gap: 4, width: '100%' }}>
+    <FullRow>
       <Stack row gap={2}>
         <Stack flex>
           <TextField value={d.text} onChangeText={d.setText} placeholder={`직접 입력 (${CUSTOM_CHIP_MIN}~${CUSTOM_CHIP_MAX}자)`} maxLength={CUSTOM_CHIP_MAX} autoFocus onSubmitEditing={add} accessibilityLabel="직접 입력" error={d.problem} />
@@ -388,7 +391,7 @@ function DirectInput({ onAdd, full, onFull }: { onAdd: (chip: string) => void; f
           }}
         />
       </Stack>
-    </View>
+    </FullRow>
   );
 }
 
