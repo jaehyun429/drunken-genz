@@ -23,7 +23,7 @@ export function ScreenScroll({ gap = 4, scrollRef, children }: { gap?: Space; sc
       ref={scrollRef}
       style={{ flex: 1 }}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ gap: spacing[gap], paddingHorizontal: spacing[4], paddingTop: spacing[2], paddingBottom: spacing[7] }}>
+      contentContainerStyle={{ gap: spacing[gap], paddingHorizontal: spacing[4], paddingTop: spacing[4], paddingBottom: spacing[7] }}>
       {children}
     </ScrollView>
   );

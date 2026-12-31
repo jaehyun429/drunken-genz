@@ -18,7 +18,7 @@ type Props = {
   /** 아이콘 버튼 대신 다른 것(글자 버튼·알림 버튼)을 놓을 때 */
   right?: ReactNode;
 };
-export type HeaderProps = Props & ({ type: 'home' } | { type?: 'detail'; onBack?: () => void });
+export type HeaderProps = Props & ({ type: 'home' } | { type?: 'detail'; onBack?: () => void; /** 닫기(×)로 쓰는 전체 화면 — 기록 1단계 */ backIcon?: 'chevron-left' | 'close'; backLabel?: string });
 
 function HeaderIcon({ icon, accessibilityLabel, onPress }: HeaderAction) {
   return (
@@ -44,6 +44,7 @@ export function Header(props: HeaderProps) {
   const { title, action, right } = props;
   const home = props.type === 'home';
   const onBack = props.type === 'home' ? undefined : props.onBack;
+  const { backIcon = 'chevron-left', backLabel = '뒤로' } = props.type === 'home' ? {} : props;
   return (
     <View
       style={{
@@ -56,7 +57,7 @@ export function Header(props: HeaderProps) {
         paddingRight: spacing[3],
         backgroundColor: token.surface.primary,
       }}>
-      {onBack ? <HeaderIcon icon="chevron-left" accessibilityLabel="뒤로" onPress={onBack} /> : null}
+      {onBack ? <HeaderIcon icon={backIcon} accessibilityLabel={backLabel} onPress={onBack} /> : null}
       <Text accessibilityRole="header" numberOfLines={1} style={[home ? typography.textFont.heading3B : typography.textFont.heading4B, { flex: 1, color: token.text.primary }]}>
         {title}
       </Text>

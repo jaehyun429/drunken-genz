@@ -8,9 +8,9 @@ import { touchSlop } from '../touch';
 
 const HEIGHT = 36;
 
-type Props = { label: string; onPress: () => void; showChevron?: boolean; disabled?: boolean; accessibilityLabel?: string };
+type Props = { label: string; onPress: () => void; showChevron?: boolean; disabled?: boolean; accessibilityLabel?: string; /** small = 안내 글 옆 작은 글자 (피그마에 크기는 하나, 임시 M-16) */ size?: 'medium' | 'small' };
 
-export function TextButton({ label, onPress, showChevron = false, disabled = false, accessibilityLabel }: Props) {
+export function TextButton({ label, onPress, showChevron = false, disabled = false, accessibilityLabel, size = 'medium' }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -25,7 +25,7 @@ export function TextButton({ label, onPress, showChevron = false, disabled = fal
         const color = disabled ? pending.disabled.text : pressed ? token.text.secondary : token.text.primary;
         return (
           <>
-            <Text style={[typography.buttonFont.medium, { flexShrink: 1, color }]}>{label}</Text>
+            <Text style={[size === 'small' ? typography.textFont.detailB : typography.buttonFont.medium, { flexShrink: 1, color }]}>{label}</Text>
             {showChevron ? <Icon name="chevron-right" color={color} /> : null}
           </>
         );

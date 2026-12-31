@@ -1,7 +1,7 @@
-// 기록 단계별 입력칸 — 지은님 프로토타입 REC-01~07 (12/27) 모양을 와이어프레임 부품(wire.tsx)으로. 진짜 디자인은 P3·P4
+// 기록 단계별 입력칸 — 지은님 프로토타입 REC-01~07 (12/27) 순서. 시안이 없어 부품·토큰으로만 정리 (P3 12/31)
 // 칩 목록은 constants/choices.ts 한 곳. 검사·계산은 fields.ts 순수 함수 (fields.test.ts)
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   ACTIVITY_TYPES,
@@ -32,6 +32,7 @@ import {
   ROLE_MAX,
   SITUATION_CHIPS_MAX,
 } from '@/constants/limits';
+import { Chip, ChipGroup, FIELD_HEIGHT, ListRow, Result, SearchField, Section, Skeleton, Stack, Surface, TextArea, TextButton, TextField, Toast, Txt, useToast } from '@/components';
 import { useMyExperiences } from '@/features/archive/hooks';
 import type { ActivitySearchItem } from '@/models';
 import { confirm } from '@/navigation/confirm';
@@ -54,7 +55,6 @@ import { useActivityPage } from '@/features/activity/hooks';
 import { useActivitySearch } from '../hooks';
 import { useDirectChip } from '../useDirectChip';
 
-import { Chip, ChipWrap, Field, Hint, Panel, Section, SubLabel, Toast, WIRE } from '@/ui/wire';
 
 type Set = <K extends keyof RecordFields>(key: K, value: RecordFields[K]) => void;
 type SetAll = (fields: RecordFields) => void;
@@ -98,29 +98,22 @@ export function StepFields(props: Props) {
 function ActivityStep({ f, set, setAll, official, setOfficial }: Props) {
   const nameProblem = f.activityName ? validateForSave(f).find((p) => p.field === 'activityName') : undefined;
   return (
-    <View style={{ gap: 24 }}>
-      <Text style={{ color: WIRE.sub }}>필수 항목만 적어도 저장돼요. 나머지는 나중에 채울 수 있어요.</Text>
+    <Stack gap={6}>
+      <Txt color="secondary">필수 항목만 적어도 저장돼요. 나머지는 나중에 채울 수 있어요.</Txt>
       <Section title="상태" required help="진행 중이면 회차별로 짧게 여러 번 기록할 수 있어요">
-        <ChipWrap>
+        <ChipGroup>
           {/* 진행 중이면 끝 달이 없어짐 (REC-01-①, REC-03-②) */}
           <Chip label="진행 중" selected={f.status === 'in_progress'} onPress={() => setAll({ ...f, status: 'in_progress', periodEnd: '' })} />
           <Chip label="끝" selected={f.status === 'done'} onPress={() => set('status', 'done')} />
-        </ChipWrap>
+        </ChipGroup>
       </Section>
       <Section title="활동명" required help="내가 알아볼 수 있는 이름이면 돼요">
-        <Field
-          value={f.activityName}
-          onChangeText={(v) => set('activityName', v)}
-          placeholder="예) 학과 과제전 준비위원회"
-          maxLength={ACTIVITY_NAME_MAX + 10}
-          invalid={!!nameProblem}
-        />
-        {nameProblem ? <Hint>{nameProblem.reason}</Hint> : null}
+        <TextField value={f.activityName} onChangeText={(v) => set('activityName', v)} placeholder="예) 학과 과제전 준비위원회" maxLength={ACTIVITY_NAME_MAX + 10} />
       </Section>
       <Section title="공식 활동 찾기 (선택)" help="같은 활동을 한 사람의 경험과 이어져요. 줄임말로도 찾을 수 있어요">
         <OfficialActivitySearch f={f} set={set} official={official} setOfficial={setOfficial} />
       </Section>
-    </View>
+    </Stack>
   );
 }
 
@@ -139,20 +132,14 @@ function OfficialActivitySearch({ f, set, official, setOfficial }: Pick<Props, '
   if (f.officialActivityId) {
     // 이름을 모를 때(예전 기록 수정 등)는 id 로 활동 페이지를 읽어 이름만 씀 (Claude 안 부름)
     return (
-      <Panel>
-        <Text style={{ fontWeight: '600', color: WIRE.ink }}>공식 활동: {official?.name ?? looked.data?.activity.name ?? '연결됨'}</Text>
-        <Text style={{ color: WIRE.sub, fontSize: 13 }}>내 활동명은 그대로예요</Text>
-        <SubLabel>기수 (선택, {OFFICIAL_PERIOD_MIN}~{OFFICIAL_PERIOD_MAX})</SubLabel>
-        <Field
-          value={f.officialPeriod === null ? '' : String(f.officialPeriod)}
-          keyboardType="number-pad"
-          placeholder="예) 13"
-          maxLength={2}
-          onChangeText={(v) => {
+      <Surface tone="blue">
+        <Txt variant="bodyB">공식 활동: {official?.name ?? looked.data?.activity.name ?? '연결됨'}</Txt>
+        <Txt variant="detailM" color="secondary">내 활동명은 그대로예요</Txt>
+        <Txt variant="detailB" color="secondary">기수 (선택, {OFFICIAL_PERIOD_MIN}~{OFFICIAL_PERIOD_MAX})</Txt>
+        <TextField value={f.officialPeriod === null ? '' : String(f.officialPeriod)} keyboardType="number-pad" placeholder="예) 13" maxLength={2} onChangeText={(v) => {
             const n = parseInt(v.replace(/\D/g, ''), 10);
             set('officialPeriod', Number.isNaN(n) ? null : n);
-          }}
-        />
+          }} />
         <Chip
           label="연결 끊기"
           onPress={() => {
@@ -161,7 +148,7 @@ function OfficialActivitySearch({ f, set, official, setOfficial }: Pick<Props, '
             setOfficial(null);
           }}
         />
-      </Panel>
+      </Surface>
     );
   }
 
@@ -172,52 +159,46 @@ function OfficialActivitySearch({ f, set, official, setOfficial }: Pick<Props, '
   };
   const ready = debounced.replace(/\s+/g, '').length >= 2;
   return (
-    <View style={{ gap: 8 }}>
-      <Field value={q} onChangeText={setQ} placeholder="⌕ 활동 이름으로 검색" />
+    <Stack gap={2}>
+      <SearchField value={q} onChangeText={setQ} placeholder="활동 이름으로 검색" accessibilityLabel="공식 활동 검색" />
       {!ready || typing ? null : search.isFetching ? (
         // 로딩: 목록 자리에 스켈레톤 3줄 (REC-01a-③)
-        <Panel>
-          {[0, 1, 2].map((i) => (
-            <View key={i} style={{ height: 36, borderRadius: 6, backgroundColor: '#E2E2E6' }} />
-          ))}
-        </Panel>
+        <Skeleton />
       ) : search.isError ? (
-        <Panel>
-          <Text style={{ color: WIRE.ink }}>검색에 실패했어요</Text>
-          <ChipWrap>
-            <Chip label="다시 시도" onPress={() => void search.refetch()} />
-            <Chip label="건너뛰기" onPress={() => setQ('')} />
-          </ChipWrap>
-        </Panel>
+        <Stack gap={2}>
+          <Result type="error" title="검색에 실패했어요" action={{ label: '다시 시도', onPress: () => void search.refetch() }} />
+          <TextButton label="건너뛰기" onPress={() => setQ('')} />
+        </Stack>
       ) : search.data ? (
-        <View style={{ borderWidth: 1, borderColor: WIRE.line, borderRadius: 8 }}>
+        <Stack gap={2}>
           {search.data.map((item) => (
-            <Pressable key={item.id} accessibilityRole="button" onPress={() => pick(item)} style={{ padding: 14, gap: 2 }}>
-              <Text style={{ fontSize: 16, color: WIRE.ink }}>
-                <Highlight text={item.name} q={debounced} />
-              </Text>
-              {/* 기록 수가 5개 미만이면 서버가 null → 숨김 (익명 정책) */}
-              <Text style={{ fontSize: 13, color: WIRE.sub }}>{[item.organizer, item.recordCount !== null ? `기록 ${item.recordCount}개` : null].filter(Boolean).join(' · ')}</Text>
-            </Pressable>
+            <ListRow
+              key={item.id}
+              title={<Highlight text={item.name} q={debounced} />}
+              // 기록 수가 5개 미만이면 서버가 null → 숨김 (익명 정책)
+              detail={[item.organizer, item.recordCount !== null ? `기록 ${item.recordCount}개` : null].filter(Boolean).join(' · ')}
+              accessibilityLabel={item.name}
+              onPress={() => pick(item)}
+            />
           ))}
           {/* 프로토타입의 "+ 목록에 없어요 · 새 활동으로 등록"(REC-01c)은 만들지 않음 — 사용자 등록 기능 없음 (루트 CLAUDE.md 6장, 11/18) */}
-          <Text style={{ padding: 14, fontSize: 13, color: WIRE.sub }}>
+          <Txt variant="detailM" color="secondary">
             {search.data.length ? '목록에 없으면 활동명만 쓰고 넘어가도 돼요' : '찾는 활동이 없어요. 활동명만 쓰고 넘어가도 돼요'}
-          </Text>
-        </View>
+          </Txt>
+        </Stack>
       ) : null}
-    </View>
+    </Stack>
   );
 }
 
-// 입력과 맞는 글자는 굵게 (REC-01a-①). 띄어쓰기·초성 일치는 서버가 찾지만 굵게는 그대로 맞는 부분만
+// 입력과 맞는 글자는 파랗게 (REC-01a-①, 제목이 이미 굵어서 색으로). 띄어쓰기·초성 일치는 서버가 찾지만 표시는 그대로 맞는 부분만
 function Highlight({ text, q }: { text: string; q: string }) {
   const i = q ? text.indexOf(q) : -1;
   if (i < 0) return <>{text}</>;
   return (
     <>
       {text.slice(0, i)}
-      <Text style={{ fontWeight: '700' }}>{text.slice(i, i + q.length)}</Text>
+      <Txt variant="bodyB" color="brand">{text.slice(i, i + q.length)}</Txt>
       {text.slice(i + q.length)}
     </>
   );
@@ -236,33 +217,28 @@ function GenreStep({ f, set, setAll, official }: Props) {
     setAll(withGenre(f, g));
   };
   return (
-    <View style={{ gap: 24 }}>
+    <Stack gap={6}>
       <Section title="분야" required help="고른 분야에 맞는 버블이 다음 단계에 나와요">
         {recommended ? (
           // 추천은 보여주기만, 자동 선택 안 함 (REC-02-①). 지금은 공식 활동의 분야만 — 활동명으로 추천(AI)은 후순위 (CLAUDE.md 13장)
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void choose(recommended)}
-            style={{ alignSelf: 'flex-start', borderWidth: 1, borderColor: WIRE.ink, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4 }}>
-            <Text style={{ fontSize: 13, color: WIRE.ink }}>공식 활동으로 찾은 추천 · {recommended}</Text>
-          </Pressable>
+          <TextButton size="small" showChevron label={`공식 활동으로 찾은 추천 · ${recommended}`} onPress={() => void choose(recommended)} />
         ) : null}
-        <ChipWrap>
+        <ChipGroup>
           {GENRES.map((g) => (
             <Chip key={g} label={g} selected={f.genre === g} onPress={() => void choose(g)} />
           ))}
-        </ChipWrap>
-        <Text style={{ fontSize: 13, color: WIRE.sub }}>모르겠으면 &apos;기타&apos; → 공통 칩만 나와요</Text>
+        </ChipGroup>
+        <Txt variant="detailM" color="secondary">모르겠으면 &apos;기타&apos; → 공통 칩만 나와요</Txt>
       </Section>
       <Section title="유형 (선택)" help="분야와 별개로, 어떤 자리에서 한 활동인지">
-        <ChipWrap>
+        <ChipGroup>
           {ACTIVITY_TYPES.map((t) => (
             // 다시 누르면 해제
             <Chip key={t} label={t} selected={f.type === t} onPress={() => set('type', f.type === t ? null : t)} />
           ))}
-        </ChipWrap>
+        </ChipGroup>
       </Section>
-    </View>
+    </Stack>
   );
 }
 
@@ -272,50 +248,47 @@ function RoleStep({ f, set }: Props) {
   const endProblem = f.periodEnd ? validateForSave(f).find((p) => p.field === 'periodEnd') : undefined;
   const startProblem = f.periodStart ? validateForSave(f).find((p) => p.field === 'periodStart') : undefined;
   return (
-    <View style={{ gap: 24 }}>
+    <Stack gap={6}>
       <Section title="내 역할" required help="나를 소개하듯 짧게 적어요">
-        <Field value={f.role} onChangeText={(v) => set('role', v)} placeholder="예) 시상식 준비 담당" maxLength={ROLE_MAX + 5} />
+        <TextField value={f.role} onChangeText={(v) => set('role', v)} placeholder="예) 시상식 준비 담당" maxLength={ROLE_MAX + 5} accessibilityLabel="내 역할" />
         {recentRoles.length ? (
-          <ChipWrap>
-            <Text style={{ fontSize: 13, color: WIRE.sub, alignSelf: 'center' }}>최근 쓴 역할</Text>
-            {recentRoles.map((r) => (
-              <Chip key={r} label={r} onPress={() => set('role', r)} />
-            ))}
-          </ChipWrap>
+          <Stack gap={1}>
+            <Txt variant="detailB" color="secondary">최근 쓴 역할</Txt>
+            <ChipGroup>
+              {recentRoles.map((r) => (
+                <Chip key={r} label={r} onPress={() => set('role', r)} />
+              ))}
+            </ChipGroup>
+          </Stack>
         ) : null}
       </Section>
       <Section title="기간" required help="월 단위로 적어요">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Field
-              value={displayMonth(f.periodStart)}
-              onChangeText={(v) => set('periodStart', normalizeMonth(v))}
-              placeholder="2026.05"
-              keyboardType="numbers-and-punctuation"
-              invalid={!!startProblem}
-            />
-          </View>
-          <Text style={{ color: WIRE.ink }}>~</Text>
-          <View style={{ flex: 1 }}>
+        <Stack row gap={2} align="flex-start">
+          <Stack flex>
+            <TextField value={displayMonth(f.periodStart)} onChangeText={(v) => set('periodStart', normalizeMonth(v))} placeholder="2026.05" keyboardType="numbers-and-punctuation" accessibilityLabel="시작 달" error={startProblem ? '2026.05 처럼 적어요' : null} />
+          </Stack>
+          <PeriodMark />
+          <Stack flex>
             {f.status === 'in_progress' ? (
-              <Field value="진행 중" editable={false} />
+              <TextField value="진행 중" disabled onChangeText={() => {}} accessibilityLabel="끝 달" />
             ) : (
-              <Field
-                value={displayMonth(f.periodEnd)}
-                onChangeText={(v) => set('periodEnd', normalizeMonth(v))}
-                placeholder="2026.06"
-                keyboardType="numbers-and-punctuation"
-                invalid={!!endProblem}
-              />
+              <TextField value={displayMonth(f.periodEnd)} onChangeText={(v) => set('periodEnd', normalizeMonth(v))} placeholder="2026.06" keyboardType="numbers-and-punctuation" accessibilityLabel="끝 달" error={endProblem ? (endProblem.reason === PERIOD_END_BEFORE_START ? PERIOD_END_BEFORE_START : '2026.06 처럼 적어요') : null} />
             )}
-          </View>
-        </View>
-        {startProblem ? <Hint>시작 달은 2026.05 처럼 적어요</Hint> : null}
-        {endProblem ? <Hint>{endProblem.reason === PERIOD_END_BEFORE_START ? PERIOD_END_BEFORE_START : '끝 달은 2026.06 처럼 적어요'}</Hint> : null}
+          </Stack>
+        </Stack>
       </Section>
       <Section title="장소 (선택)">
-        <Field value={f.place} onChangeText={(v) => set('place', v)} placeholder="예) 학교 강의실" maxLength={PLACE_MAX + 5} />
+        <TextField value={f.place} onChangeText={(v) => set('place', v)} placeholder="예) 학교 강의실" maxLength={PLACE_MAX + 5} accessibilityLabel="장소" />
       </Section>
+    </Stack>
+  );
+}
+
+// 기간 두 칸 사이 ~ (칸 가운데에 오게)
+function PeriodMark() {
+  return (
+    <View style={{ height: FIELD_HEIGHT, justifyContent: 'center' }}>
+      <Txt>~</Txt>
     </View>
   );
 }
@@ -329,34 +302,35 @@ function useRecentRoles(current: string): string[] {
 
 // ── REC-04 주로 한 일 ──
 function DidStep({ f, set, setAll }: Props) {
-  const [toastKey, setToastKey] = useState(0);
+  const { toast, show } = useToast();
+  const full = () => show({ message: DID_LIMIT_TOAST });
   const custom = customOnly(f);
   const total = cleanChips(f.didChips).length + custom.length;
   const listed = f.genre ? [...COMMON_DID_CHIPS, ...DID_CHIPS_BY_GENRE[f.genre]] : [];
   const legacy = f.didChips.filter((c) => !listed.includes(c));
   const press = (chip: string) => {
     if (!f.didChips.includes(chip) && total >= DID_CHIPS_MAX) {
-      setToastKey((k) => k + 1); // 4개째 (REC-04-①)
+      full(); // 4개째 (REC-04-①)
       return;
     }
     set('didChips', toggleChip(f.didChips, chip, DID_CHIPS_MAX));
   };
   const selected = [...f.didChips, ...custom];
   return (
-    <View style={{ gap: 20 }}>
+    <Stack gap={5}>
       <Section title="이 활동에서 주로 한 일" required help={`가장 많이 한 일 ${DID_CHIPS_MAX}개까지 골라요`}>
         {!f.genre ? (
-          <Hint>분야를 먼저 골라 주세요 (2단계)</Hint>
+          <Txt variant="detailM" color="secondary">분야를 먼저 골라 주세요 (2단계)</Txt>
         ) : (
           <>
-            <SubLabel>공통</SubLabel>
-            <ChipWrap>
+            <Txt variant="detailB" color="secondary">공통</Txt>
+            <ChipGroup>
               {COMMON_DID_CHIPS.map((c) => (
                 <Chip key={c} label={c} selected={f.didChips.includes(c)} onPress={() => press(c)} />
               ))}
-            </ChipWrap>
-            <SubLabel>{f.genre}</SubLabel>
-            <ChipWrap>
+            </ChipGroup>
+            <Txt variant="detailB" color="secondary">{f.genre}</Txt>
+            <ChipGroup>
               {DID_CHIPS_BY_GENRE[f.genre].map((c) => (
                 <Chip key={c} label={c} selected={f.didChips.includes(c)} onPress={() => press(c)} />
               ))}
@@ -365,35 +339,30 @@ function DidStep({ f, set, setAll }: Props) {
               ))}
               <DirectInput
                 full={total >= DID_CHIPS_MAX}
-                onFull={() => setToastKey((k) => k + 1)}
+                onFull={full}
                 onAdd={(c) => (listed.includes(c) ? press(c) : set('customChips', cleanChips([...f.customChips, c])))}
               />
-            </ChipWrap>
+            </ChipGroup>
             {/* 예전 자유 입력·다른 분야 칩: 빼기만 되게 (없으면 저장이 막힌 채로 남음) */}
             {legacy.length ? (
-              <ChipWrap>
+              <ChipGroup>
                 {legacy.map((c) => (
                   <Chip key={`legacy-${c}`} label={`${c} (목록 밖 — 눌러서 빼기)`} selected onPress={() => set('didChips', f.didChips.filter((x) => x !== c))} />
                 ))}
-              </ChipWrap>
+              </ChipGroup>
             ) : null}
           </>
         )}
       </Section>
       {cleanChips(selected).map((c) => (
-        <Panel key={`note-${c}`}>
-          <Text style={{ fontWeight: '600', color: WIRE.ink }}>{c} — 한 줄만 더 (선택)</Text>
-          <Field
-            value={f.didNotes[c] ?? ''}
-            onChangeText={(v) => setAll({ ...f, didNotes: { ...f.didNotes, [c]: v } })}
-            placeholder="예) 수상자를 확인하려고 교수님과 조교님께 연락했어"
-            maxLength={CHIP_NOTE_MAX}
-          />
-        </Panel>
+        <Surface key={`note-${c}`} tone="blue">
+          <Txt variant="bodyB">{c} — 한 줄만 더 (선택)</Txt>
+          <TextArea accessibilityLabel={`${c} 한 줄`} value={f.didNotes[c] ?? ''} onChangeText={(v) => setAll({ ...f, didNotes: { ...f.didNotes, [c]: v } })} placeholder="예) 수상자를 확인하려고 교수님과 조교님께 연락했어" maxLength={CHIP_NOTE_MAX} />
+        </Surface>
       ))}
-      {custom.length && !f.didChips.length ? <Hint>직접 입력만으로는 저장이 안 돼요 — 목록에서 1개 이상 골라 주세요</Hint> : null}
-      <Toast text={DID_LIMIT_TOAST} showKey={toastKey} />
-    </View>
+      {custom.length && !f.didChips.length ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">직접 입력만으로는 저장이 안 돼요 — 목록에서 1개 이상 골라 주세요</Txt> : null}
+      {toast ? <Toast {...toast} /> : null}
+    </Stack>
   );
 }
 
@@ -406,10 +375,10 @@ function DirectInput({ onAdd, full, onFull }: { onAdd: (chip: string) => void; f
   const add = () => void d.submit().then((added) => added && setOpen(false));
   return (
     <View style={{ gap: 4, width: '100%' }}>
-      <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-        <View style={{ flex: 1 }}>
-          <Field value={d.text} onChangeText={d.setText} placeholder={`직접 입력 (${CUSTOM_CHIP_MIN}~${CUSTOM_CHIP_MAX}자)`} maxLength={CUSTOM_CHIP_MAX} autoFocus onSubmitEditing={add} invalid={!!d.problem} />
-        </View>
+      <Stack row gap={2}>
+        <Stack flex>
+          <TextField value={d.text} onChangeText={d.setText} placeholder={`직접 입력 (${CUSTOM_CHIP_MIN}~${CUSTOM_CHIP_MAX}자)`} maxLength={CUSTOM_CHIP_MAX} autoFocus onSubmitEditing={add} accessibilityLabel="직접 입력" error={d.problem} />
+        </Stack>
         <Chip label={d.checking ? '확인 중…' : '추가'} disabled={d.checking} onPress={add} />
         <Chip
           label="취소"
@@ -418,8 +387,7 @@ function DirectInput({ onAdd, full, onFull }: { onAdd: (chip: string) => void; f
             setOpen(false);
           }}
         />
-      </View>
-      {d.problem ? <Hint>{d.problem}</Hint> : null}
+      </Stack>
     </View>
   );
 }
@@ -427,23 +395,23 @@ function DirectInput({ onAdd, full, onFull }: { onAdd: (chip: string) => void; f
 // ── REC-05 조건 ──
 function ConditionsStep({ f, set }: Props) {
   return (
-    <Section title="어떤 조건이었나요? (선택)" help="축마다 여러 개 고를 수 있어요">
+    <Section title="어떤 조건이었나요? (선택)" help="축마다 여러 개 고를 수 있어요" gap={4}>
       {CONDITION_KEYS.map((k) => {
         const picked = f.conditions[k] ?? [];
         const legacy = picked.filter((v) => !CONDITION_VALUES[k].includes(v));
         const toggle = (v: string) => set('conditions', { ...f.conditions, [k]: picked.includes(v) ? picked.filter((x) => x !== v) : [...picked, v] });
         return (
-          <View key={k} style={{ gap: 6, marginTop: 8 }}>
-            <SubLabel>{CONDITION_LABELS[k]}</SubLabel>
-            <ChipWrap>
+          <Stack key={k} gap={2}>
+            <Txt variant="detailB" color="secondary">{CONDITION_LABELS[k]}</Txt>
+            <ChipGroup>
               {CONDITION_VALUES[k].map((v) => (
                 <Chip key={v} label={v} selected={picked.includes(v)} onPress={() => toggle(v)} />
               ))}
               {legacy.map((v) => (
                 <Chip key={`legacy-${v}`} label={`${v} (목록 밖 — 눌러서 빼기)`} selected onPress={() => toggle(v)} />
               ))}
-            </ChipWrap>
-          </View>
+            </ChipGroup>
+          </Stack>
         );
       })}
     </Section>
@@ -452,14 +420,15 @@ function ConditionsStep({ f, set }: Props) {
 
 // ── REC-06 상황·감정 ──
 function FeelingsStep({ f, set, setAll }: Props) {
-  const [toastKey, setToastKey] = useState(0);
+  const { toast, show } = useToast();
+  const full = () => show({ message: TWO_LIMIT_TOAST });
   const situationList = situationChipsFor(f.genre);
   const typedSituation = f.situationChips.filter((c) => !situationList.includes(c));
   const typedEmotion = f.emotionChips.filter((c) => !(EMOTION_CHIPS as readonly string[]).includes(c));
   const toggleIn = (key: 'situationChips' | 'emotionChips', max: number) => (chip: string) => {
     const now = f[key];
     if (!now.includes(chip) && now.length >= max) {
-      setToastKey((k) => k + 1);
+      full();
       return;
     }
     set(key, toggleChip(now, chip, max));
@@ -467,10 +436,10 @@ function FeelingsStep({ f, set, setAll }: Props) {
   const toggleSituation = toggleIn('situationChips', SITUATION_CHIPS_MAX);
   const toggleEmotion = toggleIn('emotionChips', EMOTION_CHIPS_MAX);
   return (
-    <View style={{ gap: 20 }}>
+    <Stack gap={5}>
       <Section title="기억에 남는 상황 (선택)" help={`최대 ${SITUATION_CHIPS_MAX}개${situationIsFreeInput(f.genre) ? ' · 기타 분야는 직접 입력' : ''}`}>
-        {!f.genre ? <Hint>분야를 먼저 골라 주세요 (2단계)</Hint> : null}
-        <ChipWrap>
+        {!f.genre ? <Txt variant="detailM" color="secondary">분야를 먼저 골라 주세요 (2단계)</Txt> : null}
+        <ChipGroup>
           {situationList.map((c) => (
             <Chip key={c} label={c} selected={f.situationChips.includes(c)} onPress={() => toggleSituation(c)} />
           ))}
@@ -478,35 +447,29 @@ function FeelingsStep({ f, set, setAll }: Props) {
             <Chip key={`typed-${c}`} label={c} selected onPress={() => toggleSituation(c)} />
           ))}
           {f.genre ? (
-            <DirectInput full={f.situationChips.length >= SITUATION_CHIPS_MAX} onFull={() => setToastKey((k) => k + 1)} onAdd={(c) => toggleSituation(c)} />
+            <DirectInput full={f.situationChips.length >= SITUATION_CHIPS_MAX} onFull={full} onAdd={(c) => toggleSituation(c)} />
           ) : null}
-        </ChipWrap>
+        </ChipGroup>
       </Section>
       {cleanChips(f.situationChips).map((c) => (
-        <Panel key={`note-${c}`}>
-          <Text style={{ fontWeight: '600', color: WIRE.ink }}>{c} — 그때 어떤 일이 있었나요?</Text>
-          <Field
-            value={f.situationNotes[c] ?? ''}
-            onChangeText={(v) => setAll({ ...f, situationNotes: { ...f.situationNotes, [c]: v } })}
-            placeholder="예) 시상식 당일까지 연락이 없어서 조교님께 대신 받았어"
-            maxLength={CHIP_NOTE_MAX}
-            multiline
-          />
-        </Panel>
+        <Surface key={`note-${c}`} tone="blue">
+          <Txt variant="bodyB">{c} — 그때 어떤 일이 있었나요?</Txt>
+          <TextArea accessibilityLabel={`${c} 그때 있었던 일`} value={f.situationNotes[c] ?? ''} onChangeText={(v) => setAll({ ...f, situationNotes: { ...f.situationNotes, [c]: v } })} placeholder="예) 시상식 당일까지 연락이 없어서 조교님께 대신 받았어" maxLength={CHIP_NOTE_MAX} />
+        </Surface>
       ))}
       <Section title="그 상황에서 어땠나요? (선택)" help={`최대 ${EMOTION_CHIPS_MAX}개 · 마음이 섞여 있으면 둘 다 골라도 돼요`}>
-        <ChipWrap>
+        <ChipGroup>
           {EMOTION_CHIPS.map((c) => (
             <Chip key={c} label={c} selected={f.emotionChips.includes(c)} onPress={() => toggleEmotion(c)} />
           ))}
           {typedEmotion.map((c) => (
             <Chip key={`typed-${c}`} label={c} selected onPress={() => toggleEmotion(c)} />
           ))}
-          <DirectInput full={f.emotionChips.length >= EMOTION_CHIPS_MAX} onFull={() => setToastKey((k) => k + 1)} onAdd={(c) => toggleEmotion(c)} />
-        </ChipWrap>
+          <DirectInput full={f.emotionChips.length >= EMOTION_CHIPS_MAX} onFull={full} onAdd={(c) => toggleEmotion(c)} />
+        </ChipGroup>
       </Section>
-      <Toast text={TWO_LIMIT_TOAST} showKey={toastKey} />
-    </View>
+      {toast ? <Toast {...toast} /> : null}
+    </Stack>
   );
 }
 
@@ -514,9 +477,9 @@ function FeelingsStep({ f, set, setAll }: Props) {
 function OneLinerStep({ f, set }: Props) {
   const [template, setTemplate] = useState<OneLinerTemplate | null>(null);
   return (
-    <View style={{ gap: 20 }}>
+    <Stack gap={5}>
       <Section title="한 줄로 남기기 (선택)" help="문장 틀을 고르면 빈칸만 채우면 돼요">
-        <ChipWrap>
+        <ChipGroup>
           {ONE_LINER_TEMPLATES.map((t) => (
             <Chip
               key={t}
@@ -528,18 +491,15 @@ function OneLinerStep({ f, set }: Props) {
               }}
             />
           ))}
-        </ChipWrap>
-        <Field value={f.oneLiner} onChangeText={(v) => set('oneLiner', v)} placeholder="예) 힘들었지만 끝까지 마칠 수 있었어" maxLength={ONE_LINER_MAX} multiline />
-        <Text style={{ fontSize: 13, color: WIRE.sub }}>
-          {[...f.oneLiner].length} / {ONE_LINER_MAX}
-        </Text>
+        </ChipGroup>
+        <TextArea value={f.oneLiner} onChangeText={(v) => set('oneLiner', v)} placeholder="예) 힘들었지만 끝까지 마칠 수 있었어" maxLength={ONE_LINER_MAX} />
       </Section>
-      <Panel>
-        <Text style={{ color: WIRE.ink }}>고른 버블과 한 줄이 분석·질문을 만드는 데 쓰여요</Text>
+      <Surface tone="blue">
+        <Txt>고른 버블과 한 줄이 분석·질문을 만드는 데 쓰여요</Txt>
         {/* TODO(기획): "자세히 보기 ›" → AI가 읽은 것 (ANA-01a). 화면·주소가 아직 ROUTING 에 없음 */}
-        <Text style={{ fontSize: 13, color: WIRE.sub }}>자세히 보기 ›</Text>
-      </Panel>
-      <Text style={{ color: WIRE.sub }}>공개 범위는 저장한 뒤 정해요. 기본은 나만 보기예요.</Text>
-    </View>
+        <Txt variant="detailM" color="secondary">자세히 보기 ›</Txt>
+      </Surface>
+      <Txt color="secondary">공개 범위는 저장한 뒤 정해요. 기본은 나만 보기예요.</Txt>
+    </Stack>
   );
 }
