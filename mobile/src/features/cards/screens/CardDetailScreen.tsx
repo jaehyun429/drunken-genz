@@ -89,7 +89,7 @@ function CardBody({ id, d, fromQuestion, focusQaId, answerTo }: { id: string; d:
         </Stack>
 
         {card.official ? (
-          // 공식 활동 정보 (EXP-02-④). 프로토타입의 비용·사전 지식은 서버 응답에 없음 (명세_차이 B-09) → 있는 것만
+          // 공식 활동 정보 (EXP-02-④). 01/02 결정: 주최 + 공식 페이지 링크만 (비용·사전 지식은 안 만듦, B-09). TODO(소윤): 응답에 URL 이 생기면 "공식 페이지 보기" (B-23)
           <Surface tone="blue">
             <Txt variant="bodyB">공식 활동 정보</Txt>
             <LabeledText label="활동" values={[card.official.name]} />

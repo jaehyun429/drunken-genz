@@ -24,7 +24,7 @@ export function ActivityScreen() {
         ) : null}
         {p ? (
           <>
-            {/* ACT-01-① 공식 활동 정보. 비용·사전 지식은 서버에 없음 (B-09), 참여 기관 직접 입력은 안 보임 */}
+            {/* ACT-01-① 공식 활동 정보. 01/02 결정: 주최 + 공식 페이지 링크만 (B-09). TODO(소윤): 응답에 URL 이 생기면 "공식 페이지 보기" (B-23). 참여 기관 직접 입력은 안 보임 */}
             <Surface>
               {p.activity.genre ? <GenreBadge value={p.activity.genre} /> : null}
               <Txt variant="heading3B">{p.activity.name}</Txt>
