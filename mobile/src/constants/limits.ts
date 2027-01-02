@@ -84,6 +84,8 @@ export const PASSWORD_MIN = 6;
 // 보관소 목록 한 쪽 (ROUTING 4.2 ARC-01 "cursor 20")
 // 내 경험 가볍게 전부 읽을 때 상한 (3D 탑·알림 설정, 12/29). 넉넉히 — TODO(기획): 탑에 몇 개까지 보여줄지 (SPEC 5장 성능과 같이)
 export const EXPERIENCE_BRIEF_MAX = 500;
+// 보관소 3D 탑에 쌓는 블록 수 (01/02 지은 결정 11-2). 쓰다 만 기록 블록도 셈. 넘으면 "경험 더보기" → 리스트
+export const TOWER_MAX_BLOCKS = 20;
 export const ARCHIVE_PAGE_SIZE = 20;
 
 // ── 기록 저장 (P2-T5a). 숫자는 전부 DB 제약에서 — db/000_soyun_record.sql 의 experience 테이블 ──

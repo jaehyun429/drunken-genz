@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 
 import { repos } from '@/api';
 import { queryKeys } from '@/api/queryKeys';
+import { TOWER_MAX_BLOCKS } from '@/constants/limits';
 import { useSession } from '@/auth/session';
 import type { MyExperience } from '@/models';
 
@@ -22,7 +23,7 @@ export function useTower(params: { experiences: MyExperience[]; draftName: strin
   const all = briefs.data ?? experiences;
 
   // TODO(디자인): D-10 나무 블록 = 폰 임시저장 + 진행 중 (임시)
-  const items = useMemo<BlockItem[]>(
+  const everything = useMemo<BlockItem[]>(
     () => [
       ...(draftName ? [{ id: DRAFT_BLOCK_ID, title: draftName, genre: '작성 중', done: false, tags: { status: '작성 중', visibility: '나만 보기' } }] : []),
       ...all.map((e) => ({
@@ -36,11 +37,14 @@ export function useTower(params: { experiences: MyExperience[]; draftName: strin
     [all, draftName],
   );
 
+  // 최신 20개까지만 쌓음 (결정표 11-2). 쌓는 모양·접는 규칙은 src/three (3D 세션)
+  const items = useMemo(() => everything.slice(0, TOWER_MAX_BLOCKS), [everything]);
+
   async function experienceFor(id: string): Promise<MyExperience | null> {
     const loaded = experiences.find((e) => e.id === id);
     if (loaded || !userId) return loaded ?? null;
     return qc.fetchQuery({ queryKey: queryKeys.archive.detail(userId, id), queryFn: () => repos.archive.getMine({ userId, id }) }).catch(() => null);
   }
 
-  return { items, experienceFor };
+  return { items, hasMore: everything.length > items.length, experienceFor };
 }

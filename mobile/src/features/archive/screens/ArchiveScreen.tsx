@@ -3,7 +3,7 @@ import { router, useIsFocused, useLocalSearchParams, type Href } from 'expo-rout
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { BottomSheet, ButtonRow, Chip, ChipGroup, ExperienceCard, Gutter, Header, ListRow, QuestionCard, Result, Screen, ScreenScroll, SegmentedControl, SheetRow, Stack, TextButton, Txt, ViewToggle } from '@/components';
+import { BottomSheet, Button, ButtonRow, Chip, ChipGroup, ExperienceCard, Gutter, Header, ListRow, QuestionCard, Result, Screen, ScreenScroll, SegmentedControl, SheetRow, Stack, TextButton, Txt, ViewToggle } from '@/components';
 import { isAppError } from '@/api';
 import { AlreadyDoneSheet, ExperiencePickerSheet, periodOf } from '@/features/explore/parts';
 import { questionMemo } from '@/features/explore/memo';
@@ -101,6 +101,14 @@ function BlocksPart({ a, b3d }: { a: A; b3d: ReturnType<typeof useBlocks3d> }) {
         <View style={{ position: 'absolute', left: primitive.spacing[2], bottom: primitive.spacing[2], right: primitive.spacing[2] }} pointerEvents="box-none">
           {b3d.hud ? <Txt variant="detailM" color={b3d.hud.over ? 'error' : 'primary'}>{b3d.hud.text}</Txt> : null}
           <TextButton label="개발용 · GL 실패 흉내" onPress={b3d.simulateFailure} />
+        </View>
+      ) : null}
+      {/* 탑은 20개까지 (결정표 11-2) — 나머지는 리스트에서 */}
+      {tower.hasMore ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: primitive.spacing[4] }} pointerEvents="box-none">
+          <Stack row justify="center">
+            <Button size="small" label="경험 더보기" onPress={() => router.setParams({ view: 'list' })} />
+          </Stack>
         </View>
       ) : null}
       <MenuSheet e={menuFor} items={menuFor ? menu.itemsFor(menuFor) : []} onClose={() => setMenuFor(null)} />
