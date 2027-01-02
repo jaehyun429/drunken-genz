@@ -89,20 +89,16 @@ def test_ask_rejects_contact_own_card_closed_card_and_blocked(env):
     assert ask(client, me, private).status_code == 404
 
 
-def test_limits_per_card_and_per_day(env):
+def test_no_question_limits(env):
+    """12/28 회의: 질문 수 제한 없음 (예전 하루 5·카드당 3)."""
     client, _ = env
     a, _u = card(tok())
     b, _u = card(tok())
     me = user()
-    for _ in range(3):
+    for _ in range(4):                                   # 카드당 4개째도 됨
         assert ask(client, me, a).status_code == 200
-    r = ask(client, me, a)
-    assert r.status_code == 429 and r.json()["error"] == {"code": "QA_PER_CARD_LIMIT", "message": r.json()["error"]["message"],
-                                                          "details": {"limit": 3}}
-    for _ in range(2):
+    for _ in range(3):                                   # 하루 7개째도 됨
         assert ask(client, me, b).status_code == 200
-    r = ask(client, me, b)
-    assert r.status_code == 429 and r.json()["error"]["code"] == "QA_DAILY_LIMIT"
 
 
 def test_edit_and_delete_only_by_asker_before_answer(env):

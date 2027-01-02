@@ -36,8 +36,8 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
 | 429 | `QUESTION_REGEN_LIMIT` | AI 질문 재생성 횟수 초과. 기록당 24시간에 1번 + 더 적어보기에 답할 때마다 1번. `details.limit`, `details.window_hours` `[v0.3.2]` |
 | 429 | `QUESTION_SAVE_LIMIT` | 질문 담기 20개 초과 |
 | 429 | `ANALYSIS_CRITERIA_LIMIT` | 선택 기준 문장 새로 받기 하루 3회 초과 `[v0.3.14]` |
-| 429 | `QA_DAILY_LIMIT` | Q&A 하루 5개 초과 |
-| 429 | `QA_PER_CARD_LIMIT` | Q&A 카드당 3개 초과 |
+| 429 | `QA_DAILY_LIMIT` | ~~Q&A 하루 5개 초과~~ **1/2 부터 안 나옴** (12/28 회의: 질문 수 제한 없음). 호환 때문에 코드만 남김 |
+| 429 | `QA_PER_CARD_LIMIT` | ~~Q&A 카드당 3개 초과~~ **1/2 부터 안 나옴** (〃) |
 | 409 | `HELPFUL_ALREADY_SENT` | 도움이 된 이유 중복 |
 | 403 | `PROFILE_VERIFICATION_REQUIRED` | 학교 인증 없이 프로필 공개 시도 |
 | 403 | `WRITE_RESTRICTED` | 글쓰기 제한 중 새 질문·답변 (인정된 신고 3회 → 7일, POL-16). `details.until` = 풀리는 시각 `[12/27]` |
@@ -304,7 +304,7 @@ RLS: 본인 전부. 앱이 시작·포그라운드 복귀 시 upsert, 로그아�
 | 컬럼 | 타입 |
 |---|---|
 | user_id | uuid PK. 기본 `auth.uid()` |
-| nickname | text, 필수, **2~10자** (앞뒤 공백 빼고), **다른 사람과 같으면 안 됨** (앞뒤 공백·영문 대소문자만 다른 것도 같은 것으로 봄). 전화번호·이메일 모양이면 DB가 막음 (피그마 PRF-⑨, 기능명세서 POL-35). ~~2~12자~~ (12/26) |
+| nickname | text, 필수, **2~10자**, **띄어쓰기·영문 대문자 불가** (1/2), **다른 사람과 같으면 안 됨** (앞뒤 공백·영문 대소문자만 다른 것도 같은 것으로 봄). 전화번호·이메일 모양이면 DB가 막음 (피그마 PRF-⑨, 기능명세서 POL-35). ~~2~12자~~ (12/26) |
 | school | text, nullable, 40자. 남에게는 "서울 소재 대학"처럼 넓혀서 |
 | major_field | text, nullable, 40자. 전공 계열 ("인문계열") `TODO(기획): 값 목록` |
 | grade | text, nullable, 10자 `TODO(기획): 값 목록` |
@@ -328,6 +328,7 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 | `profile_nickname_length` | `23514` | 2~10자가 아님 |
 | `profile_nickname_no_contact` | `23514` | 연락처 모양 |
 | `profile_nickname_unique` | `23505` | 이미 있는 닉네임 |
+| `profile_nickname_chars` | `23514` | 띄어쓰기나 영문 대문자가 있음 (지은 1/2, DB 는 `013_soyun_nickname_chars.sql`) `[1/2]` |
 
 ### 앱이 직접 접근하지 않는 테이블 — FastAPI만 읽고 씀
 
@@ -745,7 +746,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 | API | 누가 | 규칙 | 응답 |
 |---|---|---|---|
-| `POST /qa` `{experience_id, question}` | 남의 공개 카드 | 질문 받기 ON, 하루 5·카드당 3 | `CardQa` |
+| `POST /qa` `{experience_id, question}` | 남의 공개 카드 | 질문 받기 ON. ~~하루 5·카드당 3~~ 제한 없음 (12/28) | `CardQa` |
 | `PATCH /qa/{id}` `{question}` | 질문자 | 답변이 달리기 전까지 (12/22) | `CardQa` |
 | `DELETE /qa/{id}` | 질문자 | 답변이 달리기 전까지. 나도 궁금해요도 같이 지워짐 | `{ "id": "uuid", "deleted": true }` |
 | `POST /qa/{id}/answer` `{answer}` | 카드 주인 | 1~500자. 이미 있으면 고친 것 → `answer_edited: true`, 알림 다시 안 감 | `CardQa` |
@@ -757,7 +758,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 |---|---|
 | 글자 수 | 400 `VALIDATION_FAILED`, `details = {field: "question" \| "answer", min, max}` |
 | 연락처 | 400 `VALIDATION_FAILED`, `details = {field, pii: [{type, span}]}` (`/pii-check` 의 `found` 와 같은 모양) |
-| 하루 5개 / 카드당 3개 | 429 `QA_DAILY_LIMIT` / `QA_PER_CARD_LIMIT`, `details.limit`. 하루는 한국 시간 |
+| ~~하루 5개 / 카드당 3개~~ | ~~429 `QA_DAILY_LIMIT` / `QA_PER_CARD_LIMIT`~~ → 12/28 회의로 제한 없앰. `TODO(기획)`: 악용 막는 규칙은 나중에 |
 | 질문 받기 OFF | 403 `FORBIDDEN` |
 | 내 카드에 질문, 내 질문·내 카드에 나도 궁금해요 | 400 `VALIDATION_FAILED`, `details.field` (`experience_id` / `qa_id`) |
 | 답변 달린 질문 고치기·지우기 | 403 `FORBIDDEN` |
@@ -965,6 +966,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
+- 1/2 (소윤) — Q&A 질문 수 제한 없앰 (12/28 회의). `QA_DAILY_LIMIT`·`QA_PER_CARD_LIMIT` 는 안 나옴(코드만 남김). 1.7 닉네임에 띄어쓰기·영문 대문자 불가 `profile_nickname_chars` (지은 1/2, `013`). `010` 알림 종류 교체는 이미 신고 종류가 있으면 건너뜀 (012 의 `activity_new` 를 안 지우게)
 - v0.3.18 (01/02, 재현) — 도움이 됐어요 = 담기 (기획 23장 POL-36·38, 이슈 #66): `PUT`·`DELETE /cards/{id}/help`, `POST /cards/{id}/help/reason`, `GET /cards/helped`, `GET /reach` 신규. 카드 상세에 `my_help_reason`·`helped_at`. 1.11 `reaction` 에 `id`·`helped_at`·`reason_chip`·`reason_text`·`reason_at` (`db/014`). 알림 `saved` 는 저녁 6시 한 건 "오늘 N명에게 내 경험이 도움이 됐어요". 활동 페이지 후기 순서를 내 기록과 칩이 겹치는 순으로
 - v0.3.17 (12/28, 재현) — 반응 칩을 두 개로 확정, 예전 셋은 새로 안 받음 (이슈 #59)
 - v0.3.16 (12/28, 재현) — 노션 기능명세서와 다시 맞춤 (이슈 #57). 활동 담기 한도 없앰 (POL-28, 에러 `ACTIVITY_SAVE_LIMIT` 삭제. v0.3.15 에서 같은 날 넣었고 쓰는 곳이 없음). 활동 페이지: Q&A 는 '나도 궁금해요' 많은 순, 공개 기록 5개 미만이면 `reviews`·`qa` null + `similar` (ACT-01a). `GET /activities/by-genre` 신설 (EXP-03-⑥). `GET /search` 에 `suggestions` (EXP-03b-②). 선택 기준 문장 응답 `POST /analysis/criteria/feedback`, `criteria` 에 `feedback`·`edited_private`·`edited_public`·`reask`. 분석 모델 입력에 본인이 답한 질문. DB 는 안 바뀜
