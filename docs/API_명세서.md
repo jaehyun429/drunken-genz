@@ -306,7 +306,7 @@ RLS: 본인 전부. 앱이 시작·포그라운드 복귀 시 upsert, 로그아�
 | 컬럼 | 타입 |
 |---|---|
 | user_id | uuid PK. 기본 `auth.uid()` |
-| nickname | text, 필수, **2~10자**, **띄어쓰기·영문 대문자 불가** (1/2), **다른 사람과 같으면 안 됨** (앞뒤 공백·영문 대소문자만 다른 것도 같은 것으로 봄). 전화번호·이메일 모양이면 DB가 막음 (피그마 PRF-⑨, 기능명세서 POL-35). ~~2~12자~~ (12/26) |
+| nickname | text, 필수, **2~10자**, **띄어쓰기·영문 대문자 불가** (1/2), **다른 사람과 같으면 안 됨** (앞뒤 공백·영문 대소문자만 다른 것도 같은 것으로 봄). 전화번호·이메일 모양이면 DB가 막음 (피그마 PRF-⑨, 기능명세서 POL-35). ~~2~12자~~ (12/26). **안 넣으면 자동으로 정해짐** (12/28 회의, 꾸밈말+명사 예: `포근한구름`, 다른 사람과 안 겹침. DB 기본값 `gen_nickname()`) |
 | school | text, nullable, 40자. 남에게는 "서울 소재 대학"처럼 넓혀서 |
 | major_field | text, nullable, 40자. 전공 계열 ("인문계열") `TODO(기획): 값 목록` |
 | grade | text, nullable, 10자 `TODO(기획): 값 목록` |
@@ -319,8 +319,9 @@ RLS: 본인 전부. 앱이 시작·포그라운드 복귀 시 upsert, 로그아�
 RLS: 본인 전부(읽기·만들기·고치기·지우기). 단 `school_verified`·`user_id`는 컬럼 권한으로 막음. **남의 프로필은 FastAPI로만** (열 단위 공개라 RLS로 안 됨).
 
 ```js
-// 가입 직후 (user_id 는 기본값)
-supabase.from('profile').insert({ nickname, school, show_school })
+// 가입 직후 (user_id 는 기본값). nickname 을 빼면 DB 가 자동으로 정함 (12/28 회의) → 돌려받아 화면에 보여 줌
+supabase.from('profile').insert({}).select('nickname').single()
+// 아주 드물게 두 사람이 같은 닉네임을 동시에 받으면 23505 profile_nickname_unique → 한 번 다시 보내면 됨
 supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user_id', me)
 ```
 
@@ -974,6 +975,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 - 1/2 (소윤) — Q&A 질문 수 제한 없앰 (12/28 회의). `QA_DAILY_LIMIT`·`QA_PER_CARD_LIMIT` 는 안 나옴(코드만 남김). 1.7 닉네임에 띄어쓰기·영문 대문자 불가 `profile_nickname_chars` (지은 1/2, `013`). `010` 알림 종류 교체는 이미 신고 종류가 있으면 건너뜀 (012 의 `activity_new` 를 안 지우게)
 - 01/02 (소윤) — 01/02 기획 회의 (하영 `mobile/docs/팀_질문.md` 4장). 1.2 회차에 `did_chips`·`custom_chips`, 감정 0~2개 선택. 유형 `기타` (기록·공식 활동). 기록 `id` 를 앱이 보내도 됨. 1.8 `official_activity.url` → 활동 페이지 `activity.url`. PublicCard `official_activity.id`. 1.7 `profile.default_visibility`. 공개 미리보기 연락처 검사에 직접 입력 칩. DB 는 `015_soyun_0102_record.sql`
+- 01/02 (소윤) — 1.7 닉네임 자동 생성: 앱이 `nickname` 없이 insert 하면 DB 가 꾸밈말+명사(2,500가지, 다 쓰이면 숫자 2자리)로 정함. 넣으면 그 값. DB 는 `016_soyun_nickname_default.sql`
 
 - v0.3.18 (01/02, 재현) — 도움이 됐어요 = 담기 (기획 23장 POL-36·38, 이슈 #66): `PUT`·`DELETE /cards/{id}/help`, `POST /cards/{id}/help/reason`, `GET /cards/helped`, `GET /reach` 신규. 카드 상세에 `my_help_reason`·`helped_at`. 1.11 `reaction` 에 `id`·`helped_at`·`reason_chip`·`reason_text`·`reason_at` (`db/014`). 알림 `saved` 는 저녁 6시 한 건 "오늘 N명에게 내 경험이 도움이 됐어요". 활동 페이지 후기 순서를 내 기록과 칩이 겹치는 순으로
 - v0.3.17 (12/28, 재현) — 반응 칩을 두 개로 확정, 예전 셋은 새로 안 받음 (이슈 #59)
