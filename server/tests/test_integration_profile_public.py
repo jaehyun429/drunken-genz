@@ -148,3 +148,25 @@ def test_snapshot_becomes_public_card_and_ignores_later_edits():
         assert stored["masked"] == ["place", "role"]
         await conn.close()
     run(go())
+
+
+def test_nickname_is_generated_when_app_leaves_it_out():
+    """12/28 회의: 가입할 때 닉네임을 자동으로 정해 줌 (db/015). 넣으면 그 값을 씀."""
+    import re
+
+    async def go():
+        conn = await _conn()
+        me = await _user(conn)
+        nick = await as_app(conn, me, "insert into profile (school) values (null) returning nickname", fetch="fetchval")
+        assert 2 <= len(nick) <= 10 and not re.search(r"\s|[A-Z]", nick), nick
+        mine = _nick()
+        other = await _user(conn)
+        assert await as_app(conn, other, "insert into profile (nickname) values ($1) returning nickname", mine,
+                            fetch="fetchval") == mine
+        seen = set()
+        for _ in range(300):                                          # 다른 사람과 겹치지 않게 고름
+            seen.add(await as_app(conn, await _user(conn), "insert into profile default values returning nickname",
+                                  fetch="fetchval"))
+        assert len(seen) == 300
+        await conn.close()
+    run(go())

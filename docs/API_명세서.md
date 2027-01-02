@@ -304,7 +304,7 @@ RLS: 본인 전부. 앱이 시작·포그라운드 복귀 시 upsert, 로그아�
 | 컬럼 | 타입 |
 |---|---|
 | user_id | uuid PK. 기본 `auth.uid()` |
-| nickname | text, 필수, **2~10자** (앞뒤 공백 빼고), **다른 사람과 같으면 안 됨** (앞뒤 공백·영문 대소문자만 다른 것도 같은 것으로 봄). 전화번호·이메일 모양이면 DB가 막음 (피그마 PRF-⑨, 기능명세서 POL-35). ~~2~12자~~ (12/26) |
+| nickname | text, 필수, **2~10자** (앞뒤 공백 빼고), **다른 사람과 같으면 안 됨** (앞뒤 공백·영문 대소문자만 다른 것도 같은 것으로 봄). 전화번호·이메일 모양이면 DB가 막음 (피그마 PRF-⑨, 기능명세서 POL-35). ~~2~12자~~ (12/26). **안 넣으면 자동으로 정해짐** (12/28 회의, 꾸밈말+명사 예: `포근한구름`, 다른 사람과 안 겹침. DB 기본값 `gen_nickname()`) |
 | school | text, nullable, 40자. 남에게는 "서울 소재 대학"처럼 넓혀서 |
 | major_field | text, nullable, 40자. 전공 계열 ("인문계열") `TODO(기획): 값 목록` |
 | grade | text, nullable, 10자 `TODO(기획): 값 목록` |
@@ -316,8 +316,9 @@ RLS: 본인 전부. 앱이 시작·포그라운드 복귀 시 upsert, 로그아�
 RLS: 본인 전부(읽기·만들기·고치기·지우기). 단 `school_verified`·`user_id`는 컬럼 권한으로 막음. **남의 프로필은 FastAPI로만** (열 단위 공개라 RLS로 안 됨).
 
 ```js
-// 가입 직후 (user_id 는 기본값)
-supabase.from('profile').insert({ nickname, school, show_school })
+// 가입 직후 (user_id 는 기본값). nickname 을 빼면 DB 가 자동으로 정함 (12/28 회의) → 돌려받아 화면에 보여 줌
+supabase.from('profile').insert({}).select('nickname').single()
+// 아주 드물게 두 사람이 같은 닉네임을 동시에 받으면 23505 profile_nickname_unique → 한 번 다시 보내면 됨
 supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user_id', me)
 ```
 
@@ -925,6 +926,8 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 | 14일 미답변 Q&A의 비슷한 경험 추천 표시 방식 | 지은 `[수정 #3]` |
 
 ## 변경 이력
+
+- 01/02 (소윤) — 1.7 닉네임 자동 생성: 앱이 `nickname` 없이 insert 하면 DB 가 꾸밈말+명사(2,500가지, 다 쓰이면 숫자 2자리)로 정함. 넣으면 그 값. DB 는 `015_soyun_nickname_default.sql`
 
 - v0.3.16 (12/28, 재현) — 노션 기능명세서와 다시 맞춤 (이슈 #57). 활동 담기 한도 없앰 (POL-28, 에러 `ACTIVITY_SAVE_LIMIT` 삭제. v0.3.15 에서 같은 날 넣었고 쓰는 곳이 없음). 활동 페이지: Q&A 는 '나도 궁금해요' 많은 순, 공개 기록 5개 미만이면 `reviews`·`qa` null + `similar` (ACT-01a). `GET /activities/by-genre` 신설 (EXP-03-⑥). `GET /search` 에 `suggestions` (EXP-03b-②). 선택 기준 문장 응답 `POST /analysis/criteria/feedback`, `criteria` 에 `feedback`·`edited_private`·`edited_public`·`reask`. 분석 모델 입력에 본인이 답한 질문. DB 는 안 바뀜
 - v0.3.15 (12/28, 재현) — 활동 페이지 `GET /activities/{id}/page`, 활동 담기 `PUT`·`DELETE /activities/{id}/save`, `GET /activities/saved` 신설 (19장 ACT-01·ACT-01a, POL-28). 1.11a `saved_activity`, 알림 종류 `activity_new`, 에러 `ACTIVITY_SAVE_LIMIT`. `GET /cards/{id}` 에 `helpful_reactions` (내 카드의 '도움이 됐어요' 수). 기준은 임시값이고 지은님 확인 전. DB 는 `012_jaehyun_saved_activity.sql`
