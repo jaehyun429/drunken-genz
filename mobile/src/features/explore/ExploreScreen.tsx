@@ -17,8 +17,8 @@ import { useExperienceQuestionsView, useQuestionCard, useQuestionsExplore, useSa
 
 export function ExploreScreen() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
-  // ROUTING 4장 ?mode=cards (공개 카드 목록)는 프로토타입에 없어 예전 뼈대 그대로 둠
-  if (mode === 'cards') return <ExploreStub />;
+  // ROUTING 4장 ?mode=cards (공개 카드 목록)는 프로토타입에 없어 예전 뼈대 그대로 — 개발 빌드에서만. 배포 빌드는 그냥 탐색 (01/02)
+  if (__DEV__ && mode === 'cards') return <ExploreStub />;
   return <QuestionsExplore />;
 }
 

@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.21 (2027-01-02, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.22 (2027-01-02, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -280,7 +280,9 @@ app/
 | `/user/{me}` | 화면 | `/profile`로 replace |
 | `/card/[id]/qa/[qaId]/answer` (옛 답하기 주소) | 화면 | `/card/[id]?answerTo=[qaId]` 로 replace (알림 딥링크 호환, 12/29) |
 | `write_more` 질문 상세 | 화면 | `/question/{id}/answer`로 replace |
-| `__DEV__` 아님 + `/dev/*` | 레이아웃 | not-found |
+| `__DEV__` 아님 + `/dev/*` | `app/dev/_layout` | not-found |
+| `__DEV__` 아님 + `/_sitemap` (라우터가 자동으로 만드는 주소 목록) | `app/_sitemap` | not-found (01/02) |
+| `__DEV__` 아님 + 아직 뼈대인 화면 | 화면 | 뼈대를 그리지 않음 — `/explore?mode=cards` 는 그냥 탐색, `/user/[id]` 는 `<Unavailable />` (서버 API 가 생기면 진짜 화면, 01/02) |
 
 에러 code → 문구 매핑은 `src/constants/errors.ts` 한 곳 (CLAUDE.md 14장). 화면은 **에러가 어디서 왔는지(서버/DB) 모른다** — 저장소가 둘 다 같은 `AppError { code }`로 바꿔서 올린다. `VERSION_CONFLICT`도 "0행 갱신"을 보고 저장소가 만든다.
 
@@ -331,6 +333,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2027-01-02 | v0.3.22 6장: 배포 빌드에서 개발용 화면 막기 — `/_sitemap`, 뼈대로 남은 `/explore?mode=cards`·`/user/[id]` (주소는 그대로) |
 | 2027-01-02 | v0.3.21 기획 회의 결정: 저장 버튼 6단계부터, 저장 완료에 공개 범위 → `/experience/[id]/publish?start=preview`, 회차 공개 흐름(DB·서버 대기), 탑 "경험 더보기" → `/archive?view=list` (주소는 그대로) |
 | 2026-12-29 | v0.3.20 Q&A (하영 결정): `/card/[id]/ask` 전체 화면 + `?edit=`, 답하기는 `/card/[id]?answerTo=` 화면 안 상태(옛 answer 주소는 replace), `/report?targetType=qa_question\|qa_answer&targetId=`, `/report/[id]` 글 삭제 안내 + 5장 `content_deleted` 목적지, F7 |
 | 2026-12-29 | v0.3.19 5장 알림 목적지: `helpful` → `/card/{experience_id}?qa=`, `activity_new` → `/activity/{activity_id}` (하영 OK) |
