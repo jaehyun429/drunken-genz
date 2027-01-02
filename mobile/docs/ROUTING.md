@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.25 (2027-01-02, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.26 (2027-01-02, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -154,7 +154,7 @@ app/
 | 화면 ID | 화면 | URL | params | 데이터 | 디자인 |
 |---|---|---|---|---|---|
 | HOME-01 | 홈 (나가는 길: 3D 블록 → `/experience/[id]` · 미뤄둔 경험 중 **쓰다 만 기록 → `/record`(폰 임시저장 이어쓰기)**, **이번 주 안 쓴 진행 중 활동 → `/experience/[id]/log/new`** · 질문 카드 → `/question/[id]` · 질문 더보기 → `/explore?experienceId=` · 분석 카드 → `/analysis` · 알림 → `/notifications` · 기록하기 → `/record`) | `/` | — | DB `experience`·`experience_log`(주간 체크·미뤄둔 경험) · DB `question` 2개 · DB `notification` 안 읽은 수 · DB `analysis_run`·`analysis_pattern` + 기록 수 (분석 카드: 저장된 결과만, **`POST /analysis` 안 부름 — Claude 안 불림**, 12/28) · 로컬 draft | 🟨 |
-| ARC-01/03 | 내 경험 (블록/리스트 · 담은 질문 · 내 분석) | `/archive` | `?view=block\|list` `?section=experiences\|questions` | DB `experience` (cursor 20) · DB `question` `saved=true` · DB `analysis_pattern` (`feedback in (yes,edit) and not hidden`) | 🟨 ⛔D-09 |
+| ARC-01/03 | 내 경험 (블록/리스트 · 담은 질문 · 내 분석) | `/archive` | `?view=block\|list` `?section=experiences\|questions\|helpful` (helpful = 도움이 된 경험, ARC-03, 01/02 하영 OK) | DB `experience` (cursor 20) · DB `question` `saved=true` · DB `analysis_pattern` (`feedback in (yes,edit) and not hidden`) | 🟨 ⛔D-09 |
 | ❓ | 탐색 | `/explore` | `?experienceId=` (고른 내 경험) `?mode=questions\|cards` | DB `experience`(내 경험 고르기) · DB `question` + `question_batch` · API `GET /cards?genre=&role_filter=&cursor=` | ❓ |
 | PRF | 내 프로필 | `/profile` | — | DB `profile` (명세 1.7). 내 공개 카드 목록은 TODO(소윤). 남의 프로필과 **컴포넌트는 같게, 훅은 따로** (`useMyProfile` / `useUserProfile(id)`) | ❓ |
 
@@ -207,6 +207,7 @@ app/
 | EXP-02 | 카드 상세 (Q&A·도움 이유·반응) | `/card/[id]` | push | `?qa=` (그 Q&A로 스크롤) · `?answerTo=<qaId>` (내 카드: 답변 쓰기 상태 QA-04a — 아래 입력창 + 그 질문 스크롤·강조, 12/29. 남의 카드면 무시) · `?fromQuestion=<questionId>` (탐색 질문에서 왔을 때 "내 질문과 이어져요" 배너, EXP-02-①. 내 질문이 아니거나 없으면 배너 없음) | API `GET /cards/{id}` · API `POST /reactions` · 내 카드면 `is_mine` → "내 카드예요". Q&A '답변을 기다리고 있어요' 옆 **'비슷한 경험 보기 ›'** (QA-01-②): `/search?q=<공식 활동 이름, 없으면 분야>` — 임시 TODO(기획). 카드 응답에 공식 활동 id 가 없어 `/activity/[id]` 로 못 감 (명세_차이 B-21) (12/29) |
 | QA-02 | 질문 남기기 (전체 화면, 12/29) | `/card/[id]/ask` | full | id · `?edit=<qaId>` (내 질문 수정, 답변 전만) | API `POST /pii-check` → 연락처 있으면 "지우고 보낼까요?" → `POST /qa` / 수정 `PATCH /qa/{id}` (429 `QA_DAILY_LIMIT`·`QA_PER_CARD_LIMIT`, `WRITE_RESTRICTED`, **403 = 질문 받기 꺼짐 → 이 화면 안에서 안내**, 6장 예외) |
 | QA-04a | 답하기 (카드 주인만) | ~~`/card/[id]/qa/[qaId]/answer` modal~~ → **`/card/[id]?answerTo=<qaId>`** (화면 안 상태, 12/29 하영) | — | id, qaId | 옛 주소는 알림 딥링크 호환용으로 `/card/[id]?answerTo=` 로 replace (6장). API `POST /qa/{id}/answer` (다시 보내면 수정 '수정됨') · `DELETE /qa/{id}/answer` |
+| QA-03a | 카드 도움이 된 이유 (도움이 됐어요를 누른 뒤, 건너뛰기 가능) | `/card/[id]/helpful` | sheet | id | API **(서버 미구현)** — real 은 '준비 중'. 답변 👍 의 `/card/[id]/qa/[qaId]/helpful`(QA-03)과 다른 것: 카드 쪽만 담기 (POL-36). 내 카드·아직 안 누른 카드면 화면 안에서 안내 |
 | QA-03 | 도움이 된 이유 | `/card/[id]/qa/[qaId]/helpful` | sheet | id, qaId | API `POST /qa/{id}/helpful` (409 `HELPFUL_ALREADY_SENT` — 서버는 답변마다 1번, 명세는 1카드 1회 → 명세_차이 B-19) |
 | ❓ | 남의 프로필 | `/user/[id]` | push | id | API `GET /profiles/{id}` **(서버 미구현)**. **id가 나면 `/profile`로 replace**. 베타는 프로필 공개가 없어서 카드 목록이 늘 빈 상태 → 빈 상태 화면 필수 |
 | QA-05 | 신고·차단 | `/report` | sheet | `?targetType=&targetId=` — `qa_question`·`qa_answer`(targetId = qaId) · `card`(카드 id) · `user`(**그 사람의 카드 id** — 익명이라 앱은 사람 id 를 모름, 서버가 찾음) · `ai_question`(내 질문 id). 뒤의 셋은 01/02 추가, **서버 미구현 → real 은 '준비 중'** (명세_차이 B-29·B-30) | API `POST /reports` `{qa_id, target, reason, note, block}` → 성공 시 이전 화면 닫고 카드 상세 갱신 (내 화면에서 바로 숨김) |
@@ -225,6 +226,7 @@ app/
 | NOTI-02 | 알림 설정 | `/settings/notifications` | push | — | DB `notification_setting` **upsert** (행이 없을 수 있음). `types` 키 = 분류 7개 `qa·recommend·reach·reminder·draft·verification·moderation` (증빙은 화면에서 숨김). 방해 금지 칸 없음 (11/24). **들어오는 곳**: 설정, 알림함의 '설정'. 안드로이드 알림 채널 7개 + `default`(기타)는 앱 시작 때 생성 (5장) |
 | NOTI-02a | 활동별 리마인드 | `/settings/reminder/[experienceId]` | sheet | experienceId | DB `notification_setting.reminders` (`days` 0=일 … 6=토) |
 | ACT-01 · 01a | 활동 페이지 (공식 활동 정보·담기·해봤어요·후기·Q&A / 경험 적음) | `/activity/[id]` | push | id (`official_activity.id`)만. 후기·Q&A 더보기는 화면 안에서 더 불러오기 (주소 없음) | API `GET /activities/{id}/page` (`?group=reviews\|qa&cursor=`) · `PUT·DELETE /activities/{id}/save` (`notify`). Claude 안 부름. **들어오는 곳**: `/search` 공식 활동 행·장르로 둘러보기·혹시 이 활동인가요, 비슷한 활동. **나가는 곳**: 후기 → `/card/[id]`, Q&A → `/card/[id]?qa=`, 비슷한 활동 → `/activity/[id]`, 해봤어요·먼저 남기기 → `/record/activity` (draft 에 공식 활동을 넣고, 주소 param 은 그대로 — 4.3). 없는 id·비공식 → 404 NOT_FOUND 화면 안 안내. 경로(ACT-01-②)·비용·사전 지식은 서버에 없음. 보관소 '담은 활동'(`GET /activities/saved`)은 12/29 부터 `/archive?section=questions` 위 묶음 → 누르면 여기 |
+| VAL-01 · VAL-01a | 내 경험이 닿은 곳 (전체 · 카드 하나) | `/reach` | push | `?experienceId=` (있으면 그 카드만 — VAL-01a. 내 카드가 아니면 `<Unavailable />`) | API **(서버 미구현)** — real 은 '준비 중'. 들어오는 곳: 내 프로필 🔒 줄 · 내 카드 하단 "이 경험이 닿은 곳"(EXP-02a) · `saved` 알림 |
 | EXP-03a | 찾아보기 검색 | `/search` | push | `?q=&group=` | API `GET /search?q=&group=&cursor=` (PR #31). 최근 검색어 = 로컬. 탐색 탭에서 진입 → R-7 |
 | PRF-⑩ | 프로필 편집 | `/profile-edit` | modal | — | DB `profile` update (셋 다 공개하면 "특정될 수 있어요") |
 | ❓ | 내보내기 | `/export` | modal | `?ids=` (경험 상세에서 오면 미리 선택) | DB `experience` → 로컬 expo-print → 공유 시트 |
@@ -256,7 +258,7 @@ app/
 | `answer` | `experience_id, qa_id` | `/card/{experience_id}?qa={qa_id}` | |
 | `helpful` | `experience_id, qa_id` (db/009) | `/card/{experience_id}?qa={qa_id}` (12/29 하영 OK) | 작성자 답변에 👍 — 내 카드의 그 Q&A 로. 18:00 발송 |
 | `activity_new` | `activity_id, activity_name` (db/012) | `/activity/{activity_id}` (12/29 하영 OK) | 담아둔 활동에 새 경험. 문구는 앱 `inboxText.ts` |
-| `saved` | 생성 코드 없음 | 임시 `/notifications` | 문구 "오늘 N명이 내 경험을 담았어요"(18:00) → 남이 내 카드를 담은 알림. 목적지 후보: reach 화면 → TODO(기획) |
+| `saved` | 생성 코드 없음 (재현) | `/reach` (01/02 하영 OK) | 하루치를 합친 "오늘 N명에게 내 경험이 도움이 됐어요"(18:00). 답변 👍 알림 `helpful` 은 전처럼 그 답변으로 |
 | `related_found` | `question_ids[]` | 1개: `/question/{id}` · 여러 개: **임시 `/question/{question_ids[0]}`** | 대상은 `notify_on_related` 켠 질문이지 담은 질문이 아님 → 보관소 담은 질문으로 보내면 안 보일 수 있음. 여러 개일 때 목적지 → R-8 |
 | `reminder` | `experience_id` | `/experience/{id}/log/new` | **서버 푸시만** (진행 중 활동, 그 주에 회차 기록 있으면 안 보냄). 누를 때 이미 끝난 활동이면 회차 화면이 "끝난 활동이에요" |
 | `draft` | — | `/record` | 앱 로컬 알림 (API 3장) → 이어쓰기 확인 |
@@ -316,10 +318,10 @@ app/
 - 화면 ID `❓`: 기능명세서 1장 화면 목록·피그마 섹션과 맞춰 채울 것 (P0-T2 인벤토리 때)
 - 기능명세서 12.3 "화면 아직 없는 것" 9개가 위 표의 어느 행인지 → 디자인 ⬜ 표시
 - 가입 방식 (이메일? 소셜?) — `/login` 구성
-- `saved`, `helpful` 알림 payload와 목적지
+- ~~`saved`, `helpful` 알림 목적지~~ → ✅ 01/02: `saved` = `/reach`, `helpful` = 그 답변 (5장)
 - ~~내 분석 화면이 보관소 섹션인지 `/analysis`와 같은 화면인지~~ → ✅ 01/02 결정 11-1: 보관소 '내 분석' → `/analysis`, 같은 화면 하나
 - **`/analysis` 진입점이 홈 분석 카드 하나뿐** — 보관소 '내 분석'에서도 `/analysis`로 가야 하는지 (기획). 홈 카드는 기록 3개 미만이면 잠김이라 그땐 분석으로 가는 길이 없음 (의도된 동작인지 확인 대기). 12/28 부터, 01/02 확정: 보관소 머리말에 '내 분석' → `/analysis` 링크 (`useArchive.openAnalysis`). 정해지면 여기·ARC-03 행 고침
-- **"내 경험이 닿은 곳"(reach) 화면**이 있는지 (CLAUDE.md 15장 용어, 알림 분류 `reach`, `helpful`·`saved` 알림 목적지 후보) — 생기면 `/reach` 라우트 추가
+- ~~"내 경험이 닿은 곳"(reach) 화면이 있는지~~ → ✅ 01/02 `/reach` (4.7, J-04)
 - 안드로이드 알림 채널 6개 이름·중요도 (재현)
 - ~~`jaehyun/notification` 브랜치 머지 시점 (재현) — 5장 확정 조건~~ → #40 으로 12/27 머지
 - **배포 위치** (재현, 이슈 #43 — ~~#19~~), 확인용 서버 ngrok 주소, ~~Vault에 등록된 웹훅 주소~~ → 12/27 비어 있음(저장해도 서버 안 부름), 로컬 서버와 확인용 서버가 같은 DB를 동시에 sweep 해도 되는지 (재현)
@@ -341,6 +343,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2027-01-02 | v0.3.26 도움이 됐어요 = 담기 (POL-36): `/archive?section=helpful`(ARC-03)·`/card/[id]/helpful`(QA-03a 시트)·`/reach`·`/reach?experienceId=`(VAL-01·01a) 추가. `saved` 알림 → `/reach` |
 | 2027-01-02 | v0.3.25 마이페이지 시안: `/settings/account`(SET-01)·`/settings/account/delete`(SET-01a)·`/settings/publish-default`(SET-02) 추가. 로그아웃·계정 삭제를 `/settings` 에서 계정으로 옮김. `/settings/reminder/[experienceId]` 는 주소 그대로 표시만 push → sheet. `/notifications` → `/settings/notifications` 나가는 길. `/profile` → `/analysis`(기록 3개 미만이면 `/record`) |
 | 2027-01-02 | v0.3.24 `/report` 의 `targetType` 에 `card`·`user`·`ai_question` 추가 (주소 모양 그대로, real 은 서버 대기). 들어오는 곳: 카드 상세 ⋯, `/question/[id]` ⋯, `/question/[id]/answer` ⋯. `/login` 가입에 [필수] 동의, `/settings` 에 약관·처리방침·계정 삭제(웹, 주소가 있을 때만) |
 | 2027-01-02 | v0.3.23 비밀번호 찾기: `/reset-password`(가드 밖) 추가, `/login?mode=reset`, F1b 흐름. 돌아오는 주소 `drunkengenz://reset-password` 는 Supabase Redirect URLs 에 있어야 함 (재현) |
