@@ -3,7 +3,8 @@
 from __future__ import annotations
 import re
 from .schemas import ExperienceInput, GeneratedQuestion, AXES_TRY, AXES_IMAGINE, AXES_WRITE_MORE, WRITE_MORE_SLOT_NAMES
-from ..constants import QUESTION_TEXT_MAX, QUESTION_CANDIDATE_MAX, QUESTION_DEDUPE_SIMILARITY, QUESTION_ENDING
+from ..constants import (QUESTION_TEXT_MAX, QUESTION_CANDIDATE_MAX, QUESTION_CLOSED_ENDINGS, QUESTION_DEDUPE_SIMILARITY,
+                         QUESTION_ENDING)
 
 _AXES = {"try_next": AXES_TRY, "imagine": AXES_IMAGINE, "write_more": AXES_WRITE_MORE}
 
@@ -42,6 +43,8 @@ OTHERS_ACTION = "다른 사람의 행동"
 # 끝맺음만 본다. 문장 가운데의 말투는 프롬프트에 맡긴다.
 TONE = "존댓말 물음 꼴이 아님"
 _ENDING = re.compile(QUESTION_ENDING)
+CLOSED = "답이 열려 있지 않은 끝맺음"       # 해볼 것을 권하는 꼴, "~다면 어땠을까요?"로만 끝난 상상해보기 (PRD 7.2, 1/1)
+_CLOSED = {t: re.compile(p) for t, p in QUESTION_CLOSED_ENDINGS.items()}
 
 
 def _adnominal(token: str) -> bool:
@@ -65,8 +68,10 @@ def others_action(text: str) -> bool:
 
 # 11/14 부터 질문은 정해진 문장 틀을 쓴다 (PRD 7.2 문장 틀). 40자 안에서 틀이 글자의 3분의 1쯤을 차지해
 # 서로 다른 질문도 닮아 보인다. 닮음을 잴 때는 틀을 빼고 내용만 본다
+# 1/2 (v9): 틀은 없어졌지만 묻는 꼬리("무엇부터 하고 싶나요", "무엇을 먼저 했을까요")가 같은 자리를 차지한다. 꼬리도 뺀다
 _FRAME = re.compile(r"다음 역할을 정할 때|남은 회차에서|다음엔|만약|"
-                    r"(에 지원|해)보면 어떨까요|이번 활동이 어떻게 달라질까요|어땠을까요")
+                    r"(에 지원|해)보면 어떨까요|이번 활동이 어떻게 달라질까요|어땠을까요|"
+                    r"(무엇|어떤 것|어떤 일|어디)(을|를|은|부터|에|에서)? ?(\S+ )?\S*(싶나요|했을까요|썼을까요|할까요)")
 
 
 def _bigrams(s: str) -> set[str]:
@@ -132,7 +137,7 @@ SHOWN = "이전에 보여준 질문"
 # 더 적어보기 (기능명세서 14.1): 답한 칸은 다시 묻지 않고, 한 칸에 질문은 하나
 ANSWERED_SLOT = "이미 답한 칸"
 SAME_SLOT = "같은 칸을 두 번 물음"
-_FIXABLE = re.compile(rf"^(source 없음|type 이상|축 불일치|{re.escape(TONE)})|자 초과$")
+_FIXABLE = re.compile(rf"^(source 없음|type 이상|축 불일치|{re.escape(TONE)}|{re.escape(CLOSED)})|자 초과$")
 
 
 def split_repeats(raw: list[dict], dropped: list[tuple[str, str]]) -> tuple[list[dict], list[tuple[str, str]]]:
@@ -180,6 +185,8 @@ def apply(raw: list[dict], other_ids: set[str], fact_words: frozenset[str] = fro
             dropped.append((text, reason)); continue
         if not _ENDING.search(text):   # 금지 규칙 다음에 본다. 둘 다 걸리면 고쳐 내도 못 받는 쪽의 이유를 남기려고
             dropped.append((text, TONE)); continue
+        if qtype in _CLOSED and _CLOSED[qtype].search(text):
+            dropped.append((text, CLOSED)); continue
         if any(similarity(text, k.text) >= QUESTION_DEDUPE_SIMILARITY for k in kept):
             dropped.append((text, "겹치는 질문")); continue
         if more:

@@ -464,14 +464,14 @@ def test_my_answers_and_done_links_go_into_the_analysis_input(env):
          " linked_experience_id) values ($1,$2,'활동',$3,$4,$5,$6,$7::text, case when $7::text is null then null else now() end,$8) returning id")
     db(lambda c: c.execute(q, uid, e1, "write_more", "gap_result", "그 뒤로 어떻게 됐나요?", "결과·배움", "단골이 늘었다", None))
     db(lambda c: c.execute(q, uid, e1, "write_more", "gap_action", "왜 그렇게 했나요?", "내가 한 일·이유", None, None))
-    done = db(lambda c: c.fetchval(q, uid, e1, "try_next", "role", "다음엔 매니저 역할에 지원해보면 어떨까요?", "직원", None, e3))
+    done = db(lambda c: c.fetchval(q, uid, e1, "try_next", "role", "다음엔 매니저 역할에 지원해본다면 무엇부터 하고 싶나요?", "직원", None, e3))
     db(lambda c: c.execute("update question set done_answer = '축제에서 조장을 맡아 봤다' where id = $1", done))
     db(lambda c: c.execute(q, other, o1, "write_more", "gap_result", "남의 질문", "결과·배움", "남의 답", None))
     assert call(client, uid).status_code == 200
     sent = fake.users[0]
     first, third = sent.split("[e2]")[0], sent.split("[e3]")[1]
     assert "더 적어본 것:" in first and "  - 그 뒤로 어떻게 됐나요? → 단골이 늘었다" in first and "왜 그렇게 했나요?" not in sent
-    assert "  - 다음엔 매니저 역할에 지원해보면 어떨까요? → 축제에서 조장을 맡아 봤다" in third, "이어 둔 기록 쪽에 붙는다"
+    assert "  - 다음엔 매니저 역할에 지원해본다면 무엇부터 하고 싶나요? → 축제에서 조장을 맡아 봤다" in third, "이어 둔 기록 쪽에 붙는다"
     assert "남의 답" not in sent
     db(lambda c: c.execute(q, uid, e2, "write_more", "gap_result", "그 뒤로 어떻게 됐나요?", "결과·배움", "야간이 익숙해졌다", None))
     assert call(client, uid).json()["has_new_records"] is True, "답을 남기면 분석 업데이트가 뜬다"

@@ -25,14 +25,16 @@ def test_hash_ignores_whitespace_only_changes():
 
 def test_build_messages_has_rules_and_others():
     version, system, user = build_messages(exp(), [OtherExperience(id="e2", activity_name="편의점", genre="알바", role="야간")])
-    assert version == "v8"
+    assert version == "v9"
     # v2~v4 에서 넣은 것 가운데 남긴 것 (11/14~15 Qwen 실측)
     assert "다른 사람이 다르게 행동했다면" in system and "그 활동에서 있을 수 없는 조건" in system
     assert '"-시-"를 넣지 않는다' in system
     # v5, 11/14 기획 변경 (PRD 7.2): 40자, 문장 틀, 성장·보완형, 4개 구성, 더 적어보기, 다시 만들 때
-    assert "40자 이내" in system and "{text_max}" not in system
-    assert "## 문장 틀" in system and "다음엔 ~해보면 어떨까요?" in system and "남은 회차에서 ~해보면 어떨까요?" in system
-    assert "만약 ~했다면 어땠을까요?" in system and "다음엔 ~에 지원해보면 어떨까요?" in system
+    assert "60자 이내" in system and "{text_max}" not in system
+    # v9, PRD 7.2 1/1 개정: 정해진 문장 틀 삭제, 해볼 것은 방법을 열어 둔 질문, 상상해보기는 "어땠을까요?"로만 끝내지 않음
+    assert "## 문장 틀" not in system and "## 문장 쓰는 법" in system and "정해진 문장 틀은 없다" in system
+    assert "할 일을 정해서 권하는 꼴은 쓰지 않는다" in system and '"~다면 어땠을까요?"로만 끝내지 않는다' in system
+    assert '"맡는다면" 대신 "지원해본다면"' in system and "A가 기록에 적혀 있을 때만" in system
     assert "한 행동을 빼거나 뒤집는 가정" in system and "나쁜 상황을 없애는 가정은 보완형이라 쓸 수 있다" in system
     assert "상황을 반대말로 뒤집기만 한 질문" not in system, "v4 14번은 '나쁜 상황을 없애는 가정 허용'과 어긋나 뺐다"
     assert "## 더 적어보기 (write_more)" in system and "gap_action" in system and "## 다시 만들 때" in system
@@ -84,14 +86,14 @@ def test_answers_are_part_of_the_record_and_change_the_hash():
 
 
 def test_previous_questions_are_listed_only_when_regenerating():
-    _, _, user = build_messages(exp(), [], previous=["다음엔 메뉴를 짜는 일도 맡아보면 어떨까요?", "만약 손님이 적었다면 어땠을까요?"])
+    _, _, user = build_messages(exp(), [], previous=["다음엔 메뉴를 짜는 일도 맡아본다면 무엇부터 하고 싶나요?", "만약 손님이 적었다면 무엇을 먼저 했을까요?"])
     tail = user.split("## 이전에 보여준 질문 (다시 내지 않는다)\n")[1]
-    assert tail == "- 다음엔 메뉴를 짜는 일도 맡아보면 어떨까요?\n- 만약 손님이 적었다면 어땠을까요?"
+    assert tail == "- 다음엔 메뉴를 짜는 일도 맡아본다면 무엇부터 하고 싶나요?\n- 만약 손님이 적었다면 무엇을 먼저 했을까요?"
     assert "이전에 보여준 질문" not in build_messages(exp(), [], previous=[])[2]
 
 
 def test_reask_text_names_what_is_missing():
-    t = reask_text(["다음엔 메뉴를 짜는 일도 맡아보면 어떨까요?"], [("버린 질문요?", "조언·훈계")], {"try_next": 1, "imagine": 2})
+    t = reask_text(["다음엔 메뉴를 짜는 일도 맡아본다면 무엇부터 하고 싶나요?"], [("버린 질문요?", "조언·훈계")], {"try_next": 1, "imagine": 2})
     assert "규칙에 맞는 질문이 1개뿐이다. try_next(해볼 것) 1개, imagine(상상해보기) 2개 더 필요하다." in t
     assert "- 버린 질문요? (조언·훈계)" in t or "버린 질문요?" in t and "조언·훈계" in t
     assert "write_more 는 내지 않는다" in t and "{" not in t

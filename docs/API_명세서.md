@@ -191,7 +191,7 @@ RLS: 본인만. 저장할 때 `experience_id`도 본인 경험이어야 함. 공
 | source_activity_name | text | 출처 경험의 활동명 복사. 경험이 지워진 뒤 "삭제된 기록: {활동명}" 표시용 |
 | **type** | text | `try_next`(내가 고를 수 있는 것을 바꾼 질문) / `imagine`(고를 수 없었던 것을 바꾼 질문) / `write_more`(더 적어보기: 기록에 안 적힌 것을 묻는 질문). 앱이 못 바꿈. **`write_more` 는 v0.3.2 에서 추가된 값** — 앱은 모르는 값이면 숨김 `[v0.3.2]` |
 | **axis** | text | 바꾼 변수 하나. try_next: `role` `scale` `method` `autonomy` `did` `field` `decision`(내가 내린 결정인 상황 칩) / imagine: `situation` `external` / write_more: 빈 칸 이름 `gap_action`(내가 한 일·이유) `gap_result`(결과·배움) `gap_situation`(상황). 앱이 못 바꿈 `[v0.3.2]` |
-| **text** | text | 질문 본문. 한 문장, 40자 이내 (PRD 7.2 제안 수치) `[v0.3.2]`. 앱이 못 바꿈 |
+| **text** | text | 질문 본문. 한 문장, 60자 이내 (PRD 7.2, 1/1 개정. 그 전에는 40자) `[v0.3.19]`. 정해진 문장 틀 없음. 앱이 못 바꿈 |
 | **source** | text | "어느 칩·어느 문장에서". `write_more` 는 서버가 빈 칸 이름(`내가 한 일·이유` / `결과·배움` / `상황`)을 넣음 `[v0.3.2]`. 앱이 못 바꿈 |
 | **is_done** | bool | 내 다른 기록과 겹침 (서버 판정). 앱이 못 바꿈 |
 | **done_experience_id** | uuid | 겹친다고 판정한 내 기록. nullable. 앱이 못 바꿈 |
@@ -610,7 +610,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
   "similar": [ { "id", "name", "organizer", "genre", "type", "experience_count" } ]
 }
 ```
-- 후기(`reviews`) = 그 활동을 공식 활동으로 고른 공개 카드. 내 카드와 차단 관계는 뺌 (`/cards` 와 같음). 순서는 **내 기록과 칩이 많이 겹치는 순, 같으면 최신 공개 순** `[v0.3.18]` (POL-38, 01/01 지은: 칩끼리만 비교). 견주는 칩은 한 일과 상황, 내 쪽은 내 기록 전체. 내 기록이 없으면 최신 공개 순. ~~최신 공개 순 (임시)~~
+- 후기(`reviews`) = 그 활동을 공식 활동으로 고른 공개 카드. 내 카드와 차단 관계는 뺌 (`/cards` 와 같음). 순서는 **내 기록과 칩이 많이 겹치는 순, 같으면 최신 공개 순** `[v0.3.18]` (POL-38, 01/01 지은: 칩끼리만 비교). 견주는 칩은 한 일, 상황, 조건 (조건은 항목까지 같아야 함). 후기의 점수 = 내 기록과 하나씩 견줘 가장 많이 겹친 기록의 겹친 칩 수 `[v0.3.19]`. 견주는 내 기록은 전체. 내 기록이 없거나 겹치는 칩이 없으면 최신 공개 순. ~~최신 공개 순 (임시)~~
 - `qa` = 그 카드들에 달린 Q&A. '나도 궁금해요' 많은 순, 같으면 최신순 (ACT-01-⑤, POL-12) `[v0.3.16]`. 숨김 규칙은 카드 상세와 같음 (차단, 검토 중인 신고)
 - `group`: 없거나 `all` 이면 두 묶음을 2개씩 (`next_cursor` 는 늘 null). `reviews` / `qa` 면 그 묶음만 20개씩 + `next_cursor`, 다른 묶음은 null (`/search` 와 같은 방식)
 - `experience_count` 는 공개된 기록만 세고 5개 미만이면 null
@@ -965,6 +965,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
+- v0.3.19 (01/02, 재현) — 1.3 질문 `text` 길이 40자 → 60자, 정해진 문장 틀 삭제 (PRD 7.2 1/1 개정, 프롬프트 v9, 이슈 #68). 응답 모양은 그대로. 활동 페이지 후기 순서를 POL-38 세부 규칙대로 (조건 칩 추가, 내 기록 하나씩 견준 최댓값)
 - v0.3.18 (01/02, 재현) — 도움이 됐어요 = 담기 (기획 23장 POL-36·38, 이슈 #66): `PUT`·`DELETE /cards/{id}/help`, `POST /cards/{id}/help/reason`, `GET /cards/helped`, `GET /reach` 신규. 카드 상세에 `my_help_reason`·`helped_at`. 1.11 `reaction` 에 `id`·`helped_at`·`reason_chip`·`reason_text`·`reason_at` (`db/014`). 알림 `saved` 는 저녁 6시 한 건 "오늘 N명에게 내 경험이 도움이 됐어요". 활동 페이지 후기 순서를 내 기록과 칩이 겹치는 순으로
 - v0.3.17 (12/28, 재현) — 반응 칩을 두 개로 확정, 예전 셋은 새로 안 받음 (이슈 #59)
 - v0.3.16 (12/28, 재현) — 노션 기능명세서와 다시 맞춤 (이슈 #57). 활동 담기 한도 없앰 (POL-28, 에러 `ACTIVITY_SAVE_LIMIT` 삭제. v0.3.15 에서 같은 날 넣었고 쓰는 곳이 없음). 활동 페이지: Q&A 는 '나도 궁금해요' 많은 순, 공개 기록 5개 미만이면 `reviews`·`qa` null + `similar` (ACT-01a). `GET /activities/by-genre` 신설 (EXP-03-⑥). `GET /search` 에 `suggestions` (EXP-03b-②). 선택 기준 문장 응답 `POST /analysis/criteria/feedback`, `criteria` 에 `feedback`·`edited_private`·`edited_public`·`reask`. 분석 모델 입력에 본인이 답한 질문. DB 는 안 바뀜

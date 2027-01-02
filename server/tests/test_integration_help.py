@@ -121,20 +121,28 @@ def test_activity_reviews_are_ordered_by_chip_overlap_with_my_records(env):
     t = tok(); aid = activity(f"책축제{t}")
     cards = [acard(activity_name=f"책축제{t}", official=aid)[0] for _ in range(5)]
 
-    def chips(eid, did, sit=()):
+    def chips(eid, did, sit=(), cond=None):
         run(_sql("update experience set published_snapshot = published_snapshot || $2::jsonb where id = $1", eid,
-                 json.dumps({"did_chips": did, "situation_chips": list(sit)}, ensure_ascii=False)))
-    chips(cards[0], [f"안내{t}", f"기획{t}"], [f"시간부족{t}"])   # 가장 오래된 카드가 가장 많이 겹친다
-    chips(cards[1], [f"안내{t}"], ["특별한 일 없었어요"])
-    for c in cards[2:]:
-        chips(c, [f"정산{t}"])
+                 json.dumps({"did_chips": did, "situation_chips": list(sit), "conditions": cond or {}}, ensure_ascii=False)))
+    chips(cards[0], [f"안내{t}", f"기획{t}"], [f"시간부족{t}"])                    # 가장 오래된 카드: 내 첫 기록과 3개 겹침
+    chips(cards[1], [f"안내{t}"], ["특별한 일 없었어요"], {"규모": "혼자"})          # 내 둘째 기록과 2개 (한 일 + 조건)
+    chips(cards[2], [f"안내{t}", f"정산{t}"], (), {"방식": "혼자"})                 # 내 기록 둘에 하나씩 걸치지만 한 기록과는 1개
+    for c in cards[3:]:
+        chips(c, [f"없는칩{t}"])
 
     def order(uid):
         r = client.get(f"/v1/activities/{aid}/page", headers=h(uid), params={"group": "reviews"})
         return [c["experience_id"] for c in r.json()["reviews"]["items"]]
     latest = [str(c) for c in reversed(cards)]
     assert order(user()) == latest, "내 기록이 없으면 최신순"
+    stranger = user()
+    run(_sql("insert into experience (user_id, activity_name, genre, role, period_start, did_chips) "
+             "values ($1,'딴 활동','행사 운영','스텝','2026-01',$2)", stranger, [f"딴칩{t}"]))
+    assert order(stranger) == latest, "겹치는 칩이 없으면 최신순"
     me = user()
-    run(_sql("insert into experience (user_id, activity_name, genre, role, period_start, did_chips, situation_chips) "
-             "values ($1,'내 활동','행사 운영','스텝','2026-01',$2,$3)", me, [f"안내{t}", f"기획{t}"], [f"시간부족{t}", "특별한 일 없었어요"]))
-    assert order(me) == [str(cards[0]), str(cards[1])] + latest[:3], "칩이 많이 겹치는 순, 같으면 최신순. '특별한 일 없었어요'는 안 센다"
+    ins = ("insert into experience (user_id, activity_name, genre, role, period_start, did_chips, situation_chips, conditions) "
+           "values ($1,'내 활동','행사 운영','스텝','2026-01',$2,$3,$4::jsonb)")
+    run(_sql(ins, me, [f"안내{t}", f"기획{t}"], [f"시간부족{t}", "특별한 일 없었어요"], "{}"))
+    run(_sql(ins, me, [f"안내{t}", f"정산{t}x"], [], json.dumps({"규모": "혼자"}, ensure_ascii=False)))
+    assert order(me) == [str(cards[0]), str(cards[1]), str(cards[2])] + latest[:2], \
+        "내 기록 하나와 가장 많이 겹친 칩 수 순, 같으면 최신순. 조건은 항목까지 같아야 하고 '특별한 일 없었어요'는 안 센다"
