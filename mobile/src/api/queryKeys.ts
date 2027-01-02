@@ -43,6 +43,13 @@ export const queryKeys = {
     detail: (experienceId: string) => ['cards', 'detail', experienceId] as const,
     search: (params: SearchParams) => ['cards', 'search', params] as const,
   },
+  // 카드 도움이 됐어요 = 담기 (POL-36). 내 것이라 userId 를 키에
+  cardHelp: {
+    all: ['cardHelp'] as const,
+    list: (userId: string) => ['cardHelp', userId, 'list'] as const,
+    reason: (userId: string, experienceId: string) => ['cardHelp', userId, 'reason', experienceId] as const,
+    reach: (userId: string, experienceId: string | null) => ['cardHelp', userId, 'reach', experienceId] as const,
+  },
   related: {
     all: ['related'] as const,
     list: (params: Omit<RelatedParams, 'cursor'>) => ['related', params] as const,
@@ -80,9 +87,9 @@ export const queryKeys = {
 
 // 쓰기가 성공한 뒤 다시 받아야 하는 것. 훅의 onSuccess 가 이것만 부른다
 export const invalidate = {
-  // 반응 → 그 카드 상세(my_reaction)
+  // 반응·담기·취소·이유 → 그 카드 상세(my_reaction) + 담은 목록·이유 (관련성이 부족해요로 바꾸면 담기가 지워짐)
   afterReaction: (qc: QueryClient, experienceId: string) =>
-    qc.invalidateQueries({ queryKey: queryKeys.cards.detail(experienceId) }),
+    Promise.all([qc.invalidateQueries({ queryKey: queryKeys.cards.detail(experienceId) }), qc.invalidateQueries({ queryKey: queryKeys.cardHelp.all })]),
   // Q&A 남기기·답하기·도움 이유 → 그 카드 상세 + 목록(qa_count)
   // 분석 피드백 → 분석
   // 공개 확정·내리기·설정 → 그 기록의 공개 상태 + 카드 전부(내 카드가 목록·상세에 보이거나 사라짐)
@@ -107,6 +114,7 @@ export const invalidate = {
     Promise.all([
       qc.invalidateQueries({ queryKey: queryKeys.cards.all }),
       qc.invalidateQueries({ queryKey: queryKeys.related.all }),
+      qc.invalidateQueries({ queryKey: queryKeys.cardHelp.all }),
       qc.invalidateQueries({ queryKey: queryKeys.profiles.all }),
     ]),
 };

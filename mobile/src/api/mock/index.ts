@@ -13,7 +13,7 @@ import {
   QUESTION_REGEN_PER_WINDOW,
   QUESTION_REGEN_WINDOW_HOURS,
 } from '@/constants/limits';
-import { HELPFUL_CHIPS, HELPFUL_OTHER, REPORT_OTHER, REPORT_REASONS } from '@/constants/choices';
+import { HELPFUL_CHIPS, HELPFUL_OTHER, REACTION_HELPFUL, REPORT_OTHER, REPORT_REASONS } from '@/constants/choices';
 import { REPORT_TARGET_TYPES } from '@/models';
 import type { components } from '@server-api';
 
@@ -52,6 +52,7 @@ import {
 import type { Repos } from '../repositories';
 
 import { createMockArchiveRepo } from './archive';
+import { createMockCardHelp } from './cardHelp';
 import { createMockHomeRepo } from './home';
 import { createMockInboxRepo } from './inbox';
 import { createMockLogRepo } from './logs';
@@ -106,6 +107,8 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
   // 공개 상태 (기록별)
   const publishState: Record<string, { hash: string; status: S['CardDetail']['card'] & { visibility: string } }> = {};
 
+  const cardHelp = createMockCardHelp(details, blockedExperiences);
+
   const findQa = (qaId: string) => {
     for (const [experienceId, d] of Object.entries(details)) {
       const qa = d.qa.find((q) => q.id === qaId);
@@ -125,6 +128,7 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
 
   return {
     archive: createMockArchiveRepo(),
+    cardHelp: cardHelp.repo,
     myQuestions: questionStore.repo,
     logs: createMockLogRepo(),
     settings: createMockNotificationSettingsRepo(),
@@ -153,6 +157,7 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
         await mockDelay();
         const d = details[experienceId];
         if (!d || blockedExperiences.has(experienceId)) throw notFound();
+        if (chip !== REACTION_HELPFUL) cardHelp.clear(experienceId);
         d.my_reaction = chip;
         d.my_reaction_note = note;
         return toReaction({ experience_id: experienceId, chip, note });

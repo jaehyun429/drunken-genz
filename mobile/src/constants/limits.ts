@@ -121,6 +121,10 @@ export const QA_QUESTION_MIN = 10;
 export const QA_QUESTION_MAX = 500;
 export const QA_ANSWER_MIN = 1;
 export const QA_ANSWER_MAX = 500;
+export const HELPED_PAGE_SIZE = 20; // 도움이 된 경험 목록 (ARC-03)
+export const REACH_PAGE_SIZE = 20; // 닿은 곳 이유 목록 (VAL-01)
+export const REACH_PREVIEW_REASONS = 2; // 내 카드 하단에 보이는 최근 이유 (EXP-02a)
+export const REACH_FREQUENT_MIN = 3; // 이유가 이만큼 있어야 '자주 언급된 점' (VAL-01-④)
 export const HELPFUL_TEXT_MAX = 80; // 도움이 된 이유 '기타'
 export const REPORT_NOTE_MAX = 80; // 신고 '기타'
 // 작성일: 7일 안은 'N일 전', 그 뒤는 날짜 (QA-01-①)

@@ -1,14 +1,12 @@
 // /card/[id] — 경험 카드 상세 (지은님 프로토타입 EXP-02, 12/27 와이어프레임)
 // 연결된 질문 배너 → 제목·태그 → 공식 활동 정보 → 태그 요약(한 일·조건·상황·느낀 점) → 원문 펼치기 → 반응 → Q&A → 질문 남기기
-// 데이터: GET /cards/{id}, POST /reactions (서버, 지금은 늘 mock — src/api/index.ts). Q&A 모양은 #44 머지 뒤 바뀜 (ROADMAP)
+// 데이터: GET /cards/{id}, 반응은 CardReactions
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View, type ScrollViewInstance } from 'react-native';
 
 import { errorText, isAppError } from '@/api';
-import { Badge, BottomCta, ButtonRow, Chip, ChipGroup, GenreBadge, Header, InlineNotice, LabeledText, Result, Screen, ScreenFooter, ScreenScroll, Skeleton, Stack, Surface, TagRow, TextButton, TextField, Txt } from '@/components';
-import { REACTION_CHIPS, REACTION_HELPFUL } from '@/constants/choices';
-import { CHIP_NOTE_MAX } from '@/constants/limits';
+import { Badge, BottomCta, GenreBadge, Header, LabeledText, Result, Screen, ScreenFooter, ScreenScroll, Skeleton, Stack, Surface, TagRow, TextButton, Txt } from '@/components';
 import { AnswerComposer } from '@/features/qa/screens/AnswerComposer';
 import { QaSection } from '@/features/qa/screens/QaSection';
 import { useReportMenu } from '@/features/qa/screens/ReportMenu';
@@ -16,10 +14,9 @@ import { useMyQuestion } from '@/features/question/hooks';
 import type { CardDetail } from '@/models';
 
 import { conditionChips, cardPeriodLabel } from '../format';
-import { useCardDetail, useReact } from '../hooks';
+import { useCardDetail } from '../hooks';
 
-// TODO(기획): 문구 임시 (프로토타입 글자)
-const REACTION_INFO = '남겨주신 반응으로 나와 더 잘 맞는 경험을 찾아드려요. 작성자에게는 경험을 더 나눌 힘이 돼요.';
+import { CardReactions } from './CardReactions';
 
 export function CardDetailScreen() {
   const { id, fromQuestion: fromQuestionId, qa, answerTo } = useLocalSearchParams<{ id: string; fromQuestion?: string; qa?: string; answerTo?: string }>();
@@ -137,7 +134,7 @@ function CardBody({ id, d, fromQuestion, focusQaId, answerTo }: { id: string; d:
           </Surface>
         ) : null}
 
-        {card.isMine ? null : <Reactions id={id} d={d} isMine={card.isMine} />}
+        {card.isMine ? null : <CardReactions id={id} d={d} />}
 
         {/* Q&A (QA-01 방문자 · QA-04 작성자) — features/qa */}
         <View onLayout={(e) => setQaTop(e.nativeEvent.layout.y)}>
@@ -154,41 +151,5 @@ function CardBody({ id, d, fromQuestion, focusQaId, answerTo }: { id: string; d:
         </ScreenFooter>
       )}
     </>
-  );
-}
-
-// 반응 (EXP-02-⑥) — 도움이 됐어요 / 관련성이 부족해요 → "어떤 점이 달랐나요?"(선택). 작성자에게는 '도움이 됐어요' 수만
-function Reactions({ id, d, isMine }: { id: string; d: CardDetail; isMine: boolean }) {
-  const react = useReact(id);
-  const [chip, setChip] = useState<string | null>(d.myReaction?.chip ?? null);
-  const [note, setNote] = useState(d.myReaction?.note ?? '');
-  const [infoOpen, setInfoOpen] = useState(false);
-  const sent = d.myReaction && d.myReaction.chip === chip && (d.myReaction.note ?? '') === note;
-  if (isMine)
-    // 내 카드: 반응 칩 대신 받은 긍정 반응 수 (부정 반응은 작성자에게 안 보임)
-    return <Txt color="secondary">{REACTION_HELPFUL} {d.helpfulReactions ?? 0}</Txt>;
-  // 옛 칩(나도 그랬어 등)으로 남긴 반응은 고른 칩 없이 글로만 보여 줌 — 새로 고르면 바뀜
-  const legacy = d.myReaction && !(REACTION_CHIPS as readonly string[]).includes(d.myReaction.chip) && chip === d.myReaction.chip;
-  return (
-    <Stack gap={2}>
-      <Stack row align="center">
-        <Txt variant="heading4B" flex>이 경험은 나에게</Txt>
-        <TextButton size="small" label={infoOpen ? '안내 닫기' : '안내'} accessibilityLabel="반응 안내" onPress={() => setInfoOpen((o) => !o)} />
-      </Stack>
-      {infoOpen ? <InlineNotice text={REACTION_INFO} /> : null}
-      {legacy ? <Txt variant="detailM" color="secondary">예전에 남긴 반응 · {d.myReaction!.chip}</Txt> : null}
-      <ChipGroup>
-        {REACTION_CHIPS.map((c) => (
-          <Chip key={c} label={c} selected={chip === c} onPress={() => setChip(c)} />
-        ))}
-      </ChipGroup>
-      {chip && !legacy ? (
-        <>
-          <TextField value={note} onChangeText={setNote} accessibilityLabel="어떤 점이 달랐나요 (선택)" placeholder="어떤 점이 달랐나요? (선택)" maxLength={CHIP_NOTE_MAX} showCount />
-          <ButtonRow primary={{ label: react.isPending ? '보내는 중…' : sent ? '남겼어요' : '반응 남기기', disabled: react.isPending || !!sent, onPress: () => react.mutate({ chip, note: note.trim() || null }) }} />
-        </>
-      ) : null}
-      {isAppError(react.error) ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">반응을 못 남겼어요 ({errorText(react.error)})</Txt> : null}
-    </Stack>
   );
 }

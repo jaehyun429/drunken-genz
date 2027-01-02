@@ -1,7 +1,9 @@
 // /card/[id]/qa/[qaId]/helpful — 도움이 된 이유 view (QA-03, 시트). 로직은 useAnswerHelpfulForm. 시안은 기획 와이어만 — 부품·토큰으로
-import { ButtonRow, Header, Radio, Screen, ScreenScroll, Surface, TextField, Txt } from '@/components';
+import { ButtonRow, Header, Screen, ScreenScroll, Surface, Txt } from '@/components';
 
 import { useAnswerHelpfulForm } from '../useAnswerHelpfulForm';
+
+import { ReasonFields } from './ReasonFields';
 
 export function AnswerHelpfulScreen() {
   const a = useAnswerHelpfulForm();
@@ -23,10 +25,7 @@ export function AnswerHelpfulScreen() {
                 <Txt variant="detailB" color="secondary">작성자 답변</Txt>
                 <Txt numberOfLines={3}>{a.answer}</Txt>
               </Surface>
-              {a.chips.map((c) => (
-                <Radio key={c.label} label={c.label} selected={c.selected} onPress={() => a.pick(c.label)} />
-              ))}
-              {a.otherOpen ? <TextField value={a.text} onChangeText={a.setText} accessibilityLabel="도움이 된 이유" placeholder="무엇이 도움이 됐는지 적어 주세요" maxLength={a.max} showCount /> : null}
+              <ReasonFields {...a} />
               <Txt variant="detailM" color="secondary">남긴 이유는 작성자에게만 보이고, 누가 남겼는지는 보이지 않아요. 한 번 남기면 바꿀 수 없어요</Txt>
               {a.error ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.error}</Txt> : null}
               <ButtonRow primary={{ label: a.busy ? '남기는 중…' : '남기기', disabled: !a.canSubmit, onPress: a.submit }} />

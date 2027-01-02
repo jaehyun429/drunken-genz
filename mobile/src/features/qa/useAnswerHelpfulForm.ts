@@ -5,7 +5,6 @@ import { useState } from 'react';
 
 import { errorText, isAppError } from '@/api';
 import { HELPFUL_CHIPS, HELPFUL_OTHER } from '@/constants/choices';
-import { HELPFUL_TEXT_MAX } from '@/constants/limits';
 import { useCardDetail } from '@/features/cards/hooks';
 
 import { helpfulProblem } from './format';
@@ -33,7 +32,6 @@ export function useAnswerHelpfulForm() {
     otherOpen: chip === HELPFUL_OTHER,
     text,
     setText,
-    max: HELPFUL_TEXT_MAX,
     canSubmit: !problem && !send.isPending && !already,
     busy: send.isPending,
     error: send.error && !already ? errorText(send.error) : null,

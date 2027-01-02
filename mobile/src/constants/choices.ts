@@ -110,4 +110,6 @@ export const REPORT_REASONS = ['부적절하거나 불쾌한 내용', '연락처
 export const REPORT_OTHER = '기타';
 
 // 작성자에게 개수로 보이는 긍정 반응 (server constants REACTION_HELPFUL)
+// 카드의 '도움이 됐어요' = 반응 + 담기 (POL-36). Q&A 답변의 👍 도 글자는 같지만 담기가 아님 (answerHelpful)
 export const REACTION_HELPFUL = '도움이 됐어요';
+export const REACTION_LESS = '관련성이 부족해요'; // 반응만, 담기 없음

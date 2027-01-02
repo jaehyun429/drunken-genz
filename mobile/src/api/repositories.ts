@@ -19,6 +19,9 @@ import type {
   BatchStarted,
   Card,
   CardDetail,
+  CardHelpReason,
+  HelpedCard,
+  Reach,
   FlowSummary,
   AnswerHelpfulInput,
   Page,
@@ -69,6 +72,25 @@ export interface CardRepo {
   react(input: { experienceId: string; chip: string; note?: string | null }): Promise<Reaction>;
   related(params: RelatedParams): Promise<Page<RelatedCard>>;
   search(params: SearchParams): Promise<SearchResult>;
+}
+
+// 카드의 '도움이 됐어요' = 반응 + 담기 (POL-36) 와 닿은 곳 (VAL-01). 서버 미구현 (팀_질문 R-08·S-12)
+// Q&A 답변의 👍 는 QaRepo.answerHelpful — 담기 아님
+export interface CardHelpRepo {
+  // false 면 화면이 '준비 중' (아래 함수들을 부르지 않음)
+  ready: boolean;
+  // 반응 + 담기를 한 번에. 다시 불러도 그대로. 내 카드면 VALIDATION_FAILED
+  mark(experienceId: string): Promise<void>;
+  // 반응·담기·이유를 같이 지움
+  cancel(experienceId: string): Promise<void>;
+  // 내가 그 카드에 남긴 이유 (없으면 null)
+  reason(experienceId: string): Promise<CardHelpReason | null>;
+  // 한 번만 → HELPFUL_ALREADY_SENT. 먼저 mark 가 돼 있어야 함
+  setReason(experienceId: string, reason: CardHelpReason): Promise<void>;
+  // 도움이 된 경험, 최근에 누른 순 (ARC-03). 비공개로 바뀐 카드·차단 관계는 빠짐
+  list(params?: { cursor?: string }): Promise<Page<HelpedCard>>;
+  // 내 경험이 닿은 곳: 전체 또는 카드 하나 (VAL-01·01a). 내 카드가 아니면 NOT_FOUND
+  reach(params?: { experienceId?: string; cursor?: string }): Promise<Reach>;
 }
 
 // 내 질문 목록 (Supabase 직접, P2-T6). 읽기만 — Claude 안 부름
@@ -270,6 +292,7 @@ export type Repos = {
   settings: NotificationSettingsRepo;
   archive: ArchiveRepo;
   cards: CardRepo;
+  cardHelp: CardHelpRepo;
   questions: QuestionRepo;
   myQuestions: MyQuestionsRepo;
   logs: LogRepo;

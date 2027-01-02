@@ -15,7 +15,7 @@ import { createRealLogRepo } from './real/logs';
 import { createRealMyProfileRepo } from './real/myProfile';
 import { createRealMyQuestionsRepo } from './real/myQuestions';
 import { createRealNotificationSettingsRepo } from './real/notificationSettings';
-import { createNotReadyProfileRepo, createNotReadyRecordAiRepo } from './real/notReady';
+import { createNotReadyCardHelpRepo, createNotReadyProfileRepo, createNotReadyRecordAiRepo } from './real/notReady';
 import { createRealPiiRepo } from './real/pii';
 import { createRealPublishRepo } from './real/publish';
 import { createRealQaRepo, createRealReportRepo } from './real/qa';
@@ -31,6 +31,7 @@ function createRealRepos(): Repos {
     settings: createRealNotificationSettingsRepo(), // 알림 설정·리마인드 Supabase 직접 (N2·N3)
     archive: createRealArchiveRepo(), // P2-T4: 내 경험 읽기만
     cards: createRealCardRepo(), // 서버 /cards·/related(💰 LLM 재정렬)·/reactions·/search (12/27)
+    cardHelp: createNotReadyCardHelpRepo(), // TODO(재현·소윤): 도움이 됐어요 = 담기, 닿은 곳 (POL-36)
     logs: createRealLogRepo(), // 회차 기록 Supabase 직접 (REC-09·09a)
     myQuestions: createRealMyQuestionsRepo(), // P2-T6: 질문 목록 읽기 (Claude 안 부름)
     // P2-T6: 💰 regenerate·retry 는 Claude 호출. real 세션이면 서버로 (서버 주소 EXPO_PUBLIC_API_URL)
