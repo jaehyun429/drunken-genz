@@ -20,6 +20,7 @@
 | 가짜 세션 | `DEV_SESSION` 이 real 이 아니면 전부 mock. 에러 흉내 id 는 `src/api/mock/config.ts` `MOCK_SPECIAL_ID` |
 
 ### 막힌 것
+- **팀원이 같이 써보기**: 순서·안 되는 것·제보 방법은 `팀_테스트.md`
 - 서버가 **재현 맥 + ngrok** — 꺼지면 앱이 NETWORK (상시 배포 #43, 팀_질문 T-02)
 - **원격 푸시 (2차-b)**: Expo·Firebase 계정 명의 정해야 함 → `eas login`·FCM 키·EAS projectId. **하영 계정 단계라 그때 멈춤**. 지금은 로컬 리마인드 + 알림함만
 - **디자인**: 토큰·시안 일정 (명금, 팀_질문 M-01)
