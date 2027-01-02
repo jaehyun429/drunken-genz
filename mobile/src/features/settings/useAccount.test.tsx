@@ -8,7 +8,7 @@ import { createWebAccountRepo } from '@/api/local/account';
 
 import { useAccount } from './useAccount';
 
-const mockSession = { session: true, error: null, signOut: jest.fn<() => Promise<void>>() };
+const mockSession = { session: true, email: 'a@example.com' as string | null, error: null, signOut: jest.fn<() => Promise<void>>() };
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/auth/session', () => ({ useSession: () => mockSession }));
 
@@ -17,6 +17,13 @@ beforeEach(() => {
   jest.clearAllMocks();
   openURL.mockResolvedValue(undefined);
   mockSession.signOut.mockResolvedValue(undefined);
+});
+
+describe('로그인 정보', () => {
+  it('로그인한 이메일을 보여줌', async () => {
+    const { result } = await renderHook(() => useAccount());
+    expect(result.current.email).toBe('a@example.com');
+  });
 });
 
 describe('계정 삭제', () => {

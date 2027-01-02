@@ -43,6 +43,7 @@ export function useAccount() {
   return {
     back: () => (router.canGoBack() ? router.back() : router.replace('/settings' as Href)),
     signedIn: s.session,
+    email: s.email,
     signOut: () => void signOut(),
     signingOut,
     canDeleteAccount: s.session && repos.account.canDelete,

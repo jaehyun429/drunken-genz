@@ -49,7 +49,8 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
     loading: true,
     error: null,
   });
-  // __DEV__: 지금 로그인한 게 개발용 계정 1·2 중 무엇인지 (전환 버튼 글자용, 이메일은 안 들고 있음)
+  const [email, setEmail] = useState<string | null>(null);
+  // __DEV__: 지금 로그인한 게 개발용 계정 1·2 중 무엇인지 (전환 버튼 글자용)
   const [devAccount, setDevAccount] = useState<DevAccount | null>(null);
   // 자동 로그인은 앱을 켤 때 한 번만 (로그아웃한 뒤 바로 다시 들어가지 않게 — 로그아웃 → (auth) 를 확인할 수 있어야 함)
   const triedAutoLogin = useRef(false);
@@ -90,6 +91,7 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
       if (__DEV__ && event !== 'INITIAL_SESSION') console.warn('[세션]', event, session ? '세션 있음' : '세션 없음');
       if (event === 'TOKEN_REFRESHED') return; // 같은 사람, 다시 볼 것 없음
       if (__DEV__) setDevAccount(devAccountOf(session?.user.email));
+      setEmail(session?.user.email ?? null);
       const userId = session?.user.id ?? null;
       if (!userId) {
         if (event === 'INITIAL_SESSION' && !triedAutoLogin.current && __DEV__) {
@@ -123,6 +125,7 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
     () => ({
       mode: 'real',
       ...state,
+      email,
       status: sessionStatus(state),
       signOut: async () => {
         // 로그아웃 전에 이 기기의 push_device 행 삭제 (CLAUDE.md 11장, N7). 토큰 저장은 2차 빌드(T10b) — 지금은 지울 행이 없음
@@ -188,7 +191,7 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
         if (error) throw fromAuthError(error);
       },
     }),
-    [state, signInWithDevAccount, devAccount],
+    [state, email, signInWithDevAccount, devAccount],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

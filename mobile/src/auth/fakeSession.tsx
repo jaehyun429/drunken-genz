@@ -24,6 +24,7 @@ export function FakeSessionProvider({ fake, children }: { fake: FakeSession; chi
     () => ({
       mode: 'fake',
       ...snapshot,
+      email: snapshot.session ? 'mock@example.com' : null,
       status: sessionStatus({ loading: false, session: snapshot.session }),
       loading: false,
       error: null,

@@ -23,6 +23,8 @@ export type SessionState = {
   profile: boolean;
   // 내 사용자 id. 로그아웃이면 null
   userId: string | null;
+  // 로그인한 이메일 — 계정 화면(SET-01)에만 보여준다. 로그·에러·서버 요청에 넣지 않기
+  email: string | null;
   // real: 저장된 세션·profile 을 확인하는 중 (가드가 아직 정해지지 않음)
   loading: boolean;
   // real: 자동 로그인·profile 조회가 실패한 이유 (글자 그대로 stub 에). 값(이메일·비밀번호)은 넣지 않는다
