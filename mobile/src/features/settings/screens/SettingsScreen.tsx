@@ -5,6 +5,7 @@ import { SessionPanel } from '@/auth/SessionPanel';
 import { ButtonRow, Header, ListRow, Screen, ScreenScroll, Section, Txt } from '@/components';
 
 import { useSettings } from '../useSettings';
+import { CrashTest } from './CrashTest';
 
 export function SettingsScreen() {
   const a = useSettings();
@@ -23,6 +24,7 @@ export function SettingsScreen() {
         {__DEV__ ? (
           <Section title="개발용">
             <SessionPanel />
+            <CrashTest />
           </Section>
         ) : null}
       </ScreenScroll>

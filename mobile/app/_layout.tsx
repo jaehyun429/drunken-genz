@@ -9,10 +9,16 @@ import { createQueryClient } from '@/api/queryClient';
 import { SessionProvider, useSession } from '@/auth/session';
 import { Result, Screen, ScreenScroll, Txt } from '@/components';
 import { useDraftReminderSync } from '@/features/record/draftReminder';
+import { AppErrorScreen } from '@/navigation/AppErrorScreen';
 import { createChannelsIfAllowed } from '@/navigation/androidChannels';
 import { useRememberLinkWhileSignedOut } from '@/navigation/linkDestination';
 import { useNotificationRouting } from '@/navigation/notificationRouting';
 import { useAppFonts } from '@/theme/fonts';
+
+// 앱 전체 에러 경계 (01/02). 화면 하나가 깨지면 그 화면만 바뀌고 탭·뒤로가기는 그대로 (screenErrorBoundary),
+// Provider·레이아웃이 깨지면 앱 전체가 이 화면 (ErrorBoundary). 둘 다 '다시 시도'를 누르면 다시 그린다
+export { AppErrorScreen as ErrorBoundary } from '@/navigation/AppErrorScreen';
+export const unstable_settings = { screenErrorBoundary: AppErrorScreen };
 
 export default function RootLayout() {
   // 앱 안의 단 하나의 캐시 (ROADMAP P2, 기본값은 src/api/queryClient.ts). 다시 그려져도 새로 만들지 않게 state 에 둔다

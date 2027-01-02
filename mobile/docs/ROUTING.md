@@ -280,6 +280,7 @@ app/
 | `/user/{me}` | 화면 | `/profile`로 replace |
 | `/card/[id]/qa/[qaId]/answer` (옛 답하기 주소) | 화면 | `/card/[id]?answerTo=[qaId]` 로 replace (알림 딥링크 호환, 12/29) |
 | `write_more` 질문 상세 | 화면 | `/question/{id}/answer`로 replace |
+| 화면을 그리다 에러 | 루트 레이아웃 (`AppErrorScreen`) | 앱을 죽이지 않고 "문제가 생겼어요 · 다시 시도". 화면 하나면 그 화면만(탭·뒤로가기 그대로), 레이아웃이면 전체. 에러 내용은 `__DEV__` 에서만 (01/02) |
 | `__DEV__` 아님 + `/dev/*` | `app/dev/_layout` | not-found |
 | `__DEV__` 아님 + `/_sitemap` (라우터가 자동으로 만드는 주소 목록) | `app/_sitemap` | not-found (01/02) |
 | `__DEV__` 아님 + 아직 뼈대인 화면 | 화면 | 뼈대를 그리지 않음 — `/explore?mode=cards` 는 그냥 탐색, `/user/[id]` 는 `<Unavailable />` (서버 API 가 생기면 진짜 화면, 01/02) |
@@ -333,7 +334,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
-| 2027-01-02 | v0.3.22 6장: 배포 빌드에서 개발용 화면 막기 — `/_sitemap`, 뼈대로 남은 `/explore?mode=cards`·`/user/[id]` (주소는 그대로) |
+| 2027-01-02 | v0.3.22 6장: 배포 빌드에서 개발용 화면 막기 — `/_sitemap`, 뼈대로 남은 `/explore?mode=cards`·`/user/[id]` (주소는 그대로). 앱 전체 에러 화면 |
 | 2027-01-02 | v0.3.21 기획 회의 결정: 저장 버튼 6단계부터, 저장 완료에 공개 범위 → `/experience/[id]/publish?start=preview`, 회차 공개 흐름(DB·서버 대기), 탑 "경험 더보기" → `/archive?view=list` (주소는 그대로) |
 | 2026-12-29 | v0.3.20 Q&A (하영 결정): `/card/[id]/ask` 전체 화면 + `?edit=`, 답하기는 `/card/[id]?answerTo=` 화면 안 상태(옛 answer 주소는 replace), `/report?targetType=qa_question\|qa_answer&targetId=`, `/report/[id]` 글 삭제 안내 + 5장 `content_deleted` 목적지, F7 |
 | 2026-12-29 | v0.3.19 5장 알림 목적지: `helpful` → `/card/{experience_id}?qa=`, `activity_new` → `/activity/{activity_id}` (하영 OK) |
