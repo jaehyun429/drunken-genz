@@ -18,6 +18,7 @@ API 명세 v0.2 + 레포 CLAUDE.md(11/10 회의 반영)를 SQL 로 옮긴 것.
 | `010_soyun_report.sql` | 로컬 + Supabase | **신고·차단·글쓰기 제한**: `report`, `write_restriction`, 알림 종류 6개(재현 `notification_type_check` 교체), 운영자 함수 `admin_report_queue`·`admin_delete_report`·`admin_restore_report`·`admin_lift_restriction` (SQL Editor 에서만, 쓰는 법은 API 명세 1.12). 009 뒤에. 여러 번 돌려도 됨. **Supabase 에는 아직 적용 안 함** |
 | `011_jaehyun_done_answer_reaction.sql` | 로컬 + Supabase | `question.done_answer`('이미 해봤어요' 답, 80자, 앱이 직접 씀) + 반응 칩 두 개 추가(예전 셋도 받음). 임시값, 지은님 확인 전. 여러 번 돌려도 됨 |
 | `012_jaehyun_saved_activity.sql` | 로컬 + Supabase | **활동 담기** `saved_activity`(POL-28, 앱은 내 것 읽기만) + 알림 종류 `activity_new` (`notification_type_check` 교체). 010 뒤에. 여러 번 돌려도 됨 |
+| `014_jaehyun_help_save.sql` | 로컬 + Supabase | **도움이 됐어요 = 담기** (POL-36). `reaction` 에 `id`, 담은 시각 `helped_at`, 이유 `reason_chip`·`reason_text`·`reason_at`. 예전 '도움이 됐어요' 행은 담은 것으로 채움. 012 뒤에 (013 은 소윤 닉네임 규칙, 순서 상관없음). 여러 번 돌려도 됨 |
 | `apply_local.sh` | 맥 | Docker 로 pgvector Postgres 띄우고 위 순서대로 적용 (포트 54329) |
 
 11/10 회의로 바뀐 것: `question.experience_id` 는 nullable + `on delete set null` (경험 삭제돼도 담은 질문 유지, 안 담은 건 트리거로 삭제), `source_activity_name`·`axis`·`done_experience_id`·`done_dismissed` 추가, `question_batch` 에 `trigger`(save/user)·`failure_reason`(connection/model)·`attempts` 추가.

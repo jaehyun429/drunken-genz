@@ -96,6 +96,8 @@ def real_situations(chips) -> list[str]:
 
 REACTION_CHIPS = ("도움이 됐어요", "관련성이 부족해요")   # 12/28 확정. 예전 셋은 새로 안 받고, 남긴 행은 그대로 둔다 (DB 제약은 다섯)
 REACTION_HELPFUL = "도움이 됐어요"   # 작성자에게 개수로 보이는 긍정 반응
+REACH_FREQUENT_MIN = 3           # 닿은 곳의 '자주 언급된 점'은 이유가 이만큼 쌓였을 때만 (앱 요청 S-12). TODO(기획)
+REACH_FREQUENT_MAX = 3           # 많이 나온 이유 칩 몇 개까지. TODO(기획)
 REACTION_NOTE_MAX = 80           # '어떤 점이 달랐나요?'(선택). TODO(기획): 길이가 명세에 없어 보강글과 같게 둠
 
 # 찾아보기 검색 (기능명세서 19장 POL-29, EXP-03a). 지은 12/17: 친 글자 그대로 찾고, 뜻이 비슷한 것은 MVP 에서 뺌

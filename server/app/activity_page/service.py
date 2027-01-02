@@ -15,8 +15,8 @@ import uuid
 
 import asyncpg
 
-from ..cards.public import BLOCKED_SQL, has_qa_table, qa_count_sql, to_public_card
-from ..constants import (ACTIVITY_GENRE_LIST_MAX, ACTIVITY_PREVIEW, ACTIVITY_SIMILAR_MAX, SEARCH_EXPERIENCE_COUNT_MIN,
+from ..cards.public import BLOCKED_SQL, has_qa_table, qa_count_sql, snapshot_of, to_public_card
+from ..constants import (real_situations, ACTIVITY_GENRE_LIST_MAX, ACTIVITY_PREVIEW, ACTIVITY_SIMILAR_MAX, SEARCH_EXPERIENCE_COUNT_MIN,
                          SEARCH_PAGE_SIZE)
 from ..errors import AppError
 from ..qa import service as qa_service
@@ -41,6 +41,17 @@ async def _reviews(conn: asyncpg.Connection, viewer: uuid.UUID, activity_id: uui
         f"  {qa_count} as qa_count "
         f"from experience_public p where {_OF_ACTIVITY} and p.user_id <> $2 and not {BLOCKED_SQL} "
         "  and p.published_at is not null order by p.published_at desc, p.experience_id desc", str(activity_id), viewer)
+    # 내 기록과 칩이 많이 겹치는 순, 같으면 최신 공개 순 (POL-38, 01/01 지은: 칩끼리만 비교).
+    # 견주는 칩은 한 일과 상황. 내 쪽은 내 기록 전체 (기록이 한두 개일 때 순서가 덜 흔들린다). 내 기록이 없으면 최신순 그대로
+    mine: set[str] = set()
+    for e in await conn.fetch("select did_chips, situation_chips from experience where user_id = $1", viewer):
+        mine.update(e["did_chips"] or [])
+        mine.update(real_situations(e["situation_chips"]))
+    if mine:
+        def overlap(r) -> int:
+            snap = snapshot_of(r) or {}
+            return len(mine & (set(snap.get("did_chips") or []) | set(real_situations(snap.get("situation_chips")))))
+        rows = sorted(rows, key=overlap, reverse=True)     # 안정 정렬이라 같은 점수는 최신순이 남는다
     return [c for c in (to_public_card(r, viewer) for r in rows) if c is not None]
 
 

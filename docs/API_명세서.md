@@ -257,7 +257,7 @@ RLS: 본인 select 만. 쓰기는 서버만.
 
 `[v0.3.4]` 구현하면서 채움 (이슈 #18)
 - 행은 DB 함수 `notification_add(user, type, payload, grouped_key, bump)` 로만 만든다 (트리거와 FastAPI 공용, 앱은 실행 못 함). 묶음 키가 같으면 `count + 1`, `payload` 는 가장 최근 것으로, `read` 는 다시 `false`
-- 종류별 묶음: `new_question` 은 같은 카드·같은 날 한 행, `answer` 는 개별, `related_found`·`helpful`·`saved` 는 하루 한 행, `reminder` 는 활동·날짜당 한 번 (기획 "1117 수정" 알림 표)
+- 종류별 묶음: `new_question` 은 같은 카드·같은 날 한 행, `answer` 는 개별, `related_found`·`helpful` 은 하루 한 행, `saved` 는 저녁 6시부터 다음 날 6시까지를 한 행으로 (`count` = 그동안 '도움이 됐어요'를 누른 사람 수, 취소한 사람은 빠짐. 0명이 되면 아직 안 보낸 행은 지움) `[v0.3.18]`, `reminder` 는 활동·날짜당 한 번 (기획 "1117 수정" 알림 표)
 - 푸시 `data`: `{ "notification_id", "type", "payload" }` (payload 는 행의 것 그대로). ~~아침 묶음이면 `{ "type": "digest", "count": N }`~~ 아침 묶음 푸시는 없앰 `[v0.3.10]`
 - 푸시 문구(서버가 만듦): 「활동명」에 질문이 왔어요 / 남긴 질문에 답변이 달렸어요 / 담은 질문에 맞는 경험이 N개 생겼어요 / 누군가 내 경험이 도움이 됐다고 남겼어요 / 「활동명」 이번 주 기록을 남겨볼까요? / ~~밤사이 알림 N개가 있어요~~. 알림함 화면 문구는 앱이 `type`·`count`·`payload` 로 만듦
 - 푸시는 1분마다 서버가 밀린 알림을 보고 보냄. 등록된 기기 전부에. 하루 넘게 밀린 것은 안 보냄
@@ -405,6 +405,9 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 | experience_id, user_id | uuid, 유니크 |
 | chip | text — 도움이 됐어요 / 관련성이 부족해요 (프로토타입 EXP-02-⑥ 12/10) `[v0.3.13]`. 이 둘로 확정, 예전 나도 그랬어 / 나는 반대였어 / 다른 상황이었어 는 새로 안 받음 `[v0.3.17]`. 이미 남긴 예전 반응은 행이 남아 `my_reaction` 으로 내려갈 수 있음 (DB 제약은 다섯 그대로) |
 | note | text, nullable. 1~80자 (`TODO(기획)`: 길이) `[v0.3.6]` |
+| id | uuid, 유니크. 닿은 곳 목록에서 이유 하나를 가리키는 값 `[v0.3.18]` |
+| helped_at | timestamptz, nullable. '도움이 됐어요'로 담은 시각. 다른 칩이면 null `[v0.3.18]` |
+| reason_chip, reason_text, reason_at | 도움이 된 이유 (답변 👍 이유와 같은 다섯 칩, '기타'만 글 1~80자). '도움이 됐어요'일 때만 `[v0.3.18]` |
 | created_at, updated_at | timestamptz `[v0.3.6]` |
 
 작성자에게는 '도움이 됐어요' 개수만 보임 (`GET /cards/{id}` 의 `helpful_reactions`, 내 카드일 때만. EXP-02-⑥ 12/10, 임시 `[v0.3.15]`). 누가 남겼는지와 한 줄, 다른 칩은 안 보임. 그 밖에는 추천에만. **앱은 직접 못 읽고 못 씀** — 쓰기는 `POST /reactions`, 내 반응은 `GET /cards/{id}` 의 `my_reaction`. DB 는 `006_jaehyun_cards.sql` `[v0.3.6]`
@@ -592,6 +595,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - 구현 `[v0.3.6]`: 내 카드도 열 수 있다 (`card.is_mine = true` → 앱이 '내 카드예요', 기능명세서 EXP-02-⑦). `card.accept_questions = false` 면 앱이 '질문 남기기'를 비활성으로
 - `detail` 에 추가 `[v0.3.6]`: `situation_notes`, `status`, `type`, `period_start`, `period_end`, `place`. 전부 공개 스냅샷의 값(가려진 것). `flow_summary` 는 스냅샷에 아직 없어 늘 null
 - 응답에 `my_reaction_note` 추가 (내가 남긴 한 줄, 없으면 null) `[v0.3.6]`
+- 응답에 `my_help_reason` (`{chip, text}` | null, 내가 남긴 '도움이 됐어요' 이유), `helped_at` (내가 담은 시각 | null) 추가 `[v0.3.18]`
 - 응답에 `helpful_reactions` 추가 `[v0.3.15]`: 내 카드면 '도움이 됐어요' 반응 수 (차단 관계인 사람 것은 안 셈), 남의 카드면 null
 - `qa[]`: 나와 차단 관계인 질문자의 것은 빠진다. `qa` 테이블이 아직 임시라 `status` 는 답이 있으면 `answered`, 없으면 `waiting` 만 나오고 `helpful_reasons` 는 빈 목록 — 소윤 Q&A 가 들어오면 맞춘다 `[v0.3.6]`
 - `qa[]` 모양·정렬은 아래 Q&A 의 `CardQa` (소윤 12/27). 나도 궁금해요 많은 순 → 최신순, 카드 주인이 보면 답변 기다리는 질문 먼저. **`type` 은 뺌** (12/22 명세에서 질문 유형 없어짐), `no_answer` 는 안 나옴 `[12/27]`
@@ -606,7 +610,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
   "similar": [ { "id", "name", "organizer", "genre", "type", "experience_count" } ]
 }
 ```
-- 후기(`reviews`) = 그 활동을 공식 활동으로 고른 공개 카드. 내 카드와 차단 관계는 뺌 (`/cards` 와 같음). 순서는 최신 공개 순 — 명세 ACT-01-④ 는 '관련 높은 순'인데 무엇과의 관련인지 없어 임시 (`TODO(기획)`)
+- 후기(`reviews`) = 그 활동을 공식 활동으로 고른 공개 카드. 내 카드와 차단 관계는 뺌 (`/cards` 와 같음). 순서는 **내 기록과 칩이 많이 겹치는 순, 같으면 최신 공개 순** `[v0.3.18]` (POL-38, 01/01 지은: 칩끼리만 비교). 견주는 칩은 한 일과 상황, 내 쪽은 내 기록 전체. 내 기록이 없으면 최신 공개 순. ~~최신 공개 순 (임시)~~
 - `qa` = 그 카드들에 달린 Q&A. '나도 궁금해요' 많은 순, 같으면 최신순 (ACT-01-⑤, POL-12) `[v0.3.16]`. 숨김 규칙은 카드 상세와 같음 (차단, 검토 중인 신고)
 - `group`: 없거나 `all` 이면 두 묶음을 2개씩 (`next_cursor` 는 늘 null). `reviews` / `qa` 면 그 묶음만 20개씩 + `next_cursor`, 다른 묶음은 null (`/search` 와 같은 방식)
 - `experience_count` 는 공개된 기록만 세고 5개 미만이면 null
@@ -673,6 +677,41 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - **다시 계산** `[v0.3.1]` (지은 11/14): ① 결과 0개였고 사용자가 `notify_on_related` 를 켠 질문 → 새 공개 카드가 생기면 재계산, 붙으면 `related_new` 켜고 하루 한 번 09:00 `related_found` 알림 ② 카드가 비공개·삭제되면 그 카드를 담고 있던 캐시 재계산 ③ 질문 재생성 시 캐시 삭제
 - 후보는 `match_public_cards(query_embedding, me)` (임베딩 코사인, 임계값 0.35 — 실제 데이터로 조정). 차단·본인 제외는 서버가 요청자 id 로
 - ~~페이지 없음 — 최대 10개로 끝 (v0.1의 `next_cursor` 삭제)~~ → 더보기로 `next_cursor` 다시 추가 `[v0.3.8]`
+
+#### PUT /cards/{experience_id}/help · DELETE /cards/{experience_id}/help — 도움이 됐어요 = 담기 `[v0.3.18 신규]` (기획 23장 POL-36, EXP-02-⑥)
+카드의 '도움이 됐어요'는 반응이면서 담기다. 담기 = `reaction` 의 '도움이 됐어요' 한 줄 (담기 표를 따로 두지 않는다).
+- `PUT`: 반응을 '도움이 됐어요'로 남기고 담는다. 이미 담았으면 처음 담은 시각과 이유를 그대로 둔다. 응답 `{ "experience_id": "uuid", "helped": true, "helped_at": "…", "reason": {chip, text} | null }`
+- `DELETE`: 반응, 담기, 이유를 한 번에 지운다. 담지 않았어도 200. 응답 `{ "experience_id": "uuid", "helped": false, "helped_at": null, "reason": null }`
+- 안 보이는 카드(없음·비공개·차단) → 404. 내 카드 → 400 (`details.field = "experience_id"`)
+- `POST /reactions` 로 '도움이 됐어요'를 보내도 같은 동작 (담김). '관련성이 부족해요'로 바꾸면 담기와 이유가 지워진다
+- 예전에 남긴 '도움이 됐어요' 반응도 담은 것으로 친다 (담은 시각 = 반응을 남긴 시각)
+
+#### POST /cards/{experience_id}/help/reason — 도움이 된 이유 `[v0.3.18 신규]` (QA-03a)
+```json
+{ "chip": "바로 해볼 수 있는 방법을 얻었어요", "text": null }
+```
+- `chip` 은 답변 👍 이유와 같은 다섯 개 (POL-14), `text` 는 '기타'일 때만 1~80자 필수, 그 밖에는 null
+- 먼저 '도움이 됐어요'를 눌러야 한다. 안 눌렀으면 400 `VALIDATION_FAILED` (`details.field = "help"`). 한 번만 — 두 번째는 409 `HELPFUL_ALREADY_SENT`. 고치려면 취소하고 다시 누른다
+- 응답은 `PUT /cards/{id}/help` 와 같은 모양
+- 이유는 카드 주인에게만 보인다 (`GET /reach`). 누가 남겼는지는 안 보인다. Q&A 답변의 👍 이유(`helpful_reason`, 소윤)와는 다른 것
+
+#### GET /cards/helped?cursor= — 도움이 된 경험 (내가 담은 카드) `[v0.3.18 신규]` (ARC-03)
+```json
+{ "items": [ { "card": PublicCard, "helped_at": "…", "reason": {chip, text} | null } ], "next_cursor": "…" | null }
+```
+최근에 누른 순, 20개씩. 비공개로 내려간 카드와 차단 관계는 뺀다 (다시 공개되면 다시 보임).
+
+#### GET /reach?experience_id=&cursor= — 내 경험이 닿은 곳 `[v0.3.18 신규]` (VAL-01, EXP-02a)
+```json
+{ "helped_count": 9, "question_count": 4, "frequent": ["바로 해볼 수 있는 방법을 얻었어요"],
+  "reasons": [ { "id": "uuid", "experience_id": "uuid", "activity_name": "…", "chip": "…", "text": "…" | null, "created_at": "…" } ],
+  "next_cursor": "…" | null }
+```
+- `experience_id` 가 없으면 내 카드 전체, 있으면 그 카드만. 남의 카드나 없는 카드 → 404
+- `helped_count` = '도움이 됐어요'를 누른 사람 수 (= 담긴 횟수, 01/01 지은). `question_count` = 받은 질문 수
+- `reasons` = 남긴 이유, 최신순 20개씩. **누가 남겼는지는 내려주지 않는다.** 이유 없이 누르기만 한 것은 개수에만 들어간다
+- `frequent` = 자주 나온 이유 칩, 많은 순 최대 3개. 이유가 3개 이상일 때만 (그 밖에는 빈 목록). '기타'는 뺀다
+- 나와 차단 관계인 사람의 것은 개수와 이유에서 뺀다. 지금 공개 중이 아닌 내 카드의 것도 센다 (내 기록이라서)
 
 #### POST /reactions
 ```json
@@ -926,6 +965,8 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
+- v0.3.18 (01/02, 재현) — 도움이 됐어요 = 담기 (기획 23장 POL-36·38, 이슈 #66): `PUT`·`DELETE /cards/{id}/help`, `POST /cards/{id}/help/reason`, `GET /cards/helped`, `GET /reach` 신규. 카드 상세에 `my_help_reason`·`helped_at`. 1.11 `reaction` 에 `id`·`helped_at`·`reason_chip`·`reason_text`·`reason_at` (`db/014`). 알림 `saved` 는 저녁 6시 한 건 "오늘 N명에게 내 경험이 도움이 됐어요". 활동 페이지 후기 순서를 내 기록과 칩이 겹치는 순으로
+- v0.3.17 (12/28, 재현) — 반응 칩을 두 개로 확정, 예전 셋은 새로 안 받음 (이슈 #59)
 - v0.3.16 (12/28, 재현) — 노션 기능명세서와 다시 맞춤 (이슈 #57). 활동 담기 한도 없앰 (POL-28, 에러 `ACTIVITY_SAVE_LIMIT` 삭제. v0.3.15 에서 같은 날 넣었고 쓰는 곳이 없음). 활동 페이지: Q&A 는 '나도 궁금해요' 많은 순, 공개 기록 5개 미만이면 `reviews`·`qa` null + `similar` (ACT-01a). `GET /activities/by-genre` 신설 (EXP-03-⑥). `GET /search` 에 `suggestions` (EXP-03b-②). 선택 기준 문장 응답 `POST /analysis/criteria/feedback`, `criteria` 에 `feedback`·`edited_private`·`edited_public`·`reask`. 분석 모델 입력에 본인이 답한 질문. DB 는 안 바뀜
 - v0.3.15 (12/28, 재현) — 활동 페이지 `GET /activities/{id}/page`, 활동 담기 `PUT`·`DELETE /activities/{id}/save`, `GET /activities/saved` 신설 (19장 ACT-01·ACT-01a, POL-28). 1.11a `saved_activity`, 알림 종류 `activity_new`, 에러 `ACTIVITY_SAVE_LIMIT`. `GET /cards/{id}` 에 `helpful_reactions` (내 카드의 '도움이 됐어요' 수). 기준은 임시값이고 지은님 확인 전. DB 는 `012_jaehyun_saved_activity.sql`
 - v0.3.14 (12/28, 재현) — 분석의 선택 기준 문장 (ANA-01-④): `criteria.private`·`public` 을 실제로 채움, `criteria.retry_left` 추가, `POST /analysis/criteria/retry` 신설, 에러 `ANALYSIS_CRITERIA_LIMIT`. 기준은 임시값이고 지은님 확인 전. 분석 프롬프트는 v3 (#53). DB 는 안 바뀜
