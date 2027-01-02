@@ -33,6 +33,7 @@ export function useInboxScreen() {
     rows: items.map((n) => ({ item: n, text: inboxText(n), when: timeAgo(n.createdAt, now), opensSomewhere: hrefForNotification({ type: n.type, payload: n.payload }) !== INBOX })),
     unread: items.filter((n) => !n.read).length,
     open,
+    openSettings: () => router.push('/settings/notifications' as Href),
     readAll: () => setRead.mutate({ read: true }),
     // 개발용: 확인 뒤 원래대로 (안 읽음으로)
     unreadAllDev: () => setRead.mutate({ ids: items.map((n) => n.id), read: false }),

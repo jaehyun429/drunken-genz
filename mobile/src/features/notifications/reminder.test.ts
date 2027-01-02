@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { toReminder, toReminders, withReminder } from '@/api/dbMappers';
 
-import { defaultReminder, kstDayTime, normalizeTime, reminderLabel, reminderProblem, toggleDay } from './reminder';
+import { defaultReminder, kstDayTime, normalizeTime, reminderLabel, reminderProblem, reminderRowLabel, timeLabel, toggleDay } from './reminder';
 
 describe('리마인드 순수 함수', () => {
   it('한국 시간으로 요일·시각 — 폰 시간대와 무관', () => {
@@ -31,6 +31,20 @@ describe('리마인드 순수 함수', () => {
     expect(reminderProblem([1], '21:00')).toBeNull();
     expect(reminderLabel({ days: [0, 1, 3], time: '21:00' })).toBe('매주 월·수·일 21:00');
     expect(reminderLabel({ days: [0, 1, 2, 3, 4, 5, 6], time: '08:00' })).toBe('매일 08:00');
+  });
+});
+
+describe('오전·오후 표시 (시안 NOTI-02)', () => {
+  it('자정·정오 경계', () => {
+    expect(['00:00', '00:30', '09:05', '11:59', '12:00', '13:00', '21:00', '23:59'].map(timeLabel)).toEqual([
+      '오전 12:00', '오전 12:30', '오전 9:05', '오전 11:59', '오후 12:00', '오후 1:00', '오후 9:00', '오후 11:59',
+    ]);
+  });
+  it('활동별 줄', () => {
+    expect(reminderRowLabel({ days: [4], time: '21:00' })).toBe('목 오후 9:00');
+    expect(reminderRowLabel({ days: [0, 1], time: '08:00' })).toBe('월·일 오전 8:00');
+    expect(reminderRowLabel({ days: [0, 1, 2, 3, 4, 5, 6], time: '08:00' })).toBe('매일 오전 8:00');
+    expect(reminderRowLabel(null)).toBe('끔');
   });
 });
 

@@ -43,6 +43,20 @@ export function reminderProblem(days: readonly number[], time: string): string |
   return null;
 }
 
+// "21:00" → "오후 9:00" (시안 NOTI-02). 자정은 오전 12시, 정오는 오후 12시
+export function timeLabel(time: string): string {
+  const [h, m] = time.split(':');
+  const hour = Number(h);
+  return `${hour < 12 ? '오전' : '오후'} ${hour % 12 || 12}:${m}`;
+}
+
+// 알림 설정의 활동별 줄: "월·수 오후 9:00", 안 받으면 "끔"
+export function reminderRowLabel(r: Reminder | null | undefined): string {
+  if (!r) return '끔';
+  const days = DAY_ORDER.filter((d) => r.days.includes(d)).map((d) => DAY_LABELS[d]);
+  return `${days.length === 7 ? '매일' : days.join('·')} ${timeLabel(r.time)}`;
+}
+
 // "매주 월·수 21:00" (월요일부터)
 export function reminderLabel(r: Reminder): string {
   const days = DAY_ORDER.filter((d) => r.days.includes(d)).map((d) => DAY_LABELS[d]);

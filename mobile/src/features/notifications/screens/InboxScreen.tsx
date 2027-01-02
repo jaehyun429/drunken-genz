@@ -12,7 +12,16 @@ export function InboxScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
   return (
     <Screen>
-      <Header title="알림" onBack={back} right={a.unread ? <TextButton size="small" label="모두 읽음" onPress={a.readAll} disabled={a.writing} /> : undefined} />
+      <Header
+        title="알림"
+        onBack={back}
+        right={
+          <Stack row gap={2} align="center">
+            {a.unread ? <TextButton size="small" label="모두 읽음" onPress={a.readAll} disabled={a.writing} /> : null}
+            <TextButton size="small" label="설정" onPress={a.openSettings} />
+          </Stack>
+        }
+      />
       <ScreenScroll gap={2} refresh={{ refreshing: a.refreshing, onRefresh: a.refresh }}>
         {a.loading ? <Txt color="secondary">불러오는 중…</Txt> : null}
         {a.loadError ? <Result type="error" title="알림을 못 불러왔어요" description={a.loadError} action={{ label: '다시 시도', onPress: a.retry }} /> : null}

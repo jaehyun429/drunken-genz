@@ -407,6 +407,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     specId: '❓', name: '알림함', route: '/notifications', presentation: 'push',
     data: [{ via: 'DB', detail: 'notification (cursor=created_at, read 만 update)' }],
     exits: [
+      { label: '설정', to: 'settingsNotifications' },
       { label: 'new_question → 내 카드', to: 'card', params: { id: MOCK_ID.card, qa: MOCK_ID.qa } },
       { label: 'related_found → 질문', to: 'question', params: { id: MOCK_ID.question } },
       { label: 'reminder → 회차 기록', to: 'experienceLogNew', params: { id: MOCK_ID.experience } },
@@ -438,7 +439,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     exits: [BACK],
   },
   settingsNotifications: {
-    specId: '❓', name: '알림 설정', route: '/settings/notifications', presentation: 'push',
+    specId: 'NOTI-02', name: '알림 설정', route: '/settings/notifications', presentation: 'push',
     data: [{ via: 'DB', detail: 'notification_setting upsert · push_enabled · types 분류 6개(증빙 숨김, 신고·이용 제한 포함) · 방해 금지 없음 (N3)' }],
     exits: [{ label: '활동별 리마인드', to: 'settingsReminder', params: { experienceId: MOCK_ID.experience } }],
   },

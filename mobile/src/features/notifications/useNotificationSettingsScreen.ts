@@ -6,8 +6,8 @@ import { useMyExperienceBriefs } from '@/features/archive/hooks';
 
 import { SETTING_CATEGORIES, isTypeOn } from './categories';
 import { useNotificationSettings, useUpdateNotificationSettings } from './hooks';
-import { openPhoneSettings, usePushPermission } from './permission';
-import { reminderLabel } from './reminder';
+import { askPushPermissionOnce, openPhoneSettings, usePushPermission } from './permission';
+import { reminderRowLabel } from './reminder';
 
 export function useNotificationSettingsScreen() {
   const settings = useNotificationSettings();
@@ -29,13 +29,17 @@ export function useNotificationSettingsScreen() {
     setCategory: (key: string, on: boolean) => update.mutate({ type: { key, on } }),
     saving: update.isPending,
     saveError: update.error ? errorText(update.error) : null,
-    reminders: inProgress.map((e) => {
-      const r = s?.reminders[e.id];
-      return { id: e.id, name: e.activityName, label: r ? reminderLabel(r) : '받지 않음' };
-    }),
+    // '진행 중 활동 리마인드'를 꺼도 활동별 설정은 남고 발송만 멈춤 (서버가 분류를 먼저 봄)
+    reminders: inProgress.map((e) => ({ id: e.id, name: e.activityName, label: reminderRowLabel(s?.reminders[e.id]) })),
     remindersLoading: experiences.isPending,
     openReminder: (experienceId: string) => router.push({ pathname: '/settings/reminder/[experienceId]', params: { experienceId } } as unknown as Href),
     permission: permission.status,
+    // 맨 위 배너 (NOTI-02-①). 아직 한 번도 안 물었으면 여기서 묻고, 거부돼 있으면 폰 설정으로
+    phoneOff: permission.status === 'denied' || permission.status === 'undetermined',
+    turnOnPhone: () => {
+      if (permission.status === 'denied') return openPhoneSettings();
+      void askPushPermissionOnce().then(permission.setStatus).catch(() => permission.setStatus('denied'));
+    },
     openPhoneSettings,
   };
 }
