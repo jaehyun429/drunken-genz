@@ -1,0 +1,126 @@
+{
+  "origin": "bottom-center",
+  "front": "+z",
+  "models": {
+    "roof": {
+      "file": "roof.glb",
+      "shape": "roof",
+      "finish": "paint",
+      "size": {
+        "w": 2.8252,
+        "h": 1.7528,
+        "d": 2
+      },
+      "triangles": 80,
+      "texture": "paint.jpg"
+    },
+    "painted-block": {
+      "file": "painted-block.glb",
+      "shape": "block",
+      "finish": "paint",
+      "size": {
+        "w": 2,
+        "h": 2,
+        "d": 2
+      },
+      "triangles": 588,
+      "texture": "paint.jpg"
+    },
+    "painted-pillar": {
+      "file": "painted-pillar.glb",
+      "shape": "pillar",
+      "finish": "paint",
+      "size": {
+        "w": 1.6,
+        "h": 2,
+        "d": 1.6
+      },
+      "triangles": 892,
+      "texture": "paint.jpg"
+    },
+    "painted-beam": {
+      "file": "painted-beam.glb",
+      "shape": "beam",
+      "finish": "paint",
+      "size": {
+        "w": 4,
+        "h": 1.2,
+        "d": 2
+      },
+      "triangles": 588,
+      "texture": "paint.jpg"
+    },
+    "painted-arch": {
+      "file": "painted-arch.glb",
+      "shape": "arch",
+      "finish": "paint",
+      "size": {
+        "w": 4,
+        "h": 2,
+        "d": 2
+      },
+      "triangles": 1304,
+      "texture": "paint.jpg"
+    },
+    "wood-block": {
+      "file": "wood-block.glb",
+      "shape": "block",
+      "finish": "wood",
+      "size": {
+        "w": 2,
+        "h": 2,
+        "d": 2
+      },
+      "triangles": 588,
+      "texture": "wood.jpg"
+    },
+    "wood-pillar": {
+      "file": "wood-pillar.glb",
+      "shape": "pillar",
+      "finish": "wood",
+      "size": {
+        "w": 1.6,
+        "h": 2,
+        "d": 1.6
+      },
+      "triangles": 892,
+      "texture": "wood.jpg"
+    },
+    "wood-beam": {
+      "file": "wood-beam.glb",
+      "shape": "beam",
+      "finish": "wood",
+      "size": {
+        "w": 4,
+        "h": 1.2,
+        "d": 2
+      },
+      "triangles": 588,
+      "texture": "wood.jpg"
+    },
+    "wood-arch": {
+      "file": "wood-arch.glb",
+      "shape": "arch",
+      "finish": "wood",
+      "size": {
+        "w": 4,
+        "h": 2,
+        "d": 2
+      },
+      "triangles": 1304,
+      "texture": "wood.jpg"
+    }
+  },
+  "textures": {
+    "paint.jpg": {
+      "file": "paint.jpg",
+      "width": 1024,
+      "height": 512
+    },
+    "wood.jpg": {
+      "file": "wood.jpg",
+      "width": 1024,
+      "height": 1024
+    }
+  }
+}
