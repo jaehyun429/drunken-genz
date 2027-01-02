@@ -132,7 +132,7 @@ function ActivityPart({ e }: { e: MyExperience }) {
         <Surface key={log.id}>
           <Txt variant="detailM" color="secondary">{title}</Txt>
           {log.oneLiner ? <Txt>{log.oneLiner}</Txt> : null}
-          <TagRow tags={[...log.situationChips, ...log.emotionChips]} />
+          <TagRow tags={[...log.didChips, ...log.situationChips, ...log.emotionChips]} />
         </Surface>
       ))}
       {inProgress ? (

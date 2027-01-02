@@ -34,7 +34,7 @@ describe('정리 확인 칩', () => {
 });
 
 describe('회차', () => {
-  const log = (id: string, logDate: string): ExperienceLog => ({ id, experienceId: 'e', logDate, situationChips: [], emotionChips: [], oneLiner: null, createdAt: '' });
+  const log = (id: string, logDate: string): ExperienceLog => ({ id, experienceId: 'e', logDate, didChips: [], situationChips: [], emotionChips: [], oneLiner: null, createdAt: '' });
   it('첫 회차 주를 1주차로, 날짜 MM/DD', () => {
     const logs = [log('a', '2026-10-10'), log('b', '2026-10-17'), log('c', '2026-10-24')];
     expect(logs.map((l) => logTitle(l, logs))).toEqual(['1주차 · 10/10', '2주차 · 10/17', '3주차 · 10/24']);

@@ -1,11 +1,14 @@
 // 회차 기록 real — Supabase experience_log (소윤 db/000). 읽기·쓰기 Claude 안 부름
-import { fromDbError, isAppError } from '../AppError';
+import { LOG_SAVE_READY } from '@/constants/limits';
+
+import { AppError, fromDbError, isAppError } from '../AppError';
 import { toExperienceLog, toLogWrite } from '../dbMappers';
 import type { LogRepo } from '../repositories';
 import { getDb, unwrapDb, type Db } from '../supabase';
 
-export function createRealLogRepo(db: () => Db = getDb): LogRepo {
+export function createRealLogRepo(db: () => Db = getDb, saveReady: boolean = LOG_SAVE_READY): LogRepo {
   return {
+    saveReady,
     async listMine({ userId, experienceId }) {
       const rows = unwrapDb(
         await db()
@@ -19,6 +22,8 @@ export function createRealLogRepo(db: () => Db = getDb): LogRepo {
       return rows.map(toExperienceLog);
     },
     async createMine({ id, experienceId, input }) {
+      // 한 일을 담을 칸이 없어 그대로 보내면 한 일이 조용히 사라짐 → 막음 (B-14)
+      if (!saveReady) throw new AppError('VALIDATION_FAILED', '회차 저장은 DB 변경 대기', { details: { field: 'did_chips' } });
       const { error } = await db().from('experience_log').insert(toLogWrite(id, experienceId, input));
       if (!error) return;
       const e = fromDbError(error);

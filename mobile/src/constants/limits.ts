@@ -51,10 +51,10 @@ export const TOKEN_TIMEOUT_MS = 10_000;
 // 이만큼 넘게 기다리면 "조금 오래 걸리고 있어요". TODO(기획): 문구·기준
 export const RELATED_SLOW_NOTICE_MS = 8_000;
 
-// 회차 기록 (REC-09a, experience_log — db/000_soyun_record.sql 183~185). 명세(한 일 3·상황 2·감정 2)와 다름 → 명세_차이 B-14
-export const LOG_SITUATION_MIN = 1; // situation_chips cardinality between 1 and 2
-export const LOG_SITUATION_MAX = 2;
-export const LOG_EMOTION_COUNT = 1; // emotion_chips cardinality = 1 (11/16 피그마 기준)
+// 회차 기록 (REC-09a, 결정표 2 · 명세_차이 B-14). 한 일·상황 개수는 처음 기록과 같음 (DID_CHIPS_*·SITUATION_CHIPS_*)
+// 지금 DB(experience_log)는 한 일 칸이 없고 감정이 정확히 1개 → DB 가 바뀔 때까지 real 저장을 막음. 바뀌면 타입 재생성 → toLogWrite 에 한 일 → true
+export const LOG_SAVE_READY = false;
+export const LOG_EMOTION_MAX = 2; // TODO(기획): 결정은 "감정(선택)"까지 — 개수는 명세 REC-09a-②(2개)로 둠
 export const LOG_ONE_LINER_MAX = 100;
 
 // 직접 입력 칩 한 개 길이 — 기능정의서 REC-04a-① 2~12자 (12/28). DB 검사 없음 (명세_차이 B-17)

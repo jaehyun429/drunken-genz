@@ -11,6 +11,7 @@ const seed = (id: string, logDate: string, situation: string, emotion: string, o
   id,
   experienceId: 'exp-2',
   logDate,
+  didChips: ['실험 설계'],
   situationChips: [situation],
   emotionChips: [emotion],
   oneLiner,
@@ -24,6 +25,7 @@ export function createMockLogRepo(): LogRepo {
     seed('log-3', '2026-12-24', '피드백 반영', '뿌듯했다', '재실험이 예상대로 나왔어. 원인은 배양 온도였어'),
   ];
   return {
+    saveReady: true,
     async listMine({ experienceId }) {
       await mockDelay();
       return logs.filter((l) => l.experienceId === experienceId).sort((a, b) => (a.logDate === b.logDate ? b.createdAt.localeCompare(a.createdAt) : b.logDate.localeCompare(a.logDate)));
@@ -33,7 +35,7 @@ export function createMockLogRepo(): LogRepo {
       if (experienceId.startsWith('exp-done')) throw new AppError('FORBIDDEN', 'mock: 끝난 활동');
       if (logs.some((l) => l.id === id)) return; // 다시 보냄 = 성공
       const w = toLogWrite(id, experienceId, input);
-      logs.push({ id, experienceId, logDate: w.log_date ?? input.logDate, situationChips: w.situation_chips ?? [], emotionChips: w.emotion_chips ?? [], oneLiner: w.one_liner ?? null, createdAt: new Date().toISOString() });
+      logs.push({ id, experienceId, logDate: w.log_date ?? input.logDate, didChips: [...input.didChips, ...input.customChips], situationChips: w.situation_chips ?? [], emotionChips: w.emotion_chips ?? [], oneLiner: w.one_liner ?? null, createdAt: new Date().toISOString() });
     },
   };
 }

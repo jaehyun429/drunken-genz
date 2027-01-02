@@ -223,6 +223,7 @@ export function toExperienceLog(row: ExperienceLogRow): ExperienceLog {
     id: row.id,
     experienceId: row.experience_id,
     logDate: row.log_date,
+    didChips: [], // TODO(소윤): experience_log.did_chips·custom_chips 칸이 생기면 (B-14)
     situationChips: row.situation_chips,
     emotionChips: row.emotion_chips,
     oneLiner: row.one_liner,
@@ -230,6 +231,7 @@ export function toExperienceLog(row: ExperienceLogRow): ExperienceLog {
   };
 }
 
+// TODO(소윤): 한 일(did_chips·custom_chips) 칸이 생기면 여기에 추가 (B-14). 그 전엔 LOG_SAVE_READY 가 저장을 막음
 // 회차 기록 쓰기 칸 — grant insert (id, experience_id, user_id, log_date, situation_chips, emotion_chips, one_liner, extras) (db/000:202)
 export function toLogWrite(id: string, experienceId: string, input: ExperienceLogInput): TablesInsert<'experience_log'> {
   const chipsOf = (v: string[]) => [...new Set(v.map((c) => c.trim()).filter(Boolean))];

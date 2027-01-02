@@ -68,13 +68,15 @@ export type ExperienceLog = {
   id: string;
   experienceId: string;
   logDate: string; // "YYYY-MM-DD"
+  // 한 일 (직접 입력 포함). DB 칸이 아직 없어 real 은 늘 빈 목록 (B-14)
+  didChips: string[];
   situationChips: string[];
   emotionChips: string[];
   oneLiner: string | null;
   createdAt: string;
 };
 
-export type ExperienceLogInput = { logDate: string; situationChips: string[]; emotionChips: string[]; oneLiner: string };
+export type ExperienceLogInput = { logDate: string; didChips: string[]; customChips: string[]; situationChips: string[]; emotionChips: string[]; oneLiner: string };
 
 // 내 경험 가볍게 전부 (3D 탑·알림 설정의 진행 중 목록 — 12/29). 보관소 목록(20개씩)과 따로
 export type MyExperienceBrief = Pick<MyExperience, 'id' | 'activityName' | 'genre' | 'status' | 'visibility' | 'periodStart' | 'createdAt'>; // periodStart = 내보내기 기간 필터

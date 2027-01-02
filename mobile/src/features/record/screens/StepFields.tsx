@@ -4,7 +4,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import {
-  ACTIVITY_TYPES,
   CONDITION_KEYS,
   CONDITION_LABELS,
   CONDITION_VALUES,
@@ -14,6 +13,7 @@ import {
   GENRES,
   NO_SITUATION_CHIP,
   ONE_LINER_TEMPLATES,
+  activityTypeOptions,
   situationChipsFor,
   situationIsFreeInput,
   type Genre,
@@ -235,7 +235,7 @@ function GenreStep({ f, set, setAll, official }: Props) {
       </Section>
       <Section title="유형 (선택)" help="분야와 별개로, 어떤 자리에서 한 활동인지">
         <ChipGroup>
-          {ACTIVITY_TYPES.map((t) => (
+          {activityTypeOptions().map((t) => (
             // 다시 누르면 해제
             <Chip key={t} label={t} selected={f.type === t} onPress={() => set('type', f.type === t ? null : t)} />
           ))}
@@ -374,7 +374,7 @@ const FullRow = ({ children }: { children: ReactNode }) => <View style={{ width:
 
 // "+ 직접 입력" 칩 → 누르면 그 자리에 입력칸 (프로토타입은 모달 REC-04a — 모달 모양은 디자인 때)
 // 로직(길이·연락처 검사)은 useDirectChip
-function DirectInput({ onAdd, full, onFull }: { onAdd: (chip: string) => void; full: boolean; onFull: () => void }) {
+export function DirectInput({ onAdd, full, onFull }: { onAdd: (chip: string) => void; full: boolean; onFull: () => void }) {
   const [open, setOpen] = useState(false);
   const d = useDirectChip(onAdd);
   if (!open) return <Chip label="+ 직접 입력" onPress={() => (full ? onFull() : setOpen(true))} />;

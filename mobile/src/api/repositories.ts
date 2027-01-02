@@ -87,6 +87,8 @@ export interface MyQuestionsRepo {
 // 서버 (재현). regenerate·retry 는 Claude 를 부름 (💰)
 // 회차 기록 (Supabase 직접 experience_log, REC-09·09a). 쓰기는 진행 중 경험만 (RLS) — 끝난 경험이면 FORBIDDEN
 export interface LogRepo {
+  // 새 규칙(한 일 필수·감정 선택)대로 저장할 수 있는지. real 은 DB 가 바뀔 때까지 false (B-14)
+  saveReady: boolean;
   listMine(params: { userId: string; experienceId: string }): Promise<ExperienceLog[]>;
   // id 는 화면이 열릴 때 앱이 만든 UUID. 다시 보내서 23505(이미 있음)면 성공으로 본다
   createMine(params: { userId: string; id: string; experienceId: string; input: ExperienceLogInput }): Promise<void>;

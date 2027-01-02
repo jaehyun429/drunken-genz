@@ -1,13 +1,13 @@
 // 기록 칸 (P2-T5a). draft.fields 에 이 모양으로 담고, 저장할 때 validateForSave → toExperienceWrite (src/api/dbMappers.ts)
 // 순수 함수만 — fields.test.ts
 import {
-  ACTIVITY_TYPES,
   CONDITION_KEYS,
   EMOTION_CHIPS,
   EMOTION_FREE_INPUT,
   GENRES,
   NO_SITUATION_CHIP,
   SITUATION_CHIPS_BY_GENRE,
+  activityTypeOptions,
   didChipsFor,
   situationChipsFor,
   situationIsFreeInput,
@@ -77,7 +77,7 @@ export function readFields(raw: Record<string, unknown>): RecordFields {
     officialActivityId: typeof raw.officialActivityId === 'string' ? raw.officialActivityId : null,
     officialPeriod: typeof raw.officialPeriod === 'number' ? raw.officialPeriod : null,
     genre: (GENRES as readonly string[]).includes(str(raw.genre)) ? (raw.genre as Genre) : null,
-    type: (ACTIVITY_TYPES as readonly string[]).includes(str(raw.type)) ? (raw.type as ActivityType) : null,
+    type: (activityTypeOptions() as readonly string[]).includes(str(raw.type)) ? (raw.type as ActivityType) : null,
     role: str(raw.role),
     periodStart: str(raw.periodStart),
     periodEnd: str(raw.periodEnd),
@@ -106,7 +106,7 @@ export function fieldsFromExperience(e: MyExperience): RecordFields {
     officialActivityId: e.officialActivityId,
     officialPeriod: e.officialPeriod,
     genre,
-    type: e.type && (ACTIVITY_TYPES as readonly string[]).includes(e.type) ? (e.type as ActivityType) : null,
+    type: e.type && (activityTypeOptions() as readonly string[]).includes(e.type) ? (e.type as ActivityType) : null,
     role: e.role,
     periodStart: e.periodStart,
     periodEnd: e.periodEnd ?? '',
@@ -150,9 +150,8 @@ export function validateForSave(f: RecordFields): FieldProblem[] {
   const did = cleanChips(f.didChips);
   const custom = customOnly(f);
   // 목록 칩 + 직접 입력 합쳐 3개까지. DB 는 목록 칩(did_chips)이 1개 이상이어야 받음 (명세_차이 B-06)
-  if (did.length + custom.length > DID_CHIPS_MAX) add('didChips', 'did', `주로 한 일은 ${DID_CHIPS_MAX}개까지`);
-  else if (did.length < DID_CHIPS_MIN)
-    add('didChips', 'did', custom.length ? '목록에서 1개 이상 골라야 저장돼요' : `주로 한 일 ${DID_CHIPS_MIN}개 이상`);
+  const didReason = didProblem(f.didChips, f.customChips);
+  if (didReason) add('didChips', 'did', didReason);
   if (custom.some((c) => [...c].length < CUSTOM_CHIP_MIN || [...c].length > CUSTOM_CHIP_MAX)) add('customChips', 'did', `직접 입력은 ${CUSTOM_CHIP_MIN}~${CUSTOM_CHIP_MAX}자`);
   // 목록 밖 칩 (분야를 바꿨거나 예전 자유 입력 기록을 고칠 때) — 칩 글자가 갈라지면 분석·질문이 다른 칩으로 셈
   if (f.genre && did.some((c) => !didChipsFor(f.genre).includes(c))) add('didChips', 'did', '목록에 없는 한 일 칩 — 다시 고르기');
@@ -165,6 +164,15 @@ export function validateForSave(f: RecordFields): FieldProblem[] {
     add('emotionChips', 'feelings', '목록에 없는 감정');
   if (len(f.oneLiner) > ONE_LINER_MAX) add('oneLiner', 'one-liner', `한 줄 ${ONE_LINER_MAX}자 이하`);
   return p;
+}
+
+// 한 일 개수 검사 (처음 기록·회차 같이). 목록 칩 + 직접 입력 합쳐 3개, 목록 칩 1개 이상 (B-06 결정)
+export function didProblem(didChips: string[], customChips: string[]): string | null {
+  const did = cleanChips(didChips);
+  const custom = cleanChips(customChips).filter((c) => !did.includes(c));
+  if (did.length + custom.length > DID_CHIPS_MAX) return `주로 한 일은 ${DID_CHIPS_MAX}개까지`;
+  if (did.length < DID_CHIPS_MIN) return custom.length ? '목록에서 1개 이상 골라야 저장돼요' : `주로 한 일 ${DID_CHIPS_MIN}개 이상`;
+  return null;
 }
 
 // 상황 검사 (처음 기록·회차 같이). 목록 칩 1개 이상, 기타 분야는 목록이 없어 직접 입력 1개 이상으로 충족. 괜찮으면 null

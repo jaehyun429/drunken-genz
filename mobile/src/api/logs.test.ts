@@ -18,7 +18,7 @@ function fakeDb(result: { data?: unknown; error?: unknown }) {
   return { db: () => b as unknown as Db, calls };
 }
 
-const input = { logDate: '2026-12-28', situationChips: [' 연락 차질 ', '연락 차질'], emotionChips: ['힘들었다'], oneLiner: '  ' };
+const input = { logDate: '2026-12-28', didChips: ['현장 운영'], customChips: [], situationChips: [' 연락 차질 ', '연락 차질'], emotionChips: ['힘들었다'], oneLiner: '  ' };
 
 describe('회차 기록', () => {
   it('쓰기 칸: 앱 id·날짜·칩 정리·빈 한 줄은 null', () => {
@@ -33,7 +33,15 @@ describe('회차 기록', () => {
   });
 
   it('같은 id 다시 보냄(23505) = 성공, 끝난 활동(42501) = FORBIDDEN', async () => {
-    await expect(createRealLogRepo(fakeDb({ error: { code: '23505', message: 'duplicate key value violates unique constraint "experience_log_pkey"' } }).db).createMine({ userId: 'me', id: 'x', experienceId: 'e', input })).resolves.toBeUndefined();
-    await expect(createRealLogRepo(fakeDb({ error: { code: '42501', message: 'new row violates row-level security policy' } }).db).createMine({ userId: 'me', id: 'x', experienceId: 'e', input })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(createRealLogRepo(fakeDb({ error: { code: '23505', message: 'duplicate key value violates unique constraint "experience_log_pkey"' } }).db, true).createMine({ userId: 'me', id: 'x', experienceId: 'e', input })).resolves.toBeUndefined();
+    await expect(createRealLogRepo(fakeDb({ error: { code: '42501', message: 'new row violates row-level security policy' } }).db, true).createMine({ userId: 'me', id: 'x', experienceId: 'e', input })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+
+  it('DB 가 바뀔 때까지 real 저장은 막힘 — DB 에 아무것도 안 보냄 (B-14)', async () => {
+    const f = fakeDb({});
+    const repo = createRealLogRepo(f.db);
+    expect(repo.saveReady).toBe(false);
+    await expect(repo.createMine({ userId: 'me', id: 'x', experienceId: 'e', input })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    expect(f.calls).toEqual([]);
   });
 });
