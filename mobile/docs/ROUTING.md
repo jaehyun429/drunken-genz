@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.20 (2026-12-29, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.21 (2027-01-02, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -71,10 +71,10 @@ URL 규칙: 영어 소문자 kebab-case, 명사, 복수형 안 씀 (`/card/[id]`
 | # | 흐름 | 경로 |
 |---|---|---|
 | F1 | 가입 | `/welcome` → `/login` → `/onboarding/profile` → `/` |
-| F2 | 기록 | `/` → `/record`(activity → genre → role → **did, 여기서 저장 가능** → conditions → feelings → one-liner) → `/record/saved` → (한 줄·보강 썼으면) `/experience/[id]/summarize` → `/experience/[id]` |
+| F2 | 기록 | `/` → `/record`(activity → genre → role → did → conditions → **feelings, 여기서부터 저장 가능** → one-liner) → `/record/saved`(공개 범위) → (익명 고르면) `/experience/[id]/publish?start=preview` / (나만 보기) (한 줄·보강 썼으면) `/experience/[id]/summarize` → `/experience/[id]` |
 | F3 | 질문 → 남의 경험 | `/explore?experienceId=` → `/question/[id]` → `/card/[id]` → `/card/[id]/ask` |
-| F4 | 공개 | `/archive` → `/experience/[id]` → `/experience/[id]/publish` → 완료 후 `/experience/[id]` |
-| F5 | 회차 기록 | 푸시 리마인드 → `/experience/[id]/log/new` → 저장 → `/experience/[id]` |
+| F4 | 공개 | `/archive` → `/experience/[id]` → `/experience/[id]/publish` → 완료 후 `/experience/[id]` · (01/02) 저장 직후: `/record/saved` → `/experience/[id]/publish?start=preview` |
+| F5 | 회차 기록 | 푸시 리마인드 → `/experience/[id]/log/new` → 저장 → `/experience/[id]` · **(01/02 결정, DB·서버 대기)** 첫 회차에 공개 범위 + "다음 회차도 같은 범위", 공개면 저장할 때마다 회차 미리보기를 거침. 회차 미리보기 주소는 서버 API 가 정해지면 추가 (B-15) |
 | F6 | 분석 | `/` 분석 카드 → `/analysis` → 근거 탭 → `/experience/[id]` |
 | F8 | 공식 활동 둘러보기 (12/28) | `/search` 공식 활동 행·장르로 둘러보기·혹시 이 활동인가요 → `/activity/[id]` → 후기 `/card/[id]` · Q&A `/card/[id]?qa=` · 비슷한 활동 `/activity/[otherId]` · 해봤어요/먼저 남기기 → `/record/activity` (공식 활동 미리 선택) |
 | F7 | 받은 질문에 답 | 푸시 → `/card/[myId]?qa=` → 답변 달기 → `/card/[myId]?answerTo=<qaId>` (화면 안 상태: 아래 입력창 + 그 질문으로 스크롤·강조, 12/29) |
@@ -162,18 +162,18 @@ app/
 | REC-01 | 활동 찾기 (상태·활동명·공식 활동·기수) | `/record/activity` | ✅ | API `GET /activities/search` · 공식 활동 고르면 2단계에 분야 **추천만** (자동 선택 안 함 — 지은님 프로토타입 REC-02-①, 12/27) · ~~`GET /activities/{id}/orgs`~~ 운영기관 빠짐 (12/7 회의, PR #29 → `has_orgs` 늘 false). 운영기관 칸 안 만듦 |
 | REC-02 | 분류 (분야·유형) | `/record/genre` | ✅ | 로컬 칩 상수 |
 | REC-03 | 역할·기간·장소 | `/record/role` | ✅ | — |
-| REC-04 | 주로 한 일 (칩 1~3 + 보강 80자) | `/record/did` | ✅ **저장 버튼 등장** | — |
+| REC-04 | 주로 한 일 (칩 1~3 + 보강 80자) | `/record/did` | ✅ 목록 칩 1개 이상 | — |
 | REC-05 | 조건 | `/record/conditions` | | — |
-| REC-06 | 상황·감정 | `/record/feelings` | | — |
+| REC-06 | 상황·감정 | `/record/feelings` | ✅ 상황 목록 칩 1개 이상 (기타 분야는 직접 입력 1개 이상) · **저장 버튼 등장** | — |
 | REC-07 | 한 줄 | `/record/one-liner` | | — |
 | ❓ | 저장 완료 | `/record/saved` (overlay) | | 저장: DB `experience` insert **한 번** · 진행 중이면 리마인드 제안(REC-07a-④) — '받기' 때 푸시 권한 요청 처음 한 번 (CLAUDE.md 11장 '맥락 있을 때', 12/29 하영) |
 
 - 모든 단계 params: `?editId=` (있으면 수정 모드. 저장은 `update ... eq(updated_at)` → 0행이면 `VERSION_CONFLICT`)
 - 상태: **draft 스토어**(Zustand + AsyncStorage persist, 7일). 단계 화면은 스토어만 읽고 쓴다. 서버 저장은 `saved`로 갈 때 한 번
 - **수정 모드는 draft와 칸을 따로 쓴다** (`newDraft` / `editDraft`). 같은 칸을 쓰면 쓰다 만 새 기록(폰 임시저장)을 덮어씀. 수정 모드는 persist 하지 않고, `record/index`의 "이어서 쓸까요?"도 건너뛴다
-- 4단계 이후 어느 단계에서든 "저장" → 남은 단계는 건너뜀. (12/27 지은님 프로토타입은 5·6단계 아래 버튼이 건너뛰기·다음뿐 — 앱은 작은 "지금 저장하기"로 남겨 둠, 하영 확인 대기)
+- **저장 버튼은 6단계부터** (01/02 지은 결정 — 상황이 필수가 됨). 4단계 "저장하기"·5단계 "지금 저장하기"는 없앰. 수정 모드는 전처럼 어느 단계에서든 저장. ~~4단계 이후 어느 단계에서든 저장~~
 - 저장 후 이동: 한 줄·보강이 있으면 `/experience/[id]/summarize`, 없으면 `/experience/[id]` (`router.replace`, 기록 모달은 닫힘 → 뒤로가기로 기록 화면에 안 돌아감)
-- **(12/27 하영) 저장 완료 `/record/saved`** = 저장한 기록 요약 + 나가는 길 **홈으로(`/`) · 경험 보기(`/experience/[id]`) · 더 수정하기(`/record/activity?editId=`) · (한 줄·보강을 썼으면) 정리 확인(`/experience/[id]/summarize`)** · (진행 중, 12/29) 리마인드 요일·시간 바꾸기(`/settings/reminder/[experienceId]`). 뒤로가기·제스처 = 홈으로 (기록 단계로 돌아가지 않음 — 이미 비워진 draft 로 돌아가 저장이 막히던 문제). 모든 나가는 길은 기록 모달 전체를 닫고 이동
+- **(12/27 하영) 저장 완료 `/record/saved`** = 저장한 기록 요약 + 나가는 길 **홈으로(`/`) · 경험 보기(`/experience/[id]`) · 더 수정하기(`/record/activity?editId=`) · (한 줄·보강을 썼으면) 정리 확인(`/experience/[id]/summarize`)** · (진행 중, 12/29) 리마인드 요일·시간 바꾸기(`/settings/reminder/[experienceId]`) · **(01/02) 공개 범위에서 익명을 고르면 공개 미리보기(`/experience/[id]/publish?start=preview`)**, 이미 공개 중이면 공개 설정. 뒤로가기·제스처 = 홈으로 (기록 단계로 돌아가지 않음 — 이미 비워진 draft 로 돌아가 저장이 막히던 문제). 모든 나가는 길은 기록 모달 전체를 닫고 이동
 - 단계별 라우트를 고른 이유 → R-2
 
 ### 4.4 내 경험
@@ -183,7 +183,7 @@ app/
 | ARC-? | 경험 상세 (수정·추가 기록·내보내기·공개 설정·삭제·질문 보기) | `/experience/[id]` | push | id | DB `experience` · DB `experience_log` · API `POST /flow-summary` **(서버 미구현)** · API `GET /publish/status/{id}` ("다시 공개할까요?") | ❓ |
 | REC-08 | 정리 확인 (+ 더 적어보기) | `/experience/[id]/summarize` | push | id | API `POST /summarize` **(서버 미구현)** (503이면 조용히 `/experience/[id]`로) · DB `experience` `ai_tags` update | ❓ |
 | ❓ | 이 경험의 질문 | `/experience/[id]/questions` | push | id | DB `question`·`question_batch`(준비 중·실패) · API `/questions/regenerate`·`/retry` | ❓ |
-| PUB-01 | 공개 설정 (범위 → 미리보기·가림 → 확정) | `/experience/[id]/publish` | modal | id | API `/publish/preview`·`/confirm`(409 STALE 처리)·`/settings`·`/unpublish` | ❓ |
+| PUB-01 | 공개 설정 (범위 → 미리보기·가림 → 확정) | `/experience/[id]/publish` | modal | id · `?start=preview` (01/02, 저장 직후 — 범위 고르기를 건너뛰고 미리보기부터) | API `/publish/preview`·`/confirm`(409 STALE 처리)·`/settings`·`/unpublish` | ❓ |
 | ❓ | 회차 기록 | `/experience/[id]/log/new` | sheet | id | DB `experience_log` insert. **id는 화면이 열릴 때 앱이 UUID 생성** (재전송 중복 방지). **끝난 경험(`status = done`)은 회차 "추가·수정"만 RLS가 거부, 보기·지우기는 됨** (소윤 12/27 확인) → 이 화면은 열릴 때 먼저 확인하고 "끝난 활동이에요" 표시. 경험 상세의 회차 목록·지우기는 끝난 경험에서도 그대로 | ❓ |
 
 ### 4.5 질문
@@ -331,6 +331,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2027-01-02 | v0.3.21 기획 회의 결정: 저장 버튼 6단계부터, 저장 완료에 공개 범위 → `/experience/[id]/publish?start=preview`, 회차 공개 흐름(DB·서버 대기), 탑 "경험 더보기" → `/archive?view=list` (주소는 그대로) |
 | 2026-12-29 | v0.3.20 Q&A (하영 결정): `/card/[id]/ask` 전체 화면 + `?edit=`, 답하기는 `/card/[id]?answerTo=` 화면 안 상태(옛 answer 주소는 replace), `/report?targetType=qa_question\|qa_answer&targetId=`, `/report/[id]` 글 삭제 안내 + 5장 `content_deleted` 목적지, F7 |
 | 2026-12-29 | v0.3.19 5장 알림 목적지: `helpful` → `/card/{experience_id}?qa=`, `activity_new` → `/activity/{activity_id}` (하영 OK) |
 | 2026-12-29 | v0.3.18 주소 변경 없음. 보관소 '담은 활동' 은 `?section=questions` 안 묶음(새 section 값 안 만듦), 홈 '더 적어보기' → `/question/[id]/answer` (N8) |
