@@ -6,6 +6,8 @@ import { Header, ListRow, Screen, ScreenScroll, Section, Stack, Txt } from '@/co
 
 import { useSettings } from '../useSettings';
 
+import { TeamBuildLabel } from './TeamBuildLabel';
+
 // 일부러 화면을 깨는 버튼이라 배포 번들에 안 들어가게 __DEV__ 안에서만 require (import 로 바꾸지 않기 — check:secrets 가 검사)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const CrashTest = __DEV__ ? (require('./CrashTest') as typeof import('./CrashTest')).CrashTest : null;
@@ -31,6 +33,7 @@ export function SettingsScreen() {
         ) : null}
         {a.linkError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.linkError}</Txt> : null}
         <Txt variant="detailM" color="secondary">앱 버전 {a.version}</Txt>
+        <TeamBuildLabel />
         {__DEV__ ? (
           <Section title="개발용">
             <SessionPanel />

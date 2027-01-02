@@ -95,7 +95,8 @@
 - **개발 빌드 설치**: `npm run android:build -- --no-bundler` (약 5분, Metro 따로 켜둔 상태)
 - **release 한 바퀴 순서**
   1. (네이티브 설정 바뀌었으면) `npx expo prebuild --platform android` — `android/` 는 git 밖, 생성물. 고칠 건 `app.json` 플러그인으로 (예: `expo-build-properties` 의 expo-gl keep 규칙)
-  2. **`npm run android:release`** = `check:release`(약관·처리방침·계정 삭제 주소 3개가 없으면 여기서 멈춤) → `assembleRelease` (R8 켜짐, 17~45분). **사람에게 나눠 주는 빌드는 이 명령으로만**
+  2. **`npm run android:release`** = `check:release`(약관·처리방침·계정 삭제 주소 3개가 없으면 여기서 멈춤) → `assembleRelease` (R8 켜짐, 17~45분). **팀 밖 사람에게 나눠 주는 빌드는 이 명령으로만**
+     - **팀원 테스트용**: `npm run android:release:team` — 주소 검사만 건너뛰고 시작 화면·설정에 '팀 테스트 빌드 · 날짜 · 커밋' 표시. **팀 빌드는 팀원 6명에게만, 밖으로 안 나감** (01/02 하영). 아이폰 팀원은 `npm run start:team` (`팀_테스트.md` 4·5장)
      - ⚠ **에뮬레이터 확인용** (검사 없음, 나눠 주지 않음): `bash scripts/with-jdk17.sh android/gradlew -p android assembleRelease`. 주소가 오기 전(J-01)엔 이걸로 한 바퀴
   3. `adb install -r android/app/build/outputs/apk/release/app-release.apk` → 홈 · 보관소(3D·리스트) · 경험 상세 · 질문 · 탐색·관련 경험·카드 · 찾아보기·활동 페이지 · 분석 · 알림함 · 프로필 · 설정 · 알림 설정 · 내보내기(PDF·공유 창). 쓰기 없이
   4. 죽으면 `adb logcat` FATAL + `android/app/build/outputs/mapping/release/mapping.txt` 로 바뀐 클래스 이름 찾기

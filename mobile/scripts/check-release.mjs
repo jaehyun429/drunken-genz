@@ -12,6 +12,11 @@ const { LINKS, hasLink } = await import(`data:text/javascript,${encodeURICompone
 
 const NAMES = { terms: '이용약관', privacy: '개인정보 처리방침', accountDeletion: '계정 삭제 요청' };
 const missing = Object.keys(NAMES).filter((k) => !hasLink(LINKS[k] ?? ''));
+// 팀 테스트 표시가 남아 있으면 배포용이 아님 (scripts/build-team.sh 가 중간에 강제로 꺼졌을 때)
+if (!/TEAM_BUILD: string \| null = null;/.test(readFileSync(new URL('../src/constants/teamBuild.ts', import.meta.url), 'utf8'))) {
+  console.error('check:release 실패 — src/constants/teamBuild.ts 에 팀 테스트 표시가 남아 있음. null 로 되돌리기');
+  process.exit(1);
+}
 if (missing.length) {
   console.error(`check:release 실패 — src/constants/links.ts 에 주소가 없거나 https 가 아님: ${missing.map((k) => `${NAMES[k]}(${k})`).join(', ')}`);
   console.error('이 빌드는 테스터에게 나눠 주지 않는다 (docs/출시_일정.md ④, 팀_질문 J-01)');

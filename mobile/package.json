@@ -50,6 +50,8 @@
   },
   "scripts": {
     "start": "expo start",
+    "start:team": "bash scripts/start-team.sh",
+    "start:team:check": "bash scripts/start-team.sh --check",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
@@ -59,6 +61,7 @@
     "test": "jest",
     "android:build": "bash scripts/with-jdk17.sh expo run:android",
     "android:release": "npm run check:release && bash scripts/with-jdk17.sh android/gradlew -p android assembleRelease",
+    "android:release:team": "bash scripts/build-team.sh",
     "gen:types:supabase": "bash scripts/gen-supabase-types.sh",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:release": "node scripts/check-release.mjs",
