@@ -6,9 +6,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { uuid } from 'expo-modules-core';
 import { useState } from 'react';
 
-import { isAppError, repos } from '@/api';
+import { errorText, isAppError, repos } from '@/api';
 import { didChipsFor, situationChipsFor, situationIsFreeInput } from '@/constants/choices';
-import { ERROR_MESSAGES } from '@/constants/errors';
 import { DID_CHIPS_MAX, LOG_EMOTION_MAX, LOG_ONE_LINER_MAX } from '@/constants/limits';
 import { cleanChips, readFields, situationFull, toggleChip, toggleSituation } from '@/features/record/fields';
 import { todayString } from '@/features/record/review';
@@ -73,6 +72,6 @@ export function useLogNew() {
     save,
     saving: create.isPending,
     // 끝난 활동이면 DB 가 거부 (RLS, ROUTING 4.4)
-    errorText: err ? (isAppError(err) && err.code === 'FORBIDDEN' ? '끝난 활동이에요. 회차 기록은 진행 중인 활동에만 남길 수 있어요' : isAppError(err) ? `${ERROR_MESSAGES[err.code]} (${err.code})` : String(err)) : null,
+    errorText: err ? (isAppError(err) && err.code === 'FORBIDDEN' ? '끝난 활동이에요. 회차 기록은 진행 중인 활동에만 남길 수 있어요' : errorText(err)) : null,
   };
 }

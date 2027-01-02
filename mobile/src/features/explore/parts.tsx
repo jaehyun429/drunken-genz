@@ -3,7 +3,7 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { BottomSheet, ButtonRow, Chip, ChipGroup, ExperienceCard, ListRow, Radio, SearchField, Stack, Surface, TextArea, TextButton, Txt } from '@/components';
-import { isAppError } from '@/api';
+import { errorText, isAppError } from '@/api';
 import { QUESTION_DONE_ANSWER_MAX, QUESTION_SAVE_MAX, RELATED_SLOW_NOTICE_MS } from '@/constants/limits';
 import { cardMetaLine } from '@/features/cards/format';
 import { doneAnswerPatch } from './memo';
@@ -44,7 +44,7 @@ export function NoRelated({ question }: { question: MyQuestion }) {
       ) : (
         <ButtonRow primary={{ label: update.isPending ? '담는 중…' : '담아두기', disabled: update.isPending, onPress: () => update.mutate({ id: question.id, patch: { saved: true, notifyOnRelated: true } }) }} />
       )}
-      {isAppError(err) ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{err.code === 'QUESTION_SAVE_LIMIT' ? `${QUESTION_SAVE_MAX}개까지 담을 수 있어요. 담은 질문을 정리해 주세요` : `담지 못했어요 (${err.code})`}</Txt> : null}
+      {isAppError(err) ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{err.code === 'QUESTION_SAVE_LIMIT' ? `${QUESTION_SAVE_MAX}개까지 담을 수 있어요. 담은 질문을 정리해 주세요` : `담지 못했어요 (${errorText(err)})`}</Txt> : null}
       {/* TODO(서버·기획): "비슷한 질문 보기"(조건을 넓혀 다른 질문 3개) — 서버 API 없음 */}
       <ButtonRow secondary={{ label: '비슷한 질문 보기 (준비 중)', disabled: true, onPress: () => {} }} />
     </Surface>
@@ -158,7 +158,7 @@ export function AlreadyDoneSheet({
       </Surface>
       <Txt variant="bodyB">{question.text} (선택)</Txt>
       <TextArea value={answer} onChangeText={setAnswer} maxLength={QUESTION_DONE_ANSWER_MAX} accessibilityLabel="해본 이야기 (선택)" placeholder="예) 처음부터 총괄을 맡았다면 파트별 일정부터 한곳에 모았을 거예요" />
-      {isAppError(update.error) ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">연결하지 못했어요 ({update.error.code})</Txt> : null}
+      {isAppError(update.error) ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">연결하지 못했어요 ({errorText(update.error)})</Txt> : null}
       <ButtonRow secondary={{ label: '이전', onPress: () => setStage('how') }} primary={{ label: update.isPending ? '연결 중…' : '연결하기', disabled: !chosen || update.isPending, onPress: () =>
             chosen &&
             update.mutate(
@@ -188,7 +188,7 @@ export function RelatedLoadState({ pending, error, onRetry }: { pending: boolean
   const timeout = isAppError(error) && error.details.timeout === true;
   return (
     <Stack gap={2}>
-      <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{timeout ? '비슷한 경험을 찾는 데 너무 오래 걸려요' : `비슷한 경험을 못 불러왔어요 (${isAppError(error) ? error.code : String(error)})`}</Txt>
+      <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{timeout ? '비슷한 경험을 찾는 데 너무 오래 걸려요' : `비슷한 경험을 못 불러왔어요 (${errorText(error)})`}</Txt>
       <ButtonRow secondary={{ label: '다시 시도', onPress: onRetry }} />
     </Stack>
   );

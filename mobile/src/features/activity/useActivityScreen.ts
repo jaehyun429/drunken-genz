@@ -2,8 +2,7 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 
-import { isAppError } from '@/api';
-import { ERROR_MESSAGES } from '@/constants/errors';
+import { errorText, isAppError } from '@/api';
 import { startRecordForActivity } from '@/features/record/startForActivity';
 
 import { useActivityMore, useActivityPage, useActivitySave } from './hooks';
@@ -25,7 +24,7 @@ export function useActivityScreen() {
     page,
     p,
     notFound: isAppError(err) && err.code === 'NOT_FOUND',
-    loadError: err ? (isAppError(err) ? `${ERROR_MESSAGES[err.code]} (${err.code})` : String(err)) : null,
+    loadError: err ? errorText(err) : null,
     reviews,
     qa,
     more,
@@ -35,7 +34,7 @@ export function useActivityScreen() {
     // 활동 담기 (ACT-01-③) / 알려드릴까요 좋아요 = 담기 + 알림 (ACT-01a-②)
     toggleSave: () => p && save.mutate({ saved: !p.saved }),
     notifyMe: () => save.mutate({ saved: true, notify: true }),
-    saveError: save.error ? (isAppError(save.error) ? `${ERROR_MESSAGES[save.error.code]} (${save.error.code})` : String(save.error)) : null,
+    saveError: save.error ? errorText(save.error) : null,
     record: () => p && void startRecordForActivity(p.activity),
     openCard: (cardId: string) => router.push(`/card/${cardId}` as Href),
     openQa: (cardId: string, qaId: string) => router.push(`/card/${cardId}?qa=${qaId}` as Href),

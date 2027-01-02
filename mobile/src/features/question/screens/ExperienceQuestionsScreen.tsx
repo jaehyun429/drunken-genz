@@ -2,10 +2,9 @@
 // 💰 "다시 시도"·"질문 만들기"·"질문 다시 만들기"는 Claude 를 부름. real 세션에서 누르는 건 하영 OK 뒤에만
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 
-import { isAppError } from '@/api';
+import { errorText, isAppError, withDevCode } from '@/api';
 import { ButtonRow, Header, InlineNotice, ListRow, QuestionCard, Result, Screen, ScreenScroll, Section, Skeleton, Stack, Txt } from '@/components';
 import { useSession } from '@/auth/session';
-import { ERROR_MESSAGES } from '@/constants/errors';
 import { QUESTION_REGEN_PER_WINDOW, QUESTION_REGEN_WINDOW_HOURS } from '@/constants/limits';
 import type { MyQuestion, QuestionType } from '@/models';
 import { confirm } from '@/navigation/confirm';
@@ -23,14 +22,13 @@ const TYPE_ORDER: QuestionType[] = ['write_more', 'try_next', 'imagine'];
 // TODO(기획): 확인 창 문구 임시 (12/27 하영). 서버는 새 생성이 끝나면 담지 않고 답 안 한 질문을 지움
 const REGEN_LIMIT_TEXT = `${QUESTION_REGEN_WINDOW_HOURS}시간에 ${QUESTION_REGEN_PER_WINDOW}번`;
 
-function errorText(e: unknown): string {
-  if (!isAppError(e)) return String(e);
-  if (e.code === 'QUESTION_REGEN_LIMIT') {
+function regenErrorText(e: unknown): string {
+  if (isAppError(e) && e.code === 'QUESTION_REGEN_LIMIT') {
     const limit = typeof e.details.limit === 'number' ? e.details.limit : QUESTION_REGEN_PER_WINDOW;
     const hours = typeof e.details.window_hours === 'number' ? e.details.window_hours : QUESTION_REGEN_WINDOW_HOURS;
-    return `질문은 ${hours}시간에 ${limit}번 만들 수 있어요 (QUESTION_REGEN_LIMIT)`;
+    return withDevCode(`질문은 ${hours}시간에 ${limit}번 만들 수 있어요`, e.code);
   }
-  return `${ERROR_MESSAGES[e.code]} (${e.code})`;
+  return errorText(e);
 }
 
 function Questions({ questions }: { questions: MyQuestion[] }) {
@@ -90,7 +88,7 @@ function Body({ experienceId }: { experienceId: string }) {
   const retryNotFound = isAppError(retry.error) && retry.error.code === 'NOT_FOUND';
 
   if (query.isPending) return <Skeleton />;
-  if (query.isError) return <Result type="error" title="질문을 못 불러왔어요" description={errorText(query.error)} action={{ label: '다시 불러오기', onPress: () => void query.refetch() }} />;
+  if (query.isError) return <Result type="error" title="질문을 못 불러왔어요" description={regenErrorText(query.error)} action={{ label: '다시 불러오기', onPress: () => void query.refetch() }} />;
   const data = query.data;
   if (!state) return null;
   const again = state.canRetry && !retryNotFound;
@@ -107,8 +105,8 @@ function Body({ experienceId }: { experienceId: string }) {
       {state.canRegenerate && state.kind === 'done' ? <ButtonRow secondary={{ label: `질문 다시 만들기${cost}`, disabled: busy, onPress: () => void runRegenerate(true) }} /> : null}
       {busy ? <Txt color="secondary">보내는 중…</Txt> : null}
       {regenerate.isSuccess && regenerate.data.note ? <Txt>{regenerate.data.note}</Txt> : null}
-      {regenerate.isError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">다시 만들지 못했어요 — {errorText(regenerate.error)}</Txt> : null}
-      {retry.isError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{retryNotFound ? '만들던 기록이 없어요. 질문 만들기를 눌러 주세요' : `다시 시도하지 못했어요 — ${errorText(retry.error)}`}</Txt> : null}
+      {regenerate.isError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">다시 만들지 못했어요 — {regenErrorText(regenerate.error)}</Txt> : null}
+      {retry.isError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{retryNotFound ? '만들던 기록이 없어요. 질문 만들기를 눌러 주세요' : `다시 시도하지 못했어요 — ${regenErrorText(retry.error)}`}</Txt> : null}
       {__DEV__ ? (
         <Txt variant="detailM" color="secondary">
           개발용 · 상태 {state.kind} · batch {data.batch ? `${data.batch.generation}번째 ${data.batch.status}${data.batch.failureReason ? ` (${data.batch.failureReason})` : ''}` : '없음'} · {query.isFetching ? '읽는 중' : state.poll ? '3초마다 다시 읽음' : '다시 읽기 멈춤'}

@@ -6,7 +6,7 @@ import { useRef } from 'react';
 import { View, type ScrollViewInstance } from 'react-native';
 
 import { BottomSheet, Button, ButtonRow, Chip, ChipGroup, Gutter, Header, QuestionCard, Result, Screen, ScreenScroll, SegmentedControl, Stack, Surface, TextArea, TextButton, Txt } from '@/components';
-import { isAppError } from '@/api';
+import { errorText } from '@/api';
 import { QUESTION_SAVE_MAX } from '@/constants/limits';
 import { ExploreStub } from '@/features/cards/screens/CardStubs';
 import { QUESTION_STATE_TEXT } from '@/features/question/state';
@@ -45,7 +45,7 @@ function QuestionsExplore() {
           <Txt>불러오는 중…</Txt>
         ) : list.isError ? (
           <>
-            <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">내 경험을 못 불러왔어요 ({isAppError(list.error) ? list.error.code : String(list.error)})</Txt>
+            <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">내 경험을 못 불러왔어요 ({errorText(list.error)})</Txt>
             <TextButton label="다시 시도" onPress={() => void list.refetch()} />
           </>
         ) : !current ? (
@@ -109,7 +109,7 @@ function ExperienceQuestions({
   if (query.isError)
     return (
       <>
-        <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">질문을 못 불러왔어요 ({v.errorCode})</Txt>
+        <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">질문을 못 불러왔어요 ({v.errorText})</Txt>
         <TextButton label="다시 시도" onPress={() => void query.refetch()} />
       </>
     );

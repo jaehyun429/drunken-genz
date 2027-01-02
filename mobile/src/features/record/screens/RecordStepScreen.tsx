@@ -2,9 +2,8 @@
 // 기록 화면은 아직 시안이 없어 부품·토큰으로만 정리 (P3 12/31). 시안이 오면 이 파일만 바꾼다
 import { Pressable, View } from 'react-native';
 
-import { isAppError } from '@/api/AppError';
+import { errorText, isAppError } from '@/api/AppError';
 import { BottomCta, Gutter, Header, InlineNotice, ProgressStepper, Screen, ScreenFooter, ScreenScroll, Stack, Surface, TagRow, TextButton, Txt } from '@/components';
-import { ERROR_MESSAGES } from '@/constants/errors';
 import { SCREENS, type ScreenKey } from '@/navigation/screens';
 
 import { RECORD_STEPS, type Draft, type RecordStep } from '../draft';
@@ -26,7 +25,7 @@ export function RecordStepScreen({ id, step }: { id: ScreenKey; step: RecordStep
       <ScreenScroll gap={5}>
         {r.editId && !r.loaded ? (
           <Txt color="secondary">
-            {r.existing.isError ? `고칠 기록을 못 불러왔어요 (${isAppError(r.existing.error) ? r.existing.error.code : String(r.existing.error)})` : '고칠 기록 불러오는 중…'}
+            {r.existing.isError ? `고칠 기록을 못 불러왔어요 (${errorText(r.existing.error)})` : '고칠 기록 불러오는 중…'}
           </Txt>
         ) : (
           <>
@@ -142,7 +141,7 @@ function SaveError({ error, onRetry, onReload }: { error: unknown; onRetry: () =
   const code = isAppError(error) ? error.code : null;
   return (
     <Stack gap={1}>
-      <Txt color="error" accessibilityLiveRegion="polite">저장하지 못했어요. 쓴 내용은 폰에 남아 있어요. ({code ? ERROR_MESSAGES[code] : String(error)})</Txt>
+      <Txt color="error" accessibilityLiveRegion="polite">저장하지 못했어요. 쓴 내용은 폰에 남아 있어요. ({errorText(error)})</Txt>
       {code === 'NETWORK' ? (
         // 응답만 끊기고 실제로는 저장됐을 수 있음 — 자동으로 다시 보내지 않음 (명세_차이 B-03)
         <Txt variant="detailM" color="secondary">저장됐는지 확실하지 않아요 — 보관소에서 먼저 확인한 뒤 다시 시도해 주세요</Txt>

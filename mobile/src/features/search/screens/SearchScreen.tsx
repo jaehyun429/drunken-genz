@@ -1,7 +1,7 @@
 // /search — 찾아보기 view (EXP-03 · 03a · 03b). 로직은 useSearchScreen — 디자인(P3)이 오면 이 파일만 갈아엎는다
 
 import { ButtonRow, Chip, ChipGroup, Gutter, Header, ListRow, Screen, ScreenScroll, SearchField, Stack, Surface, TextButton, Txt } from '@/components';
-import { isAppError } from '@/api';
+import { errorText } from '@/api';
 import { GENRES } from '@/constants/choices';
 import { SEARCH_MAX_CHARS, SEARCH_MIN_CHARS } from '@/constants/limits';
 import { RelatedCardBox } from '@/features/explore/parts';
@@ -82,7 +82,7 @@ function Start({ s }: { s: S }) {
           s.genreList.isPending ? (
             <Txt color="secondary">불러오는 중…</Txt>
           ) : s.genreList.isError ? (
-            <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">못 불러왔어요 ({isAppError(s.genreList.error) ? s.genreList.error.code : String(s.genreList.error)})</Txt>
+            <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">못 불러왔어요 ({errorText(s.genreList.error)})</Txt>
           ) : s.genreList.data?.length ? (
             s.genreList.data.map((a) => <ActivityRow key={a.id} a={a} s={s} />)
           ) : (
@@ -100,7 +100,7 @@ function Results({ s }: { s: S }) {
   if (s.results.isError)
     return (
       <Surface>
-        <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">검색하지 못했어요 ({isAppError(s.results.error) ? s.results.error.code : String(s.results.error)})</Txt>
+        <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">검색하지 못했어요 ({errorText(s.results.error)})</Txt>
         <ButtonRow secondary={{ label: '다시 시도', onPress: () => void s.results.refetch() }} />
       </Surface>
     );

@@ -3,8 +3,7 @@
 import { router, useFocusEffect, useNavigation, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
-import { repos } from '@/api';
-import { isAppError } from '@/api/AppError';
+import { isAppError, repos } from '@/api';
 import { useSession } from '@/auth/session';
 import { useMyExperience } from '@/features/archive/hooks';
 

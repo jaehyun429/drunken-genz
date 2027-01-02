@@ -2,15 +2,14 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 
 import { ButtonRow, Chip, ChipGroup, Header, Radio, Screen, ScreenScroll, Stack, Surface, Txt } from '@/components';
-import { isAppError } from '@/api';
-import { ERROR_MESSAGES } from '@/constants/errors';
+import { errorText } from '@/api';
 import { cardMetaLine } from '@/features/cards/format';
 import { confirm as ask } from '@/navigation/confirm';
 
 import { FIELD_LABEL } from '../piiPlaces';
 import { usePublishFlow } from '../usePublishFlow';
 
-const errText = (e: unknown) => (isAppError(e) ? `${ERROR_MESSAGES[e.code]} (${e.code})` : String(e));
+const errText = (e: unknown) => errorText(e);
 
 export function PublishScreen() {
   const { id, start } = useLocalSearchParams<{ id: string; start?: string }>();

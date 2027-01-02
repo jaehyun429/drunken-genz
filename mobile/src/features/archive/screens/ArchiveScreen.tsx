@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { BottomSheet, Button, ButtonRow, Chip, ChipGroup, ExperienceCard, Gutter, Header, ListRow, QuestionCard, Result, Screen, ScreenScroll, SegmentedControl, SheetRow, Stack, TextButton, Txt, ViewToggle } from '@/components';
-import { isAppError } from '@/api';
+import { errorText } from '@/api';
 import { AlreadyDoneSheet, ExperiencePickerSheet, periodOf } from '@/features/explore/parts';
 import { questionMemo } from '@/features/explore/memo';
 import { useUpdateQuestion } from '@/features/question/hooks';
@@ -123,7 +123,7 @@ function ExperiencesPart({ a }: { a: A }) {
   if (a.list.isError)
     return (
       <Stack gap={2}>
-        <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">내 경험을 못 불러왔어요 ({isAppError(a.list.error) ? a.list.error.code : String(a.list.error)})</Txt>
+        <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">내 경험을 못 불러왔어요 ({errorText(a.list.error)})</Txt>
         <ButtonRow secondary={{ label: '다시 불러오기', onPress: () => void a.list.refetch() }} />
       </Stack>
     );
@@ -208,7 +208,7 @@ const FILTERS: { key: SavedFilter; label: string }[] = [
 function SavedActivitiesPart({ a }: { a: A }) {
   const q = a.savedActivities;
   if (q.isPending) return null;
-  if (q.isError) return <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">담은 활동을 못 불러왔어요 ({isAppError(q.error) ? q.error.code : ''})</Txt>;
+  if (q.isError) return <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">담은 활동을 못 불러왔어요 ({errorText(q.error)})</Txt>;
   if (!q.data.length) return null;
   return (
     <Stack gap={2}>
@@ -232,7 +232,7 @@ function SavedPart({ a }: { a: A }) {
   const [pickId, setPickId] = useState<string | null>(null);
   const update = useUpdateQuestion();
   if (a.questions.isPending) return <Txt>불러오는 중…</Txt>;
-  if (a.questions.isError) return <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">담은 질문을 못 불러왔어요 ({isAppError(a.questions.error) ? a.questions.error.code : ''})</Txt>;
+  if (a.questions.isError) return <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">담은 질문을 못 불러왔어요 ({errorText(a.questions.error)})</Txt>;
   return (
     <>
       <SavedActivitiesPart a={a} />

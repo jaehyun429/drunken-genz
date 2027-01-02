@@ -177,7 +177,7 @@ function Reactions({ id, d, isMine }: { id: string; d: CardDetail; isMine: boole
           <ButtonRow primary={{ label: react.isPending ? '보내는 중…' : sent ? '남겼어요' : '반응 남기기', disabled: react.isPending || !!sent, onPress: () => react.mutate({ chip, note: note.trim() || null }) }} />
         </>
       ) : null}
-      {isAppError(react.error) ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">반응을 못 남겼어요 ({react.error.code})</Txt> : null}
+      {isAppError(react.error) ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">반응을 못 남겼어요 ({errorText(react.error)})</Txt> : null}
     </Stack>
   );
 }

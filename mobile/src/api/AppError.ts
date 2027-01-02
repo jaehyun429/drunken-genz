@@ -17,9 +17,14 @@ export class AppError extends Error {
   }
 }
 
-// 화면에 보일 글자: 문구 + (코드). AppError 가 아니면 원문
+// 화면에 보일 글자. 코드·원문은 개발 빌드에서만 덧붙인다 — 사용자에게 (NETWORK)·TypeError 같은 글자가 보이지 않게 (01/02)
 export function errorText(e: unknown): string {
-  return isAppError(e) ? `${ERROR_MESSAGES[e.code]} (${e.code})` : String(e);
+  if (isAppError(e)) return withDevCode(ERROR_MESSAGES[e.code], e.code);
+  return __DEV__ ? String(e) : ERROR_MESSAGES.UNKNOWN;
+}
+
+export function withDevCode(text: string, code: string): string {
+  return __DEV__ ? `${text} (${code})` : text;
 }
 
 export function isAppError(value: unknown): value is AppError {

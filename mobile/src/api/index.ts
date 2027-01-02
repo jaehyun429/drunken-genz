@@ -57,4 +57,4 @@ function createDevMockRepos(): Repos | null {
 export const repos: Repos = createDevMockRepos() ?? createRealRepos();
 
 export type { Repos } from './repositories';
-export { AppError, errorText, isAppError } from './AppError';
+export { AppError, errorText, isAppError, withDevCode } from './AppError';

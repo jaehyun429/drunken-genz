@@ -2,8 +2,7 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 
-import { isAppError } from '@/api';
-import { ERROR_MESSAGES } from '@/constants/errors';
+import { errorText as commonErrorText, isAppError } from '@/api';
 import type { CriteriaFeedback, PatternFeedback } from '@/models';
 
 import { useAnalysis, useCriteriaFeedback, useCriteriaRetry, usePatternFeedback, useReanalyze } from './hooks';
@@ -11,10 +10,9 @@ import { editProblem, visiblePatterns } from './view';
 
 export const errorText = (e: unknown): string | null => {
   if (!e) return null;
-  if (!isAppError(e)) return String(e);
   // LLM 실패: 저장된 결과는 그대로라 다시 시도하면 됨 (API 명세 AI_UNAVAILABLE)
-  if (e.code === 'AI_UNAVAILABLE') return '지금은 분석을 만들 수 없어요. 잠시 뒤 다시 시도해 주세요';
-  return `${ERROR_MESSAGES[e.code]} (${e.code})`;
+  if (isAppError(e) && e.code === 'AI_UNAVAILABLE') return '지금은 분석을 만들 수 없어요. 잠시 뒤 다시 시도해 주세요';
+  return commonErrorText(e);
 };
 
 export function useAnalysisScreen() {

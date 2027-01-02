@@ -2,8 +2,7 @@
 // 수정 · 추가 기록(진행 중만) · 이 경험의 질문 · 공개 설정 · 내보내기 · 고정 · 삭제
 import { router, type Href } from 'expo-router';
 
-import { isAppError } from '@/api';
-import { ERROR_MESSAGES } from '@/constants/errors';
+import { errorText } from '@/api';
 import type { MyExperience } from '@/models';
 import { confirm } from '@/navigation/confirm';
 
@@ -42,6 +41,6 @@ export function useExperienceMenu(onDeleted?: () => void) {
   return {
     itemsFor,
     busy: del.isPending || pin.isPending,
-    errorText: error ? (isAppError(error) ? `${ERROR_MESSAGES[error.code]} (${error.code})` : String(error)) : null,
+    errorText: error ? errorText(error) : null,
   };
 }

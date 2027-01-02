@@ -4,7 +4,7 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { ScrollViewInstance } from 'react-native';
 
-import { isAppError } from '@/api';
+import { errorText, isAppError } from '@/api';
 import { QUESTION_SAVE_MAX } from '@/constants/limits';
 import { useMyExperiences } from '@/features/archive/hooks';
 import { useExperienceQuestions, useRelated, useSavedQuestionCount, useUpdateQuestion } from '@/features/question/hooks';
@@ -89,7 +89,7 @@ export function useExperienceQuestionsView(experienceId: string, filter: Filter)
     state,
     questions,
     shown: questions.filter((q) => filter === 'all' || q.type === filter),
-    errorCode: query.error ? (isAppError(query.error) ? query.error.code : String(query.error)) : null,
+    errorText: query.error ? errorText(query.error) : null,
     openQuestionState: () => router.push({ pathname: '/experience/[id]/questions', params: { id: experienceId } } as unknown as Href),
   };
 }
@@ -116,7 +116,7 @@ export function useQuestionCard(question: MyQuestion, onSaved: (q: MyQuestion) =
     memo,
     setMemo,
     saveMemo: () => update.mutate({ id: question.id, patch: memoPatch(question, memo) }, { onSuccess: () => setMemoOpen(false) }),
-    errorText: isAppError(update.error) ? (update.error.code === 'QUESTION_SAVE_LIMIT' ? `${QUESTION_SAVE_MAX}개까지 담을 수 있어요` : `바꾸지 못했어요 (${update.error.code})`) : null,
+    errorText: isAppError(update.error) ? (update.error.code === 'QUESTION_SAVE_LIMIT' ? `${QUESTION_SAVE_MAX}개까지 담을 수 있어요` : `바꾸지 못했어요 (${errorText(update.error)})`) : null,
     openRelated: () => router.push({ pathname: '/question/[id]', params: { id: question.id } } as unknown as Href),
   };
 }

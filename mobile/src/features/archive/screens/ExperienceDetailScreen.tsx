@@ -4,7 +4,7 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { Button, ButtonRow, Header, LabeledText, Screen, ScreenScroll, Stack, Surface, TagRow, TextButton, TextField, Txt } from '@/components';
-import { isAppError } from '@/api';
+import { errorText, isAppError } from '@/api';
 import { CONDITION_KEYS, CONDITION_LABELS } from '@/constants/choices';
 import { periodOf } from '@/features/explore/parts';
 import { ReminderPrompt } from '@/features/notifications/screens/ReminderPrompt';
@@ -35,7 +35,7 @@ export function ExperienceDetailScreen() {
         {q.isPending ? <Txt>불러오는 중…</Txt> : null}
         {q.isError ? (
           <>
-            <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{isAppError(q.error) && q.error.code === 'NOT_FOUND' ? '볼 수 없는 기록이에요 (지워졌거나 내 기록이 아니에요)' : `기록을 못 불러왔어요 (${isAppError(q.error) ? q.error.code : ''})`}</Txt>
+            <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{isAppError(q.error) && q.error.code === 'NOT_FOUND' ? '볼 수 없는 기록이에요 (지워졌거나 내 기록이 아니에요)' : `기록을 못 불러왔어요 (${errorText(q.error)})`}</Txt>
             {isAppError(q.error) && q.error.code === 'NOT_FOUND' ? null : <TextButton label="다시 시도" onPress={() => void q.refetch()} />}
           </>
         ) : null}

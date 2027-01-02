@@ -2,8 +2,7 @@
 // 흐름 요약(/flow-summary, 소윤)은 서버 없음 → 안내만. 리마인드(REC-09-④)는 알림 권한 작업 뒤 (ROADMAP 회의 뒤 1순위)
 import { useState } from 'react';
 
-import { isAppError } from '@/api';
-import { ERROR_MESSAGES } from '@/constants/errors';
+import { errorText } from '@/api';
 import { PERIOD_PATTERN } from '@/constants/limits';
 import { fieldsFromExperience, normalizeMonth, validateForSave } from '@/features/record/fields';
 import { useUpdateExperience } from '@/features/record/hooks';
@@ -42,6 +41,6 @@ export function useActivityLogs(e: MyExperience) {
     setEndMonth: (t: string) => (setEndMonth(t), setEndError(null)),
     end,
     ending: update.isPending,
-    endError: endError ?? (update.error ? (isAppError(update.error) ? `${ERROR_MESSAGES[update.error.code]} (${update.error.code})` : String(update.error)) : null),
+    endError: endError ?? (update.error ? errorText(update.error) : null),
   };
 }

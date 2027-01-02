@@ -4,7 +4,7 @@
 import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 
 import { Header, QuestionCard, Screen, ScreenScroll, Stack, TextButton, Txt } from '@/components';
-import { isAppError } from '@/api';
+import { errorText, isAppError } from '@/api';
 import { useMyQuestion, useRelated } from '@/features/question/hooks';
 import { isWriteMoreQuestion } from '@/navigation/redirects';
 
@@ -26,7 +26,7 @@ export function RelatedScreen() {
         {question.isPending ? <Txt>불러오는 중…</Txt> : null}
         {question.isError ? (
           <>
-            <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{isAppError(question.error) && question.error.code === 'NOT_FOUND' ? '볼 수 없는 질문이에요' : `질문을 못 불러왔어요 (${isAppError(question.error) ? question.error.code : ''})`}</Txt>
+            <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{isAppError(question.error) && question.error.code === 'NOT_FOUND' ? '볼 수 없는 질문이에요' : `질문을 못 불러왔어요 (${errorText(question.error)})`}</Txt>
             {isAppError(question.error) && question.error.code === 'NOT_FOUND' ? null : <TextButton label="다시 시도" onPress={() => void question.refetch()} />}
           </>
         ) : null}

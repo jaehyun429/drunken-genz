@@ -24,9 +24,12 @@ export function HomeScreen() {
         {/* TODO(기획): 홈 알림 카드 "안 본 반응 1개" — 반응은 작성자에게 안 보여서 무엇을 띄울지 미정 (CLAUDE.md 16장) */}
         <WireButton title="기록하기" onPress={h.openRecord} />
 
-        <View style={{ height: 120, borderWidth: 1, borderStyle: 'dashed', borderColor: WIRE.line, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: WIRE.sub }}>3D 블록 자리 (P5)</Text>
-        </View>
+        {/* 아직 빈 자리라 개발 빌드에서만 보임 (01/02). 3D 블록이 들어오면 늘 보이게 */}
+        {__DEV__ ? (
+          <View style={{ height: 120, borderWidth: 1, borderStyle: 'dashed', borderColor: WIRE.line, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: WIRE.sub }}>3D 블록 자리 (P5)</Text>
+          </View>
+        ) : null}
 
         <View style={{ gap: 8 }}>
           <SubLabel>이번 주 기록 {h.week.count ? `${h.week.count}일` : ''}</SubLabel>

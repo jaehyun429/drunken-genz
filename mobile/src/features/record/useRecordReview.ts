@@ -5,8 +5,7 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { isAppError, repos } from '@/api';
-import { ERROR_MESSAGES } from '@/constants/errors';
+import { errorText, repos } from '@/api';
 import { QUESTION_ANSWER_MAX } from '@/constants/limits';
 import { useMyExperience } from '@/features/archive/hooks';
 import { useExperienceQuestions } from '@/features/question/hooks';
@@ -64,7 +63,7 @@ export function useRecordReview() {
       }
       goDetail();
     } catch (e) {
-      setError(isAppError(e) ? `${ERROR_MESSAGES[e.code]} (${e.code})` : String(e));
+      setError(errorText(e));
     } finally {
       setSaving(false);
     }
