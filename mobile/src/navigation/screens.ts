@@ -186,11 +186,15 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     specId: 'PRF', name: '내 프로필', route: '/profile', presentation: 'tab',
     data: [
       { via: 'DB', detail: 'profile (명세 1.7) — 공개/나만/미입력 표시 (N5)' },
-      { via: 'DB', detail: 'experience visibility=profile (보관소 첫 쪽에서, 인증 전엔 늘 없음)' },
+      { via: 'DB', detail: 'experience visibility=profile (내 기록 전체에서, 인증 전엔 늘 없음)' },
+      { via: 'DB', detail: '내 분석 미리보기 (저장된 것만, Claude 안 부름). 3개 미만이면 잠김 → 기록하기' },
+      { via: 'API', detail: '질문과 답변 = GET /cards/{id} 의 qa — 프로필 공개 기록만, 펼쳤을 때' },
     ],
     exits: [
       { label: '프로필 편집', to: 'profileEdit' },
       { label: '설정', to: 'settings' },
+      { label: '내 분석', to: 'analysis' },
+      { label: '내 분석 잠김 → 기록하기', to: 'record' },
     ],
     notes: ['남의 프로필(/user/[id])과 컴포넌트는 같게, 훅은 따로'],
   },

@@ -2,17 +2,21 @@
 import { router, type Href } from 'expo-router';
 
 import { errorText } from '@/api';
-import { useMyExperiences } from '@/features/archive/hooks';
+import { useAnalysisCard } from '@/features/analysis/useAnalysisCard';
+import { useMyExperienceBriefs } from '@/features/archive/hooks';
 
 import { useMyProfile } from './hooks';
 import { SHOW_LABELS, fieldState, identifiable } from './profileForm';
+import { profileRecords } from './profileRecords';
+import { useProfileQa } from './useProfileQa';
 
 export function useMyProfileScreen() {
   const profile = useMyProfile();
-  const experiences = useMyExperiences();
+  const experiences = useMyExperienceBriefs();
+  const analysis = useAnalysisCard();
   const p = profile.data;
-  // 프로필로 공개한 내 경험 (보관소에서 불러온 것 중 — 첫 쪽 20개). 학교 인증 전엔 늘 없음
-  const profileCards = (experiences.data?.pages ?? []).flatMap((pg) => pg.items).filter((e) => e.visibility === 'profile');
+  const all = experiences.data ?? [];
+  const qa = useProfileQa(all);
 
   return {
     loading: profile.isPending,
@@ -30,7 +34,14 @@ export function useMyProfileScreen() {
     qaShown: p?.show.qa ?? false,
     verified: p?.schoolVerified ?? false,
     identifiable: p ? identifiable(p.show) : false,
-    profileCards: profileCards.map((e) => ({ id: e.id, name: e.activityName })),
+    // 프로필로 공개한 내 경험 (내 기록 전체에서). 학교 인증 전엔 늘 없음
+    cardsLoading: experiences.isPending,
+    cardsError: experiences.error ? errorText(experiences.error) : null,
+    retryCards: () => void experiences.refetch(),
+    profileCards: profileRecords(all).map((e) => ({ id: e.id, name: e.activityName })),
+    qa,
+    openQa: (experienceId: string, qaId: string) => router.push({ pathname: '/card/[id]', params: { id: experienceId, qa: qaId } } as unknown as Href),
+    analysis,
     openEdit: () => router.push('/profile-edit' as Href),
     openSettings: () => router.push('/settings' as Href),
     openCard: (id: string) => router.push({ pathname: '/experience/[id]', params: { id } } as unknown as Href),
