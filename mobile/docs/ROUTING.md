@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.22 (2027-01-02, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.23 (2027-01-02, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -71,6 +71,7 @@ URL 규칙: 영어 소문자 kebab-case, 명사, 복수형 안 씀 (`/card/[id]`
 | # | 흐름 | 경로 |
 |---|---|---|
 | F1 | 가입 | `/welcome` → `/login` → `/onboarding/profile` → `/` |
+| F1b | 비밀번호 찾기 (01/02) | `/login?mode=reset`(이메일) → 재설정 메일 → 링크 `drunkengenz://reset-password?code=` → `/reset-password`(새 비밀번호) → `/` |
 | F2 | 기록 | `/` → `/record`(activity → genre → role → did → conditions → **feelings, 여기서부터 저장 가능** → one-liner) → `/record/saved`(공개 범위) → (익명 고르면) `/experience/[id]/publish?start=preview` / (나만 보기) (한 줄·보강 썼으면) `/experience/[id]/summarize` → `/experience/[id]` |
 | F3 | 질문 → 남의 경험 | `/explore?experienceId=` → `/question/[id]` → `/card/[id]` → `/card/[id]/ask` |
 | F4 | 공개 | `/archive` → `/experience/[id]` → `/experience/[id]/publish` → 완료 후 `/experience/[id]` · (01/02) 저장 직후: `/record/saved` → `/experience/[id]/publish?start=preview` |
@@ -125,6 +126,7 @@ app/
 │   ├─ report.tsx                 formSheet (?targetType=&targetId=)
 │   └─ report/[id].tsx            글 삭제 안내 QA-05a (12/29)
 │
+├─ reset-password.tsx             새 비밀번호 (가드 없음 — 로그인 전·후 모두 메일 링크로 열림, 01/02)
 └─ dev/gallery.tsx · lab3d.tsx   __DEV__ 에서만
 ```
 
@@ -143,7 +145,8 @@ app/
 | 화면 ID | 화면 | URL | 표시 | params | 데이터 | 뒤로가기 | 디자인 |
 |---|---|---|---|---|---|---|---|
 | ❓ | 시작 | `/welcome` | push | — | — | 앱 종료 | ❓ |
-| ❓ | 로그인·가입 | `/login` | push | — | Supabase Auth | `/welcome` | ❓ |
+| ❓ | 로그인·가입·재설정 메일 받기 | `/login` | push | `?mode=reset` (01/02, 비밀번호 찾기 상태로 열기) | Supabase Auth | `/welcome` | ❓ |
+| ❓ | 새 비밀번호 (01/02) | `/reset-password` | push | `?code=` (메일 링크가 붙임, 한 번만 씀) · `?error_code=` (만료·이미 쓴 링크) | Supabase Auth `exchangeCodeForSession` → `updateUser` | `/` | ❓ |
 | PRF-⑨ | 프로필 만들기 (닉네임 필수) | `/onboarding/profile` | push | — | DB `profile` insert | 없음 (로그아웃 버튼만) | ❓ |
 
 ### 4.2 탭
@@ -270,6 +273,7 @@ app/
 | 세션 없음 | `Stack.Protected` | `(auth)`만 보임. 막힌 주소로 오면 `/welcome` (`(auth)` `initialRouteName`). **이때 들어온 링크·딥링크 주소는 기억했다가 로그인 뒤 그 주소로** — 5장 "로그인 전 알림 목적지 기억"과 같은 장치(`pendingDestination`)를 일반 링크까지 넓힘 (12/27). `/`·`(auth)`·`onboarding`·개발 런처 주소는 기억 안 함 |
 | 세션 있고 `profile` 없음 | `Stack.Protected` | `/onboarding/profile`. 이때는 `/dev/*`도 숨김 — 막힌 주소는 열 수 있는 화면 중 폴더 알파벳 순 첫 화면으로 가서, 안 숨기면 `dev`가 `onboarding`보다 앞 |
 | 세션 있고 `profile` 을 **못 읽음** (오프라인 등, 12/29 P6) | 루트 레이아웃 | 온보딩으로 보내지 않음 — 가드를 정하지 않고 "연결을 확인해 주세요 · 다시 시도" (`profileUnknown`). '없음'(온보딩)과 '못 읽음'은 다름 |
+| 비밀번호 재설정 링크 (01/02) | `/reset-password` | 가드 밖에 둔다 — 링크를 열면 로그인된 상태가 되어 `(auth)` 안에 두면 비밀번호를 바꾸기 전에 홈으로 넘어감. 로그인 뒤 돌아갈 주소로 기억하지 않음. 코드가 없거나 만료면 화면 안에서 안내 + 메일 다시 받기 |
 | API 401 `UNAUTHENTICATED` | API 클라이언트 한 곳 | signOut → 가드가 자동으로 `(auth)` |
 | 404 `NOT_FOUND` (비공개·차단·삭제) | 화면 | `<Unavailable />` |
 | 403 `FORBIDDEN` | 화면 | `<Unavailable />` (남의 데이터). **예외: `/card/[id]/ask`의 `POST /qa` 403 = 질문 받기 꺼짐 → 화면 안에서 안내** |
@@ -334,6 +338,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2027-01-02 | v0.3.23 비밀번호 찾기: `/reset-password`(가드 밖) 추가, `/login?mode=reset`, F1b 흐름. 돌아오는 주소 `drunkengenz://reset-password` 는 Supabase Redirect URLs 에 있어야 함 (재현) |
 | 2027-01-02 | v0.3.22 6장: 배포 빌드에서 개발용 화면 막기 — `/_sitemap`, 뼈대로 남은 `/explore?mode=cards`·`/user/[id]` (주소는 그대로). 앱 전체 에러 화면 |
 | 2027-01-02 | v0.3.21 기획 회의 결정: 저장 버튼 6단계부터, 저장 완료에 공개 범위 → `/experience/[id]/publish?start=preview`, 회차 공개 흐름(DB·서버 대기), 탑 "경험 더보기" → `/archive?view=list` (주소는 그대로) |
 | 2026-12-29 | v0.3.20 Q&A (하영 결정): `/card/[id]/ask` 전체 화면 + `?edit=`, 답하기는 `/card/[id]?answerTo=` 화면 안 상태(옛 answer 주소는 replace), `/report?targetType=qa_question\|qa_answer&targetId=`, `/report/[id]` 글 삭제 안내 + 5장 `content_deleted` 목적지, F7 |

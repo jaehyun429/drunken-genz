@@ -40,6 +40,8 @@ export const APP_ERROR_CODES = [
   'AUTH_WEAK_PASSWORD',
   'AUTH_RATE_LIMIT',
   'AUTH_SIGNUP_DISABLED',
+  'AUTH_RESET_LINK_INVALID',
+  'AUTH_SAME_PASSWORD',
 ] as const;
 
 export type ServerErrorCode = (typeof SERVER_ERROR_CODES)[number];
@@ -78,6 +80,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   AUTH_WEAK_PASSWORD: '비밀번호가 너무 쉬워요. 더 길게 써 주세요',
   AUTH_RATE_LIMIT: '요청이 너무 많아요. 잠시 뒤에 다시 해 주세요',
   AUTH_SIGNUP_DISABLED: '지금은 가입을 받지 않아요',
+  AUTH_RESET_LINK_INVALID: '링크가 만료됐거나 이미 쓴 링크예요. 메일을 다시 받아 주세요',
+  AUTH_SAME_PASSWORD: '지금 쓰는 비밀번호와 다르게 정해 주세요',
 };
 
 // DB 제약 이름 → 어느 칸·무슨 이유 (fromDbError 가 details.field·reason 으로 붙임). 같은 VALIDATION_FAILED 라도 문구를 고르게

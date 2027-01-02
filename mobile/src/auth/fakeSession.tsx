@@ -45,6 +45,17 @@ export function FakeSessionProvider({ fake, children }: { fake: FakeSession; chi
         setSnapshot(fakeSnapshot('no-profile'));
         return 'signedIn';
       },
+      // 가짜: 이메일에 limit 이면 너무 많이 요청, 링크 code 가 expired 면 만료, 새 비밀번호가 same 으로 시작하면 지금과 같음
+      requestPasswordReset: async (email) => {
+        if (email.includes('limit')) throw new AppError('AUTH_RATE_LIMIT', 'mock');
+      },
+      openPasswordResetLink: async (code) => {
+        if (code === 'expired') throw new AppError('AUTH_RESET_LINK_INVALID', 'mock');
+        setSnapshot(fakeSnapshot('1'));
+      },
+      changePassword: async (password) => {
+        if (password.startsWith('same')) throw new AppError('AUTH_SAME_PASSWORD', 'mock');
+      },
     }),
     [snapshot, fake],
   );

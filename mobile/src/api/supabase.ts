@@ -31,7 +31,9 @@ export function createDbClient(config: DbConfig): Db {
       storage: AsyncStorage,
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: false, // 링크로 로그인 받지 않음 (개발용 비밀번호 로그인만)
+      detectSessionInUrl: false, // 주소에서 자동으로 로그인하지 않음. 비밀번호 재설정 링크만 그 화면이 직접 처리 (session.tsx openPasswordResetLink)
+      // pkce: 메일 링크에 토큰 대신 한 번 쓰는 code 가 온다 — 다른 앱이 같은 스킴으로 링크를 가로채도 이 폰에 저장된 짝이 없으면 못 씀 (01/02)
+      flowType: 'pkce',
       // lock 옵션은 안 넣음: supabase-js 2.121 부터 폐기 예정, 기본(lockless)이 권장 (auth-js GoTrueClient 주석, 12/28 확인)
     },
     // 읽기를 라이브러리가 또 3번 다시 시도하지 않게 — 다시 시도는 queryClient 한 곳에서만 (겹치면 오프라인 에러가 50초 넘게 안 뜸, 12/31)

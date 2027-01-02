@@ -34,6 +34,7 @@ describe('링크 → 로그인 뒤 갈 주소', () => {
       'drunkengenz://',
       'http://localhost:8081/welcome',
       'drunkengenz://login',
+      'drunkengenz://reset-password?code=abc',
       'http://localhost:8081/onboarding/profile',
       'exp+drunken-genz://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081',
       'not a url',

@@ -8,6 +8,7 @@ import { DEV_USER_ID } from '@/auth/session';
 export type ScreenKey =
   | 'welcome'
   | 'login'
+  | 'resetPassword'
   | 'onboardingProfile'
   | 'home'
   | 'archive'
@@ -108,6 +109,12 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     data: [{ via: 'auth', detail: 'Supabase Auth 이메일+비밀번호 (P2-A 팀 베타, 카카오는 TODO(기획))' }],
     exits: [{ label: '가입 → 프로필 만들기', to: 'onboardingProfile' }],
     notes: ['가짜 세션: 비밀번호 wrong… = 틀림, 이메일에 taken = 이미 가입, confirm = 확인 메일 (LoginScreen)', 'real: __DEV__ 에서 앱을 켤 때 저장된 세션이 없으면 테스트 계정 자동 로그인 (P2-T3) — 이메일 로그인을 보려면 로그아웃 뒤'],
+  },
+  resetPassword: {
+    specId: '❓', name: '새 비밀번호', route: '/reset-password', presentation: 'push',
+    data: [{ via: 'auth', detail: 'Supabase Auth 링크 code → 로그인 → updateUser' }],
+    exits: [{ label: '바꾸기 → 홈', to: 'home' }, { label: '링크 만료 → 메일 다시 받기', to: 'login' }],
+    notes: ['가짜 세션: ?code=expired = 만료, 새 비밀번호 same… = 지금과 같음'],
   },
   onboardingProfile: {
     specId: 'PRF-⑨', name: '프로필 만들기 (닉네임 필수)', route: '/onboarding/profile', presentation: 'push',

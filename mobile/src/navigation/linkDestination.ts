@@ -7,8 +7,8 @@ import type { SessionStatus } from '@/auth/session';
 
 import { rememberDestination } from './pendingDestination';
 
-// 로그인 뒤에 다시 보낼 필요가 없는 곳 — 가드가 어차피 보내는 곳이거나 개발 도구
-const NOT_REMEMBERED = new Set(['welcome', 'login', 'onboarding', 'expo-development-client', '_sitemap']);
+// 로그인 뒤에 다시 보낼 필요가 없는 곳 — 가드가 어차피 보내는 곳이거나, 로그인 없이 바로 열리는 곳(reset-password)이거나, 개발 도구
+const NOT_REMEMBERED = new Set(['welcome', 'login', 'onboarding', 'reset-password', 'expo-development-client', '_sitemap']);
 // http(s)·Expo Go(exp) 주소는 호스트가 서버, 앱 스킴(drunkengenz://card/1)은 호스트가 첫 경로 조각
 const HOST_IS_SERVER = /^(https?|exps?)$/i;
 

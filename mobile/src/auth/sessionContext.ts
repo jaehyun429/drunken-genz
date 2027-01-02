@@ -43,6 +43,10 @@ export type SessionState = {
   signInWithEmail: (email: string, password: string) => Promise<void>;
   // 'checkEmail' = Supabase "Confirm email" 이 켜져 있어 메일의 링크를 눌러야 로그인됨
   signUpWithEmail: (email: string, password: string) => Promise<SignUpResult>;
+  // 비밀번호 찾기 (01/02): 메일 보내기 → 링크의 code 로 로그인 → 새 비밀번호. 가입 안 된 이메일이어도 성공으로 온다 (Supabase 가 숨김)
+  requestPasswordReset: (email: string) => Promise<void>;
+  openPasswordResetLink: (code: string) => Promise<void>;
+  changePassword: (password: string) => Promise<void>;
 };
 
 // 가짜 세션의 내 id. 뼈대에서 /user/{내 id} → /profile 확인용 (screens.ts 의 MOCK_ID.me)

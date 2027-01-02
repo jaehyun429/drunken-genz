@@ -12,7 +12,7 @@ import { getDb, unwrapDbMaybe } from '@/api/supabase';
 import { forgetThisDevice } from '@/features/notifications/pushDevice';
 
 import { devAccountOf, devLoginCredentials, type DevAccount } from './devLogin';
-import { fromAuthError, signUpOutcome } from './emailAuth';
+import { fromAuthError, PASSWORD_RESET_REDIRECT, signUpOutcome } from './emailAuth';
 import { SessionContext, sessionStatus, type SessionState, type Snapshot } from './sessionContext';
 import { SESSION_MODE } from './sessionMode';
 
@@ -172,6 +172,20 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
         const { data, error } = await getDb().auth.signUp({ email: email.trim(), password });
         if (error) throw fromAuthError(error);
         return signUpOutcome(data);
+      },
+      // real 확인은 메일 서비스(SMTP)와 Redirect URLs 설정 뒤 (마지막_확인.md)
+      requestPasswordReset: async (email) => {
+        const { error } = await getDb().auth.resetPasswordForEmail(email.trim(), { redirectTo: PASSWORD_RESET_REDIRECT });
+        if (error) throw fromAuthError(error);
+      },
+      // 성공하면 onAuthStateChange 로 로그인 상태가 된다 — /reset-password 는 가드 밖이라 화면은 그대로
+      openPasswordResetLink: async (code) => {
+        const { error } = await getDb().auth.exchangeCodeForSession(code);
+        if (error) throw fromAuthError(error);
+      },
+      changePassword: async (password) => {
+        const { error } = await getDb().auth.updateUser({ password });
+        if (error) throw fromAuthError(error);
       },
     }),
     [state, signInWithDevAccount, devAccount],

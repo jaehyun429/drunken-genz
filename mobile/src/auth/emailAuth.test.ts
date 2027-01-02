@@ -1,7 +1,7 @@
 // 이메일 로그인·가입 규칙 (P2-A)
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 
-import { emailProblem, fromAuthError, passwordProblem, signUpOutcome } from './emailAuth';
+import { emailProblem, fromAuthError, PASSWORD_RESET_REDIRECT, passwordProblem, signUpOutcome } from './emailAuth';
 
 describe('이메일 로그인·가입', () => {
   it('입력 검사', () => {
@@ -10,6 +10,14 @@ describe('이메일 로그인·가입', () => {
     expect(emailProblem('a@b')).not.toBeNull();
     expect(passwordProblem('12345')).not.toBeNull();
     expect(passwordProblem('123456')).toBeNull();
+  });
+
+  it('비밀번호 재설정: 돌아오는 주소의 스킴 = app.json, 못 쓰는 링크는 한 코드로', () => {
+    const app = jest.requireActual<{ expo: { scheme: string } }>('../../app.json');
+    expect(PASSWORD_RESET_REDIRECT).toBe(`${app.expo.scheme}://reset-password`);
+    for (const code of ['otp_expired', 'flow_state_expired', 'flow_state_not_found', 'bad_code_verifier', 'pkce_code_verifier_not_found']) expect(fromAuthError({ code }).code).toBe('AUTH_RESET_LINK_INVALID');
+    expect(fromAuthError({ name: 'AuthSessionMissingError', status: 400 }).code).toBe('AUTH_RESET_LINK_INVALID');
+    expect(fromAuthError({ code: 'same_password' }).code).toBe('AUTH_SAME_PASSWORD');
   });
 
   it('Supabase 에러 → 앱 코드 (비밀번호 틀림·이미 가입·메일 미확인·네트워크)', () => {
