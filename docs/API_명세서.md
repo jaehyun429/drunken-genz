@@ -932,7 +932,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
-- 01/02 (소윤) — 01/02 기획 회의 (하영 `mobile/docs/팀_질문.md` 4장). 1.2 회차에 `did_chips`·`custom_chips`, 감정 0~2개 선택. 유형 `기타` (기록·공식 활동). 기록 `id` 를 앱이 보내도 됨. 1.8 `official_activity.url` → 활동 페이지 `activity.url`. PublicCard `official_activity.id`. 1.7 `profile.default_visibility`. 공개 미리보기 연락처 검사에 직접 입력 칩. DB 는 `014_soyun_0102_record.sql`
+- 01/02 (소윤) — 01/02 기획 회의 (하영 `mobile/docs/팀_질문.md` 4장). 1.2 회차에 `did_chips`·`custom_chips`, 감정 0~2개 선택. 유형 `기타` (기록·공식 활동). 기록 `id` 를 앱이 보내도 됨. 1.8 `official_activity.url` → 활동 페이지 `activity.url`. PublicCard `official_activity.id`. 1.7 `profile.default_visibility`. 공개 미리보기 연락처 검사에 직접 입력 칩. DB 는 `015_soyun_0102_record.sql`
 
 - v0.3.16 (12/28, 재현) — 노션 기능명세서와 다시 맞춤 (이슈 #57). 활동 담기 한도 없앰 (POL-28, 에러 `ACTIVITY_SAVE_LIMIT` 삭제. v0.3.15 에서 같은 날 넣었고 쓰는 곳이 없음). 활동 페이지: Q&A 는 '나도 궁금해요' 많은 순, 공개 기록 5개 미만이면 `reviews`·`qa` null + `similar` (ACT-01a). `GET /activities/by-genre` 신설 (EXP-03-⑥). `GET /search` 에 `suggestions` (EXP-03b-②). 선택 기준 문장 응답 `POST /analysis/criteria/feedback`, `criteria` 에 `feedback`·`edited_private`·`edited_public`·`reask`. 분석 모델 입력에 본인이 답한 질문. DB 는 안 바뀜
 - v0.3.15 (12/28, 재현) — 활동 페이지 `GET /activities/{id}/page`, 활동 담기 `PUT`·`DELETE /activities/{id}/save`, `GET /activities/saved` 신설 (19장 ACT-01·ACT-01a, POL-28). 1.11a `saved_activity`, 알림 종류 `activity_new`, 에러 `ACTIVITY_SAVE_LIMIT`. `GET /cards/{id}` 에 `helpful_reactions` (내 카드의 '도움이 됐어요' 수). 기준은 임시값이고 지은님 확인 전. DB 는 `012_jaehyun_saved_activity.sql`
