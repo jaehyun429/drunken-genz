@@ -60,7 +60,7 @@ async def generate(e: ExperienceInput, others: list[OtherExperience],
     version, system, user = build_messages(e, others, previous)
     unpicked = unpicked_did(e) if uses_unpicked() else []
     other_ids = {o.id for o in others}
-    opts = dict(answered=frozenset(a.slot for a in e.answers), previous=tuple(previous or ()))
+    opts = dict(answered=frozenset(a.slot for a in e.answers) | ({"gap_situation"} if e.no_situation else frozenset()), previous=tuple(previous or ()))
     fact_words = filters.same_fact_words(e)
     result = await complete_json(system, user, OUTPUT_SCHEMA)
     raw = result.data.get("questions") or []

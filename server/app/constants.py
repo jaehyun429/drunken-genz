@@ -84,6 +84,16 @@ CARDS_PAGE_SIZE = 20             # GET /cards 한 번에. 명세
 CARDS_GENRE_MAX = 20             # genre 쿼리 길이 상한 (분야 이름보다 넉넉히). 목록 밖의 값은 빈 결과
 # 반응 칩 (EXP-02-⑥). 앞의 둘이 지은님 프로토타입(12/10), 뒤의 셋은 예전 것 (이미 쌓인 행·아직 안 바꾼 앱 때문에 받는다).
 # TODO(기획): 예전 셋을 없앨지. db/011 의 check 와 같아야 함
+# 상황이 필수가 되면서(01/02 기획 회의) 생긴 "없음" 칩. 앱 mobile/src/constants/choices.ts 의 NO_SITUATION_CHIP 과 같은 글자.
+# 상황이 아니라 "상황 없음" 표시라 질문, 분석, 임베딩, 검색의 재료로 쓰지 않는다
+NO_SITUATION_CHIP = "특별한 일 없었어요"
+
+
+def real_situations(chips) -> list[str]:
+    """상황 칩에서 "특별한 일 없었어요"를 뺀 것."""
+    return [c for c in (chips or []) if isinstance(c, str) and c.strip() != NO_SITUATION_CHIP]
+
+
 REACTION_CHIPS = ("도움이 됐어요", "관련성이 부족해요")   # 12/28 확정. 예전 셋은 새로 안 받고, 남긴 행은 그대로 둔다 (DB 제약은 다섯)
 REACTION_HELPFUL = "도움이 됐어요"   # 작성자에게 개수로 보이는 긍정 반응
 REACTION_NOTE_MAX = 80           # '어떤 점이 달랐나요?'(선택). TODO(기획): 길이가 명세에 없어 보강글과 같게 둠
