@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.24 (2027-01-02, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.25 (2027-01-02, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -119,7 +119,7 @@ app/
 │   ├─ analysis.tsx
 │   ├─ notifications.tsx
 │   ├─ profile-edit.tsx
-│   ├─ settings/       index.tsx · notifications.tsx · reminder/[experienceId].tsx
+│   ├─ settings/       index.tsx · account/index.tsx · account/delete.tsx · publish-default.tsx · notifications.tsx · reminder/[experienceId].tsx (formSheet)
 │   ├─ search.tsx                 찾아보기 검색 (PR #31, R-7)
 │   ├─ activity/[id].tsx          활동 페이지 ACT-01 (12/28 하영 OK)
 │   ├─ export.tsx
@@ -218,9 +218,12 @@ app/
 |---|---|---|---|---|---|
 | ANA-01 | 분석 | `/analysis` | push | — | API `POST /analysis`·`/analysis/feedback`. 잠김이면 화면 안에서 잠김 상태 (redirect 안 함) |
 | ❓ | 알림함 | `/notifications` | push | — | DB `notification` (cursor=created_at, `read`만 update) |
-| ❓ | 설정 | `/settings` | push | — | 로그아웃(`push_device` delete), 약관·처리방침·계정 삭제 요청 → 웹 (`constants/links.ts`, 주소가 없으면 안 보임, 01/02) |
-| ❓ | 알림 설정 | `/settings/notifications` | push | — | DB `notification_setting` **upsert** (행이 없을 수 있음). `types` 키 = 분류 6개 `qa·recommend·reach·reminder·draft·verification`. 방해 금지 칸 없음 (11/24). 안드로이드 알림 채널 6개 + `default`(기타)는 앱 시작 때 생성 (5장) |
-| ❓ | 활동별 리마인드 | `/settings/reminder/[experienceId]` | push | experienceId | DB `notification_setting.reminders` (`days` 0=일 … 6=토) |
+| ❓ | 설정 | `/settings` | push | — | 메뉴만: 알림 설정 · 공개 기본값 · 계정 · 약관·처리방침 → 웹 (`constants/links.ts`, 주소가 없으면 안 보임) · 앱 버전 |
+| SET-01 | 계정 | `/settings/account` | push | — | 세션의 로그인 이메일 · 로그아웃(`push_device` delete) · 회원 탈퇴 → SET-01a. 탈퇴 줄은 `repos.account.canDelete` 일 때만(지금은 삭제 요청 주소가 있을 때). 학교 메일 인증 줄은 기능이 생길 때까지 숨김 |
+| SET-01a | 탈퇴 확인 | `/settings/account/delete` | push | — | 사라지는 것 안내 · 내보내기(`/export`) · 탈퇴 = `repos.account.deleteAccount()` (지금은 요청 웹 페이지, 서버 API 가 생기면 바로 삭제 → 로그아웃, B-28). 주소로 바로 들어왔는데 탈퇴를 쓸 수 없으면 화면 안 안내 (redirect 안 함) |
+| SET-02 | 공개 기본값 | `/settings/publish-default` | push | — | 로컬 `repos.publishDefault` (기기 저장, B-24): 기록마다 묻기(없음) · 나만 · 익명 · 프로필(학교 인증 전 잠김). 이미 쓴 글은 안 바뀜 |
+| NOTI-02 | 알림 설정 | `/settings/notifications` | push | — | DB `notification_setting` **upsert** (행이 없을 수 있음). `types` 키 = 분류 7개 `qa·recommend·reach·reminder·draft·verification·moderation` (증빙은 화면에서 숨김). 방해 금지 칸 없음 (11/24). **들어오는 곳**: 설정, 알림함의 '설정'. 안드로이드 알림 채널 7개 + `default`(기타)는 앱 시작 때 생성 (5장) |
+| NOTI-02a | 활동별 리마인드 | `/settings/reminder/[experienceId]` | sheet | experienceId | DB `notification_setting.reminders` (`days` 0=일 … 6=토) |
 | ACT-01 · 01a | 활동 페이지 (공식 활동 정보·담기·해봤어요·후기·Q&A / 경험 적음) | `/activity/[id]` | push | id (`official_activity.id`)만. 후기·Q&A 더보기는 화면 안에서 더 불러오기 (주소 없음) | API `GET /activities/{id}/page` (`?group=reviews\|qa&cursor=`) · `PUT·DELETE /activities/{id}/save` (`notify`). Claude 안 부름. **들어오는 곳**: `/search` 공식 활동 행·장르로 둘러보기·혹시 이 활동인가요, 비슷한 활동. **나가는 곳**: 후기 → `/card/[id]`, Q&A → `/card/[id]?qa=`, 비슷한 활동 → `/activity/[id]`, 해봤어요·먼저 남기기 → `/record/activity` (draft 에 공식 활동을 넣고, 주소 param 은 그대로 — 4.3). 없는 id·비공식 → 404 NOT_FOUND 화면 안 안내. 경로(ACT-01-②)·비용·사전 지식은 서버에 없음. 보관소 '담은 활동'(`GET /activities/saved`)은 12/29 부터 `/archive?section=questions` 위 묶음 → 누르면 여기 |
 | EXP-03a | 찾아보기 검색 | `/search` | push | `?q=&group=` | API `GET /search?q=&group=&cursor=` (PR #31). 최근 검색어 = 로컬. 탐색 탭에서 진입 → R-7 |
 | PRF-⑩ | 프로필 편집 | `/profile-edit` | modal | — | DB `profile` update (셋 다 공개하면 "특정될 수 있어요") |
@@ -338,6 +341,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2027-01-02 | v0.3.25 마이페이지 시안: `/settings/account`(SET-01)·`/settings/account/delete`(SET-01a)·`/settings/publish-default`(SET-02) 추가. 로그아웃·계정 삭제를 `/settings` 에서 계정으로 옮김. `/settings/reminder/[experienceId]` 는 주소 그대로 표시만 push → sheet. `/notifications` → `/settings/notifications` 나가는 길. `/profile` → `/analysis`(기록 3개 미만이면 `/record`) |
 | 2027-01-02 | v0.3.24 `/report` 의 `targetType` 에 `card`·`user`·`ai_question` 추가 (주소 모양 그대로, real 은 서버 대기). 들어오는 곳: 카드 상세 ⋯, `/question/[id]` ⋯, `/question/[id]/answer` ⋯. `/login` 가입에 [필수] 동의, `/settings` 에 약관·처리방침·계정 삭제(웹, 주소가 있을 때만) |
 | 2027-01-02 | v0.3.23 비밀번호 찾기: `/reset-password`(가드 밖) 추가, `/login?mode=reset`, F1b 흐름. 돌아오는 주소 `drunkengenz://reset-password` 는 Supabase Redirect URLs 에 있어야 함 (재현) |
 | 2027-01-02 | v0.3.22 6장: 배포 빌드에서 개발용 화면 막기 — `/_sitemap`, 뼈대로 남은 `/explore?mode=cards`·`/user/[id]` (주소는 그대로). 앱 전체 에러 화면 |
