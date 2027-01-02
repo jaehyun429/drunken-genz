@@ -75,8 +75,8 @@
 | 무엇 | 어디 | 상태 |
 |---|---|---|
 | 하영이 누를 수동 확인 19줄 | `docs/마지막_확인.md` | 1~7(두 번째 계정 → Q&A 두 계정 흐름), 12 done_answer, 13·7 결정, 15·16 푸시(2차-b 뒤), 18·19 실기기 대기 |
-| **출시까지 남은 일** (디자인 말고 69개, 🔴 29개) | `docs/출시_준비도.md` | 01/02 점검. 앱이 지금 할 수 있는 것은 그 문서의 (c) |
-| 팀 질문 63개 (01/02. 🔴 9: M-14 시안 동작 차이 · S-04 회차 DB · R-03 '특별한 일 없었어요' 제외 · J-01 처리방침 · M-01 디자인 일정 · T-01 푸시 계정 · T-02 서버 배포 · T-03 APK 배포·서명 키 · T-08 베타 비용) | `docs/팀_질문.md` (카톡용 문장 포함) | 팀 답 대기. 답 오면 해당 줄·ROADMAP 갱신 |
+| **출시까지 남은 일** (디자인 말고 64개, 🔴 24개) | `docs/출시_준비도.md` | 01/02 점검. 앱이 지금 할 수 있는 것은 그 문서의 (c) |
+| 팀 질문 65개 (01/02. 🔴 9: M-14 시안 동작 차이 · S-04 회차 DB · R-03 '특별한 일 없었어요' 제외 · J-01 처리방침 · M-01 디자인 일정 · T-01 푸시 계정 · T-02 서버 배포 · T-03 APK 배포·서명 키 · T-08 베타 비용) | `docs/팀_질문.md` (카톡용 문장 포함) | 팀 답 대기. 답 오면 해당 줄·ROADMAP 갱신 |
 | 2차-b 원격 푸시 | ROADMAP, 마지막_확인 15·16 | 계정 명의 정해진 뒤. `pushDevice.ts` 는 이미 있음(권한 있으면 토큰 upsert, 로그아웃 때 삭제) |
 | 폰 3D draw call **8/7** (예산 ≤ 7 넘음) | ROADMAP P5 메모 | 폰에만 임시저장 나무 블록 묶음이 하나 더. **3D 세션 몫** — 앱 세션은 고치지 않음 |
 | ~~입력 `maxLength` 가 이모지를 UTF-16 으로 셈~~ | 12/31 끝 — 모든 입력칸이 새 `TextField`·`TextArea` | — |
@@ -96,7 +96,8 @@
   2. `bash scripts/with-jdk17.sh bash -c "cd android && ./gradlew assembleRelease"` (R8 켜짐, 17~45분)
   3. `adb install -r android/app/build/outputs/apk/release/app-release.apk` → 홈 · 보관소(3D·리스트) · 경험 상세 · 질문 · 탐색·관련 경험·카드 · 찾아보기·활동 페이지 · 분석 · 알림함 · 프로필 · 설정 · 알림 설정 · 내보내기(PDF·공유 창). 쓰기 없이
   4. 죽으면 `adb logcat` FATAL + `android/app/build/outputs/mapping/release/mapping.txt` 로 바뀐 클래스 이름 찾기
-  5. `npm run check:secrets` + 번들에 테스트 계정·service_role 없는지
+  5. 배포 빌드는 `EXPO_PUBLIC_DEV_SESSION` 과 상관없이 늘 진짜 로그인 (01/02). 저장된 세션이 없으면 시작 화면 — 로그인된 상태로 보려면 개발 앱으로 한 번 켠 뒤 그 위에 설치
+     `npm run check:secrets` (테스트 계정·mock·가짜 세션 파일) + 번들에 테스트 계정·service_role 없는지
   6. **개발 앱으로 되돌리기** — prebuild 를 다시 돌렸으면 `app-debug.apk` 가 지워져 있음 → `npm run android:build -- --no-bundler` 로 다시 만들며 설치 → Metro 붙는지·`[세션]` 로그 확인
 - **딥링크 확인**: `adb shell am start -a android.intent.action.VIEW -d "drunkengenz://card/<id>"`
 - **개발용 계정 1 ↔ 2**: `.env.local` 에 `EXPO_PUBLIC_DEV_LOGIN_EMAIL_2`·`_PASSWORD_2` 를 넣고 Metro `-c` → 설정 → 개발용 패널 (값은 하영이 넣음)
