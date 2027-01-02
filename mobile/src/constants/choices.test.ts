@@ -10,6 +10,7 @@ import {
   EMOTION_CHIPS,
   GENRES,
   SITUATION_CHIPS_BY_GENRE,
+  activityTypeOptions,
   didChipsFor,
 } from './choices';
 
@@ -26,6 +27,11 @@ describe('DB 와 같은 글자', () => {
   it('분야 9개·유형 7개 = experience.genre·type check', () => {
     expect([...GENRES].sort()).toEqual(quoted(/genre\s+text not null check \(genre in \(([\s\S]*?)\)\)/.exec(sql)![1]).sort());
     expect([...ACTIVITY_TYPES].sort()).toEqual(quoted(/\n {2}type\s+text check \(type in \(([\s\S]*?)\)\)/.exec(sql)![1]).sort());
+  });
+
+  it("유형 '기타'는 DB 가 받을 때까지 숨김 (B-05)", () => {
+    expect(activityTypeOptions()).toEqual(ACTIVITY_TYPES);
+    expect(activityTypeOptions(true)).toEqual([...ACTIVITY_TYPES, '기타']);
   });
 
   it('칩 표의 분야 이름이 분야 목록과 정확히 같음', () => {

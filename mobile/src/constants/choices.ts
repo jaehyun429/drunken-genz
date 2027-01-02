@@ -9,7 +9,12 @@ export type Genre = (typeof GENRES)[number];
 
 // 유형 7개 (선택). experience.type check
 export const ACTIVITY_TYPES = ['동아리·학회', '팀플·공모전', '대외활동', '학생회·행사', '아르바이트', '봉사·멘토링', '수업·캡스톤'] as const;
-export type ActivityType = (typeof ACTIVITY_TYPES)[number];
+// 유형 '기타' (01/02 결정 7, B-05). DB check 에 아직 없어 저장이 거부됨 → 숨김
+// 켜는 순서: 소윤 DB check 에 '기타' 추가 → ACTIVITY_TYPES 에 '기타'를 넣고 이 두 줄과 activityTypeOptions 를 지움 (choices.test 가 DB 와 비교)
+export const ACTIVITY_TYPE_OTHER = '기타';
+export const ACTIVITY_TYPE_OTHER_READY: boolean = false;
+export type ActivityType = (typeof ACTIVITY_TYPES)[number] | typeof ACTIVITY_TYPE_OTHER;
+export const activityTypeOptions = (otherReady = ACTIVITY_TYPE_OTHER_READY): readonly ActivityType[] => (otherReady ? [...ACTIVITY_TYPES, ACTIVITY_TYPE_OTHER] : ACTIVITY_TYPES);
 
 // ── 칩 (지은님 기획, 12/27 하영 전달) ──
 // DB 는 칩 글자를 검사하지 않고 개수만 막는다 (한 일 1~3, 상황 ≤2, 감정 ≤2 — limits.ts). 목록 밖 값은 앱이 막는다
