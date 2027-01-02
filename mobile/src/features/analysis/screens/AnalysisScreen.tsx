@@ -1,5 +1,5 @@
 // /analysis — 분석 view (ANA-01). 로직은 useAnalysisScreen. 시안 없음 — 부품·토큰으로 (P3 12/31)
-import { ButtonRow, Header, LabeledText, Result, Screen, ScreenScroll, SegmentedControl, Skeleton, Stack, Surface, TextArea, TextButton, Txt } from '@/components';
+import { ButtonRow, Header, LabeledText, Result, Screen, ScreenScroll, SegmentedControl, Skeleton, Stack, Surface, TextArea, TextButton, ToggleRow, Txt } from '@/components';
 import { ANALYSIS_EDIT_MAX, ANALYSIS_MIN_RECORDS } from '@/constants/limits';
 import type { Pattern } from '@/models';
 
@@ -175,6 +175,13 @@ function CriteriaPart({ s }: { s: S }) {
             />
           </>
         )}
+        {/* 확인한 공개용 문장만, 기본은 안 넣음 (POL-37) */}
+        {s.criteriaTab === 'public' && s.profileSentence && !editing ? (
+          <>
+            <ToggleRow label="내 프로필에 넣기" sub={s.profileSentence.sub} value={s.profileSentence.on} onChange={s.profileSentence.set} disabled={s.profileSentence.busy || s.busy} />
+            {s.profileSentence.error ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{s.profileSentence.error}</Txt> : null}
+          </>
+        ) : null}
       </Surface>
     </Stack>
   );

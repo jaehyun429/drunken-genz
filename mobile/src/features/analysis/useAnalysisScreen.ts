@@ -3,6 +3,7 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { errorText as commonErrorText, isAppError } from '@/api';
+import { useProfileSentence } from '@/features/profile/useProfileSentence';
 import type { CriteriaFeedback, PatternFeedback } from '@/models';
 
 import { useAnalysis, useCriteriaFeedback, useCriteriaRetry, usePatternFeedback, useReanalyze } from './hooks';
@@ -21,6 +22,7 @@ export function useAnalysisScreen() {
   const patternFeedback = usePatternFeedback();
   const criteriaFeedback = useCriteriaFeedback();
   const criteriaRetry = useCriteriaRetry();
+  const profileSentence = useProfileSentence();
 
   const [showAll, setShowAll] = useState(false);
   // 수정할게요: 한 번에 한 문장만 고침 (패턴 id 또는 기준 문장)
@@ -79,6 +81,7 @@ export function useAnalysisScreen() {
     // 아니에요 → 새 문장 (💰, 하루 3회)
     retryCriteria: () => criteriaRetry.mutate(undefined, { onSuccess: (c) => (close('criteria'), setRetryEmpty(c.private == null && c.public == null)) }),
     retryEmpty,
+    profileSentence,
     criteriaTab,
     setCriteriaTab,
     scopeOpen,

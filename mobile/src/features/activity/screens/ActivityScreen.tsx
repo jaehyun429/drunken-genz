@@ -54,7 +54,7 @@ function FullPart({ s }: { s: S }) {
         <Txt variant="bodyB">이 활동을 한 사람들의 경로</Txt>
         <Txt color="secondary">기록이 충분히 모이면 열려요</Txt>
       </Surface>
-      {/* ACT-01-④ 후기: 관련 높은 순 2개 + 더보기 */}
+      {/* ACT-01-④ 후기 2개 + 더보기. 순서는 서버가 준 그대로 — '내 경험과 비슷한 순'(POL-38)도 서버가 정렬 (팀_질문 R-10) */}
       <Stack gap={2}>
         <Txt variant="heading4B">후기 {p.reviews?.total ?? 0}</Txt>
         {s.reviews.map((c) => (
