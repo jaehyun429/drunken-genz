@@ -3,7 +3,7 @@
 // 2) expo export 로 배포용(production, __DEV__=false) 웹·안드로이드 번들을 임시 폴더에 만든다
 // 3) 모든 파일의 바이트에서 그 값(UTF-8·UTF-16)과 변수 이름 접두어를 찾는다. 하나라도 있으면 실패 (파일 이름만 보여줌)
 // 4) 소스맵의 파일 목록에서 개발 전용 파일(mock 저장소·가짜 세션 등)을 찾는다 — 배포 번들에 하나라도 있으면 실패 (01/02)
-// --control: 개발용(--dev) 웹 번들에서는 값이 "찾아져야" 정상 — 검사기가 제대로 찾는지 확인할 때만
+// --control: 개발용(--dev) 안드로이드 번들에서는 값이 "찾아져야" 정상 — 검사기가 제대로 찾는지 확인할 때만
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -45,8 +45,8 @@ needles.push(
 );
 
 // 웹 번들은 한글을 \\uXXXX 로 바꿔 넣을 수도 있어 그 모양도 찾는다
-const escaped = (t) => [...t].map((c) => (c.charCodeAt(0) > 127 ? `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}` : c)).join('');
-const devTextNeedles = DEV_TEXTS.flatMap((t) => [Buffer.from(t, 'utf8'), Buffer.from(t, 'utf16le'), Buffer.from(escaped(t), 'utf8')].map((bytes) => ({ label: `개발용 글자 "${t}"`, bytes, devText: true })));
+const escaped = (t, upper) => [...t].map((c) => { const h = c.charCodeAt(0).toString(16).padStart(4, '0'); return c.charCodeAt(0) > 127 ? `\\u${upper ? h.toUpperCase() : h}` : c; }).join('');
+const devTextNeedles = DEV_TEXTS.flatMap((t) => [Buffer.from(t, 'utf8'), Buffer.from(t, 'utf16le'), Buffer.from(escaped(t, false), 'utf8'), Buffer.from(escaped(t, true), 'utf8')].map((bytes) => ({ label: `개발용 글자 "${t}"`, bytes, devText: true })));
 needles.push(...devTextNeedles);
 
 function files(dir) {
@@ -56,7 +56,8 @@ function files(dir) {
   });
 }
 
-const platforms = control ? ['web'] : ['web', 'android'];
+// control 은 안드로이드로: 개발용 웹은 파일 해시가 모두 같아 같은 이름의 화면 파일이 서로 덮어써져 일부가 사라진다 (01/02 확인)
+const platforms = control ? ['android'] : ['web', 'android'];
 const out = mkdtempSync(join(tmpdir(), 'check-secrets-'));
 let leaked = false;
 try {
