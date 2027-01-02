@@ -25,6 +25,7 @@ router = APIRouter(tags=["publish"])
 
 TEXT_FIELDS = ("activity_name", "role", "place", "one_liner")   # 학교 이름·연락처를 찾는 칸
 NOTE_FIELDS = ("did_notes", "situation_notes")                  # 연락처만 찾음 (가림 대상 아님)
+CHIP_FIELDS = ("custom_chips", "situation_chips")               # 직접 입력 칩 글자도 연락처만 찾음 (01/02 B-26)
 
 
 class PreviewReq(BaseModel):
@@ -84,6 +85,9 @@ def pii_warnings(exp: dict, official: dict | None) -> list[dict]:
     for f in NOTE_FIELDS:
         for chip, note in (exp.get(f) or {}).items():
             out += [{"field": f, "chip": chip, "pattern": x["type"]} for x in pii.find(note)]
+    for f in CHIP_FIELDS:
+        for chip in exp.get(f) or []:
+            out += [{"field": f, "chip": chip, "pattern": x["type"]} for x in pii.find(chip)]
     return out
 
 

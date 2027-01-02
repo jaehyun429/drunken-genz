@@ -22,6 +22,7 @@ def test_page_shows_info_two_reviews_two_qa_and_pages_by_group(env):
     client, _ = env
     t = tok(); me = user(); asker = user()
     aid = activity(f"창업캠프{t}")
+    run(_sql("update official_activity set url = 'https://example.com/camp' where id = $1", aid))   # 01/02 S-07
     cards = [card(activity_name=f"창업캠프{t}", official=aid)[0] for _ in range(5)]
     card(activity_name=f"창업캠프{t}", official=aid, uid=me)                         # 내 카드: 세기만 하고 후기에는 안 나옴
     card(activity_name=f"창업캠프{t}", official=aid, visibility="private")           # 비공개: 안 셈
@@ -33,10 +34,11 @@ def test_page_shows_info_two_reviews_two_qa_and_pages_by_group(env):
         run(_sql("insert into qa_curious (qa_id, user_id) values ($1,$2)", waiting, who))
     got = page(client, me, aid)
     assert got["activity"] == {"id": str(aid), "name": f"창업캠프{t}", "organizer": "주최", "genre": "경영·마케팅", "type": None,
-                               "experience_count": 6}
+                               "url": "https://example.com/camp", "experience_count": 6}
     assert got["few"] is False and got["saved"] is False and got["notify"] is False
     assert got["reviews"]["total"] == 5 and got["reviews"]["next_cursor"] is None
     assert [c["experience_id"] for c in got["reviews"]["items"]] == [str(cards[4]), str(cards[3])], "최신 공개 순으로 2개"
+    assert got["reviews"]["items"][0]["official_activity"]["id"] == str(aid), "카드에 공식 활동 id (01/02 B-21)"
     assert got["qa"]["total"] == 3 and [q["id"] for q in got["qa"]["items"]] == [str(waiting), str(third)], \
         "나도 궁금해요 많은 순, 같으면 최신순 (ACT-01-⑤). 답변이 있다고 앞에 오지 않는다"
     assert got["qa"]["items"][0]["experience_id"] == str(cards[0]) and "asker_id" not in got["qa"]["items"][0]

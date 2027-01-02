@@ -63,6 +63,30 @@ def test_app_writes_own_experience_but_not_locked_columns():
     run(go())
 
 
+def test_0102_type_etc_app_made_id_and_default_visibility():
+    """01/02 기획 회의: 유형 '기타', 기록 id 를 앱이 만들어 보냄(B-03), 기본 공개 범위(SET-02)."""
+    async def go():
+        conn = await asyncpg.connect(DB)
+        me = await _user(conn)
+        eid = uuid.uuid4()
+        ins = ("insert into experience (id, activity_name, genre, role, period_start, did_chips, type) "
+               "values ($1, '편의점 알바', '서비스·응대', '야간 근무', '2026-01', '{판매}', '기타') returning id")
+        assert await as_app(conn, me, ins, eid, fetch="fetchval") == eid
+        with pytest.raises(asyncpg.UniqueViolationError):          # 응답이 끊겨 다시 보내도 하나만
+            await as_app(conn, me, ins, eid, fetch="execute")
+        assert "'기타'" in await conn.fetchval("select pg_get_constraintdef(oid) from pg_constraint where conname = 'official_activity_type_check'")
+        await as_app(conn, me, "insert into profile (nickname, default_visibility) values ($1, 'anonymous')",
+                     f"u{uuid.uuid4().hex[:8]}", fetch="execute")
+        assert await as_app(conn, me, "update profile set default_visibility = null where user_id = $1 returning default_visibility",
+                            me, fetch="fetchval") is None            # null = 기록마다 묻기
+        with pytest.raises(asyncpg.CheckViolationError):
+            await as_app(conn, me, "update profile set default_visibility = 'public' where user_id = $1", me, fetch="execute")
+        with pytest.raises(asyncpg.CheckViolationError):
+            await conn.execute("insert into official_activity (name, url) values ($1, 'http://x.com')", f"활동{uuid.uuid4().hex[:6]}")
+        await conn.close()
+    run(go())
+
+
 def test_updated_at_is_the_version():
     async def go():
         conn = await asyncpg.connect(DB)
@@ -89,7 +113,7 @@ def test_updated_at_is_the_version():
     ("activity_name", "'가'"),
     ("one_liner", f"'{'x' * 101}'"),
     ("genre", "'알바'"),                                     # 분야 9개 밖
-    ("type", "'여행'"),                                      # 유형 7개 밖
+    ("type", "'여행'"),                                      # 유형 8개 밖
     ("official_period", "0"),                                # 기수 1~99 (12/7 회의: 0·음수는 아예 안 들어가게)
     ("official_period", "-1"),
     ("official_period", "100"),
@@ -114,13 +138,19 @@ def test_experience_log_only_on_my_in_progress_experience():
         mine = (await as_app(conn, me, EXP, "in_progress"))["id"]
         done = (await as_app(conn, me, EXP, "done"))["id"]
         theirs = (await as_app(conn, other, EXP, "in_progress"))["id"]
-        ins = ("insert into experience_log (id, experience_id, situation_chips, emotion_chips, one_liner) "
-               "values ($1, $2, '{바쁨}', '{뿌듯}', '오늘은 손님이 많았다')")
+        ins = ("insert into experience_log (id, experience_id, did_chips, custom_chips, situation_chips, emotion_chips, one_liner) "
+               "values ($1, $2, '{판매}', '{재고 정리}', '{바쁨}', '{뿌듯}', '오늘은 손님이 많았다')")
         log_id = uuid.uuid4()
         await as_app(conn, me, ins, log_id, mine, fetch="execute")
-        with pytest.raises(asyncpg.CheckViolationError):           # 회차 감정 칩은 딱 1개
-            await conn.execute("insert into experience_log (id, experience_id, user_id, situation_chips, emotion_chips) "
-                               "values ($1, $2, $3, '{바쁨}', '{뿌듯,지침}')", uuid.uuid4(), mine, me)
+        # 01/02: 한 일 칸(앱이 씀), 감정은 선택 0~2개. 예전 회차처럼 한 일 0개도 DB 는 받음 (1개 이상은 앱이 검사)
+        assert await as_app(conn, me, "update experience_log set did_chips = '{판매,계산}', emotion_chips = '{}' "
+                                      "where id = $1 returning cardinality(did_chips)", log_id, fetch="fetchval") == 2
+        await as_app(conn, me, "insert into experience_log (id, experience_id, situation_chips, emotion_chips) "
+                               "values ($1, $2, '{바쁨}', '{뿌듯,지침}')", uuid.uuid4(), mine, fetch="execute")
+        for col, val in [("emotion_chips", "'{a,b,c}'"), ("did_chips", "'{a,b,c,d}'"), ("custom_chips", "'{a,b,c,d}'")]:
+            with pytest.raises(asyncpg.CheckViolationError):
+                await conn.execute(f"insert into experience_log (id, experience_id, user_id, situation_chips, {col}) "
+                                   f"values ($1, $2, $3, '{{바쁨}}', {val})", uuid.uuid4(), mine, me)
         with pytest.raises(asyncpg.UniqueViolationError):          # 앱이 같은 id 로 다시 보내도 하나만
             await as_app(conn, me, ins, log_id, mine, fetch="execute")
         for eid in (done, theirs):                                 # 끝난 활동, 남의 경험

@@ -65,7 +65,7 @@ def to_public_card(row, viewer: uuid.UUID) -> dict | None:
     if not (isinstance(official, dict) and official.get("name")):
         official = None
     else:
-        official = {"name": official["name"], "verified": bool(official.get("verified", False))}
+        official = {"id": official.get("id"), "name": official["name"], "verified": bool(official.get("verified", False))}
     card = {
         "experience_id": str(row["experience_id"]),
         "activity_name": snap.get("activity_name"),

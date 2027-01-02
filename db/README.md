@@ -20,6 +20,7 @@ API 명세 v0.2 + 레포 CLAUDE.md(11/10 회의 반영)를 SQL 로 옮긴 것.
 | `012_jaehyun_saved_activity.sql` | 로컬 + Supabase | **활동 담기** `saved_activity`(POL-28, 앱은 내 것 읽기만) + 알림 종류 `activity_new` (`notification_type_check` 교체). 010 뒤에. 여러 번 돌려도 됨 |
 | `013_soyun_nickname_chars.sql` | 로컬 + Supabase | 닉네임 띄어쓰기·영문 대문자 불가 `profile_nickname_chars` (지은 1/2). 012 뒤에. 여러 번 돌려도 됨. 적용 전 확인 쿼리는 파일 위에. **Supabase 에는 아직 적용 안 함** |
 | `014_jaehyun_help_save.sql` | 로컬 + Supabase | **도움이 됐어요 = 담기** (POL-36). `reaction` 에 `id`, 담은 시각 `helped_at`, 이유 `reason_chip`·`reason_text`·`reason_at`. 예전 '도움이 됐어요' 행은 담은 것으로 채움. 012 뒤에 (013 은 소윤 닉네임 규칙, 순서 상관없음). 여러 번 돌려도 됨 |
+| `015_soyun_0102_record.sql` | 로컬 + Supabase | **01/02 기획 회의**: 회차 `did_chips`·`custom_chips` + 감정 0~2개, 유형 `기타`(기록·공식 활동), 기록 `id` 앱이 보내도 됨, `official_activity.url`, `profile.default_visibility`. 013 뒤에(013 이 없어도 돌아감). 여러 번 돌려도 됨 |
 | `apply_local.sh` | 맥 | Docker 로 pgvector Postgres 띄우고 위 순서대로 적용 (포트 54329) |
 
 11/10 회의로 바뀐 것: `question.experience_id` 는 nullable + `on delete set null` (경험 삭제돼도 담은 질문 유지, 안 담은 건 트리거로 삭제), `source_activity_name`·`axis`·`done_experience_id`·`done_dismissed` 추가, `question_batch` 에 `trigger`(save/user)·`failure_reason`(connection/model)·`attempts` 추가.
