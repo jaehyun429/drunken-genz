@@ -25,18 +25,18 @@ def fq(type, axis, text, source="한 줄"):
 # 처음 생성에 모델이 내는 후보. 더 적어보기 1 + 해볼 것 2 + 상상해보기 3 (그 가운데 하나는 금지 13 에 걸린다)
 FIRST = [
     fq("write_more", "gap_result", "그 뒤로 어떻게 됐나요?", ""),
-    fq("try_next", "method", "다음 회의 때 첫 5분 안에 한마디만 꺼내볼까요?", "협업 조율 보강글"),
-    fq("imagine", "situation", "그때 역할을 먼저 정했다면 어땠을까요?"),
-    fq("imagine", "situation", "단골 이름 외우기 시작하지 않았다면 어땠을까요?"),
-    fq("try_next", "role", "다음엔 발표를 맡는 역할에 지원해보면 어떨까요?", "교환학생"),
-    fq("imagine", "external", "만약 준비 기간이 한 주 더 있었다면 어땠을까요?"),
+    fq("try_next", "method", "다음 회의 때 첫 5분 안에 한마디만 꺼내본다면 무엇부터 하고 싶나요?", "협업 조율 보강글"),
+    fq("imagine", "situation", "그때 역할을 먼저 정했다면 무엇을 먼저 했을까요?"),
+    fq("imagine", "situation", "단골 이름 외우기 시작하지 않았다면 무엇을 먼저 했을까요?"),
+    fq("try_next", "role", "다음엔 발표를 맡는 역할에 지원해본다면 무엇부터 하고 싶나요?", "교환학생"),
+    fq("imagine", "external", "만약 준비 기간이 한 주 더 있었다면 무엇을 먼저 했을까요?"),
 ]
 # 다시 만들기에서 모델이 내는 새 후보
 SECOND = [
-    fq("try_next", "scale", "다음엔 여럿이 하는 팀 과제로 해보면 어떨까요?", "협업 조율"),
-    fq("imagine", "external", "만약 수업이 대면이었다면 어땠을까요?"),
-    fq("try_next", "did", "다음엔 발표 대본도 직접 써보면 어떨까요?", "조사·리서치"),
-    fq("imagine", "external", "만약 학기가 한 달 더 길었다면 어땠을까요?"),
+    fq("try_next", "scale", "다음엔 여럿이 하는 팀 과제로 해본다면 무엇부터 하고 싶나요?", "협업 조율"),
+    fq("imagine", "external", "만약 수업이 대면이었다면 무엇을 먼저 했을까요?"),
+    fq("try_next", "did", "다음엔 발표 대본도 직접 써본다면 무엇부터 하고 싶나요?", "조사·리서치"),
+    fq("imagine", "external", "만약 학기가 한 달 더 길었다면 무엇을 먼저 했을까요?"),
 ]
 HOOK = {"X-Webhook-Secret": "s3cret"}
 
@@ -159,7 +159,7 @@ def test_regenerate_avoids_shown_questions_keeps_saved_and_limits_per_24h(env):
     assert batch["generation"] == 2 and batch["status"] == "done" and not batch["no_new"]
     assert fake.calls == 2, "같은 기록이어도 저장된 질문을 다시 쓰지 않고 새로 만든다"
     shown = fake.users[1].split("## 이전에 보여준 질문 (다시 내지 않는다)\n")[1]
-    assert "- 다음 회의 때 첫 5분 안에 한마디만 꺼내볼까요?" in shown and "- 그때 역할을 먼저 정했다면 어땠을까요?" in shown
+    assert "- 다음 회의 때 첫 5분 안에 한마디만 꺼내본다면 무엇부터 하고 싶나요?" in shown and "- 그때 역할을 먼저 정했다면 무엇을 먼저 했을까요?" in shown
     assert "그 뒤로 어떻게 됐나요?" not in shown
     qs = asyncio.run(_questions(eid))
     saved = [q for q in qs if q["saved"]]
@@ -173,13 +173,13 @@ def test_regenerate_avoids_shown_questions_keeps_saved_and_limits_per_24h(env):
     assert r.json()["error"]["details"] == {"limit": 1, "window_hours": 24}
     # 24시간이 지나면 다시 된다 (자정 기준이 아니다)
     asyncio.run(_sql("update question_batch set created_at = created_at - interval '25 hours' where experience_id = $1", eid))
-    fake.queue = [[fq("try_next", "field", "다음엔 다른 나라 학교에도 지원해보면 어떨까요?", "교환학생"),
-                   fq("imagine", "external", "만약 기숙사가 학교 안에 있었다면 어땠을까요?")]]
+    fake.queue = [[fq("try_next", "field", "다음엔 다른 나라 학교에도 지원해본다면 무엇부터 하고 싶나요?", "교환학생"),
+                   fq("imagine", "external", "만약 기숙사가 학교 안에 있었다면 무엇을 먼저 했을까요?")]]
     r = client.post("/v1/questions/regenerate", headers=bearer(uid), json={"experience_id": str(eid)})
     assert r.status_code == 202, r.text
     assert asyncio.run(_wait_batch(eid))["generation"] == 3
     # 지워진 1번째 생성의 질문도 '이전에 보여준 질문'에 계속 남는다
-    assert "- 그때 역할을 먼저 정했다면 어땠을까요?" in fake.users[-2] + fake.users[-1]
+    assert "- 그때 역할을 먼저 정했다면 무엇을 먼저 했을까요?" in fake.users[-2] + fake.users[-1]
 
     # 남의 경험은 404
     r = client.post("/v1/questions/regenerate", headers=bearer(uuid.uuid4()), json={"experience_id": str(eid)})
@@ -215,8 +215,8 @@ def test_regenerate_with_fewer_new_candidates_shows_only_the_new_ones(env):
     assert batch["status"] == "done" and not batch["no_new"]
     qs = asyncio.run(_questions(eid))
     assert [(q["type"], q["text"]) for q in qs] == [("write_more", "그 뒤로 어떻게 됐나요?"),
-                                                    ("imagine", "만약 준비 기간이 한 주 더 있었다면 어땠을까요?")]
-    assert json.loads(batch["shown_texts"]) == ["만약 준비 기간이 한 주 더 있었다면 어땠을까요?"]
+                                                    ("imagine", "만약 준비 기간이 한 주 더 있었다면 무엇을 먼저 했을까요?")]
+    assert json.loads(batch["shown_texts"]) == ["만약 준비 기간이 한 주 더 있었다면 무엇을 먼저 했을까요?"]
 
 
 def test_answering_write_more_stores_the_line_and_earns_one_regeneration(env):
@@ -251,10 +251,10 @@ def test_answering_write_more_stores_the_line_and_earns_one_regeneration(env):
     assert client.post("/v1/questions/regenerate", headers=bearer(uid), json={"experience_id": str(eid)}).status_code == 202
     assert asyncio.run(_wait_batch(eid))["generation"] == 2
     fake.queue = [[fq("write_more", "gap_result", "그래서 무엇을 배웠나요?", ""), fq("write_more", "gap_action", "그때 어떤 일을 직접 했나요?", ""),
-                   fq("try_next", "field", "다음엔 다른 나라 학교에도 지원해보면 어떨까요?", "교환학생"),
-                   fq("imagine", "external", "만약 기숙사가 학교 안에 있었다면 어땠을까요?"),
-                   fq("try_next", "autonomy", "다음엔 일정을 직접 짜보면 어떨까요?", "조사·리서치"),
-                   fq("imagine", "external", "만약 같은 과 친구가 함께 갔다면 어땠을까요?")]]
+                   fq("try_next", "field", "다음엔 다른 나라 학교에도 지원해본다면 무엇부터 하고 싶나요?", "교환학생"),
+                   fq("imagine", "external", "만약 기숙사가 학교 안에 있었다면 무엇을 먼저 했을까요?"),
+                   fq("try_next", "autonomy", "다음엔 일정을 직접 짜본다면 무엇부터 하고 싶나요?", "조사·리서치"),
+                   fq("imagine", "external", "만약 같은 과 친구가 함께 갔다면 무엇을 먼저 했을까요?")]]
     r = client.post("/v1/questions/regenerate", headers=bearer(uid), json={"experience_id": str(eid)})
     assert r.status_code == 202, r.text
     assert asyncio.run(_wait_batch(eid))["generation"] == 3

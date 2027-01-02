@@ -11,6 +11,7 @@
    - similar 는 공개 경험이 많은 순으로 ACTIVITY_SIMILAR_MAX 개
    - 경로(POL-30)는 어떤 데이터로 만드는지 미결이라 안 만든다"""
 from __future__ import annotations
+import json
 import uuid
 
 import asyncpg
@@ -34,6 +35,17 @@ async def _activity(conn: asyncpg.Connection, activity_id: uuid.UUID):
     return row
 
 
+def _chips(did, situations, conditions) -> set[str]:
+    """후기 순서를 정할 때 견주는 칩 (POL-38). 조건은 '규모=혼자' 꼴로 항목 이름까지 같아야 겹친 것으로 본다."""
+    if isinstance(conditions, str):
+        try:
+            conditions = json.loads(conditions)
+        except ValueError:
+            conditions = None
+    cond = {f"{k}={v}" for k, v in conditions.items() if isinstance(v, str) and v} if isinstance(conditions, dict) else set()
+    return set(did or []) | set(real_situations(situations)) | cond
+
+
 async def _reviews(conn: asyncpg.Connection, viewer: uuid.UUID, activity_id: uuid.UUID) -> list[dict]:
     qa_count = qa_count_sql() if await has_qa_table(conn) else "0"
     rows = await conn.fetch(
@@ -41,17 +53,17 @@ async def _reviews(conn: asyncpg.Connection, viewer: uuid.UUID, activity_id: uui
         f"  {qa_count} as qa_count "
         f"from experience_public p where {_OF_ACTIVITY} and p.user_id <> $2 and not {BLOCKED_SQL} "
         "  and p.published_at is not null order by p.published_at desc, p.experience_id desc", str(activity_id), viewer)
-    # 내 기록과 칩이 많이 겹치는 순, 같으면 최신 공개 순 (POL-38, 01/01 지은: 칩끼리만 비교).
-    # 견주는 칩은 한 일과 상황. 내 쪽은 내 기록 전체 (기록이 한두 개일 때 순서가 덜 흔들린다). 내 기록이 없으면 최신순 그대로
-    mine: set[str] = set()
-    for e in await conn.fetch("select did_chips, situation_chips from experience where user_id = $1", viewer):
-        mine.update(e["did_chips"] or [])
-        mine.update(real_situations(e["situation_chips"]))
+    # 내 기록과 비슷한 순 (POL-38, 1/1). 견주는 칩은 한 일, 기억에 남는 상황, 조건. AI 는 쓰지 않는다.
+    # 후기의 점수 = 내 기록과 하나씩 견줘 가장 많이 겹친 기록의 겹친 칩 수. 같으면 최신순.
+    # 내 기록이 없거나 겹치는 칩이 하나도 없으면 전체 최신순 그대로. 견주는 내 기록은 전체다 (명세가 개발에 맡긴 것)
+    mine = [_chips(e["did_chips"], e["situation_chips"], e["conditions"])
+            for e in await conn.fetch("select did_chips, situation_chips, conditions from experience where user_id = $1", viewer)]
     if mine:
-        def overlap(r) -> int:
+        def score(r) -> int:
             snap = snapshot_of(r) or {}
-            return len(mine & (set(snap.get("did_chips") or []) | set(real_situations(snap.get("situation_chips")))))
-        rows = sorted(rows, key=overlap, reverse=True)     # 안정 정렬이라 같은 점수는 최신순이 남는다
+            theirs = _chips(snap.get("did_chips"), snap.get("situation_chips"), snap.get("conditions"))
+            return max(len(m & theirs) for m in mine)
+        rows = sorted(rows, key=score, reverse=True)     # 안정 정렬이라 같은 점수는 최신순이 남는다
     return [c for c in (to_public_card(r, viewer) for r in rows) if c is not None]
 
 

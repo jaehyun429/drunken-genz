@@ -13,7 +13,7 @@ QUESTION_COUNT = 4               # 경험 하나당 4개 고정. 더 적어보�
                                  # TODO(기획): 모델이 4개를 못 채우면 있는 만큼만 저장한다
 QUESTION_WRITE_MORE_MAX = 2      # 더 적어보기 최대. 빈 칸 우선순위는 schemas.AXES_WRITE_MORE 순서
 QUESTION_CANDIDATE_MAX = 10      # 모델이 낸 후보 가운데 걸러낸 뒤 들고 있는 수. 여기서 4개를 고른다 (generate.compose)
-QUESTION_TEXT_MAX = 40           # 한 문장 길이 상한. 넘으면 버림. TODO(기획): PRD 7.2 의 [제안 수치]. 확정 전
+QUESTION_TEXT_MAX = 60           # 한 문장 길이 상한. 넘으면 버림. PRD 7.2 (1/1 개정: 60자 이내, 50자 안팎 권장. 그 전에는 40)
 QUESTION_ANSWER_MAX = 80         # 더 적어보기 답 한 줄 (기능명세서 14.1). db/003 의 check 와 같은 값
 QUESTION_DONE_ANSWER_MAX = 80    # '이미 해봤어요' 답 (question.done_answer, 앱이 직접 씀). TODO(기획): 길이. db/011 의 check 와 같은 값
 QUESTION_REGEN_PER_WINDOW = 1    # 사용자 재생성: 기록당 24시간에 1번
@@ -43,12 +43,15 @@ LLM_FALLBACK_BETA = "server-side-fallback-2026-07-01"   # 거절 시 서버가 �
 LLM_RETRY_BACKOFF_S = (1.0, 2.0) # 1차 실패 후 1초, 2차 실패 후 2초
 QUESTION_DEDUPE_SIMILARITY = 0.5 # 문자 2-gram 자카드. 이상이면 겹치는 질문으로 보고 뒤의 것을 버림. 이전에 보여준 질문과 견줄 때도 같은 값
 QUESTION_REASK_MAX = 1           # 걸러낸 뒤 4개가 안 되거나 해볼 것·상상해보기 중 하나가 없으면 다시 묻는 횟수. 재생성 횟수에 안 셈
-QUESTION_REASK_PROMPT = "question_reask_v2"   # 다시 물을 때 사용자 메시지 뒤에 붙이는 글
+QUESTION_REASK_PROMPT = "question_reask_v3"   # 다시 물을 때 사용자 메시지 뒤에 붙이는 글
 QUESTION_SOURCE_SNAP_SIMILARITY = 0.6  # 출처가 기록에 없는 글자면(오타 등) 이 이상 닮은 칩·문장으로 바꾼다. 문자 2-gram 자카드
-QUESTION_PROMPT = "question_v8"  # app/llm/prompts/<이름>.md. v8 (12/28) = v7 + 같은 분야에서 아직 고르지 않은 한 일을 해볼 것 재료로 (PRD 7.2 재료 2). 되돌리려면 "question_v7"
+QUESTION_PROMPT = "question_v9"  # app/llm/prompts/<이름>.md. v9 (1/2) = v8 에서 정해진 문장 틀을 빼고 열린 질문으로, 60자 (PRD 7.2 1/1 개정). 되돌리려면 "question_v8", QUESTION_REASK_PROMPT "question_reask_v2", QUESTION_TEXT_MAX 40, QUESTION_CLOSED_ENDINGS ()
 # 질문 끝맺음. 프롬프트의 문장 틀과 짝이다. PRD 7.2 문장 틀이 전부 "요?"로 끝난다 (v3 로 되돌리면 r"\?$").
 # 문장 틀 자체("다음엔 ~해보면 어떨까요?")는 프롬프트로만 맞춘다. 필터는 끝맺음만 본다
 QUESTION_ENDING = r"요\?$"
+# 끝맺음으로 버리는 꼴 (PRD 7.2 문장 쓰는 법, 1/1). 해볼 것: 할 일을 정해서 권하는 꼴. 상상해보기: "~다면 어땠을까요?"로만 끝남
+QUESTION_CLOSED_ENDINGS = {"try_next": r"(볼까요|보면 어떨까요|건 어떨까요|것은 어떨까요|는 게 어떨까요)\?$",
+                           "imagine": r"(다면|라면|더라면|으면),? ?(과연 )?(어땠을까요|어떨까요)\?$"}
 
 # 주기 점검 (DB 웹훅은 실패해도 재전송이 없어서 서버가 빈 곳을 채움)
 SWEEP_INTERVAL_S = 300           # 5분마다

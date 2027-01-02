@@ -33,6 +33,7 @@ VARIANTS = {            # 이름: (프롬프트 파일, 길이 상한, 먼저 �
     "v7": ("question_v7", 40, True, 1),
     "v7raw": ("question_v7", 40, True, 0),
     "v8": ("question_v8", 40, True, 1),      # 12/28: v7 + 같은 분야에서 아직 고르지 않은 한 일을 해볼 것 재료로 (PRD 7.2 재료 2)
+    "v9": ("question_v9", 60, True, 1),      # 1/2: v8 에서 정해진 문장 틀을 빼고 열린 질문으로, 60자 (PRD 7.2 1/1 개정)
 }
 LABEL = {"write_more": "더 적어보기", "try_next": "해볼 것", "imagine": "상상해보기"}
 RAW: list[str] = []            # 이번 판에서 모델이 돌려준 원문 (실패했을 때 보고서에 싣는다)

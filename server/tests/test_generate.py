@@ -17,11 +17,11 @@ def q(text, type="try_next", axis="did", source="고객 응대"):
     return {"type": type, "axis": axis, "text": text, "source": source, "done_experience_id": None}
 
 
-T1 = q("다음엔 손님과 나눈 대화도 적어보면 어떨까요?")
-T2 = q("다음엔 메뉴를 짜는 일도 맡아보면 어떨까요?", source="판매")
-T3 = q("다음엔 여럿이 일하는 매장에서 해보면 어떨까요?", axis="scale", source="바리스타")
-I1 = q("만약 결과가 숫자로 평가되지 않았다면 어땠을까요?", type="imagine", axis="situation", source="결과가 숫자로 평가됬다")
-I2 = q("만약 손님이 적은 시간대였다면 어땠을까요?", type="imagine", axis="external", source="한 줄")
+T1 = q("다음엔 손님과 나눈 대화도 적어본다면 무엇부터 하고 싶나요?")
+T2 = q("다음엔 메뉴를 짜는 일도 맡아본다면 무엇부터 하고 싶나요?", source="판매")
+T3 = q("다음엔 여럿이 일하는 매장에서 해본다면 무엇부터 하고 싶나요?", axis="scale", source="바리스타")
+I1 = q("만약 결과가 숫자로 평가되지 않았다면 무엇을 먼저 했을까요?", type="imagine", axis="situation", source="결과가 숫자로 평가됬다")
+I2 = q("만약 손님이 적은 시간대였다면 무엇을 먼저 했을까요?", type="imagine", axis="external", source="한 줄")
 BAD = q("사장님이 매출이 아닌 다른 주제를 꺼냈다면, 지치는 느낌이 덜했을까요?", type="imagine", axis="external", source="한 줄")
 W_ACTION = q("그때 어떤 일을 직접 했나요?", type="write_more", axis="gap_action", source="")
 W_RESULT = q("그 뒤로 어떻게 됐나요?", type="write_more", axis="gap_result", source="아무 말")
@@ -137,7 +137,7 @@ def test_reasks_once_for_the_missing_kinds_and_fills_to_four(monkeypatch):
 
 
 def test_reasks_when_four_candidates_have_no_imagine(monkeypatch):
-    more_try = q("다음엔 발표를 맡는 역할에 지원해보면 어떨까요?", axis="role", source="바리스타")
+    more_try = q("다음엔 발표를 맡는 역할에 지원해본다면 무엇부터 하고 싶나요?", axis="role", source="바리스타")
     fake, out = run(monkeypatch, [T1, T2, T3, more_try], [I1])
     assert out.reasks == 1 and "imagine(상상해보기) 1개" in fake.users[1] and "try_next" not in fake.users[1].split("## 다시 요청")[1].split("###")[0]
     assert [x.type for x in out.questions] == ["try_next", "try_next", "try_next", "imagine"]
@@ -161,7 +161,7 @@ def test_reask_answer_that_rewords_a_dropped_question_is_dropped(monkeypatch):
 def test_reask_may_fix_a_question_dropped_for_format_tone_or_length(monkeypatch):
     no_source = {**I1, "source": ""}
     casual = {**I2, "text": "만약 손님이 적은 시간대였다면 어땠을지 궁금해."}
-    long = {**T2, "text": "다음엔 판매만 하지 말고 계절마다 바뀌는 메뉴를 짜는 일도 한번 직접 맡아보면 어떨까요?"}
+    long = {**T2, "text": "다음엔 판매만 하지 말고 계절마다 바뀌는 메뉴를 짜는 일도 한번 직접 맡아본다면 어떤 메뉴부터 무엇을 기준으로 골라보고 싶나요?"}
     assert len(long["text"]) > QUESTION_TEXT_MAX
     fake, out = run(monkeypatch, [T1, no_source, casual, long], [I1, I2, T2])
     assert filters.TONE in fake.users[1] and f"{QUESTION_TEXT_MAX}자 초과" in fake.users[1]
@@ -199,7 +199,7 @@ def test_source_is_matched_to_the_record(monkeypatch):
 # --- 다시 만들기 (PRD 7.2 재생성) ------------------------------------------
 
 def test_regeneration_drops_questions_shown_before(monkeypatch):
-    shown_again = q("다음엔 손님과 나눈 대화도 꼭 적어보면 어떨까요?")
+    shown_again = q("다음엔 손님과 나눈 대화도 꼭 적어본다면 무엇부터 하고 싶나요?")
     fake, out = run(monkeypatch, [shown_again, I1, T2, I2, T3], previous=[T1["text"]])
     assert "## 이전에 보여준 질문 (다시 내지 않는다)" in fake.users[0] and f"- {T1['text']}" in fake.users[0]
     assert texts(out) == [I1["text"], T2["text"], I2["text"], T3["text"]] and not out.no_new and out.reasks == 0
@@ -235,8 +235,8 @@ def test_same_fact_drop_triggers_a_reask(monkeypatch):
                         did_chips=["판매", "고객 응대"], conditions={"규모": "혼자"}, situation_chips=["혼자 결정해야 했다"],
                         one_liner="새벽에 취객 상대하는 법을 배웠다.")
     first = [q("혼자 근무가 아니라 둘이 함께였다면 응대가 달라졌을까요?", axis="scale", source="규모=혼자"),
-             q("만약 혼자 결정해야 하는 상황이 아니라면 어땠을까요?", type="imagine", axis="situation", source="혼자 결정해야 했다")]
-    second = [q("다음엔 발주도 맡아보면 어떨까요?", source="판매")]
+             q("만약 혼자 결정해야 하는 상황이 아니라면 무엇을 먼저 했을까요?", type="imagine", axis="situation", source="혼자 결정해야 했다")]
+    second = [q("다음엔 발주도 맡아본다면 무엇부터 하고 싶나요?", source="판매")]
     fake, out = run(monkeypatch, first, second, e=e)
     assert out.reasks == 1 and "같은 사실을 두 번 물음" in fake.users[1]
     # 둘 다 그 종류의 하나뿐이라 상상해보기를 남기고, 해볼 것을 다시 받는다
@@ -246,8 +246,8 @@ def test_same_fact_drop_triggers_a_reask(monkeypatch):
 
 def test_compose_puts_unpicked_chip_questions_behind_other_try_next():
     """고르지 않은 한 일 칩에서 나온 해볼 것은 해볼 것 자리가 남을 때만 나간다 (v8, 12/28)."""
-    chip = GeneratedQuestion(type="try_next", axis="did", text="다음엔 교안 준비까지 맡아보면 어떨까요?", source="교안 준비")
-    own = GeneratedQuestion(type="try_next", axis="did", text="다음엔 첫 시간을 놀이로 시작해보면 어떨까요?", source="한 명은 끝까지 마음을 안 열었음")
+    chip = GeneratedQuestion(type="try_next", axis="did", text="다음엔 교안 준비까지 맡아본다면 무엇부터 하고 싶나요?", source="교안 준비")
+    own = GeneratedQuestion(type="try_next", axis="did", text="다음엔 첫 시간을 놀이로 시작해본다면 무엇부터 하고 싶나요?", source="한 명은 끝까지 마음을 안 열었음")
     more = [G("write_more", "gap_action", 1), G("write_more", "gap_result", 2)]
     im = [G("imagine", "situation", 1), G("imagine", "external", 2)]
     out = gen.compose(more + [chip, own] + im, ["교안 준비", "개별 지도"])
