@@ -2,7 +2,7 @@
 import { router, type Href } from 'expo-router';
 
 import { SessionPanel } from '@/auth/SessionPanel';
-import { ButtonRow, Header, ListRow, Screen, ScreenScroll, Section, Txt } from '@/components';
+import { Header, ListRow, Screen, ScreenScroll, Section, Stack, Txt } from '@/components';
 
 import { useSettings } from '../useSettings';
 
@@ -17,7 +17,11 @@ export function SettingsScreen() {
     <Screen>
       <Header title="설정" onBack={back} />
       <ScreenScroll gap={6}>
-        <ListRow icon="bell" title="알림 설정" accessibilityLabel="알림 설정" onPress={a.openNotifications} />
+        <Stack gap={2}>
+          {a.menu.map((m) => (
+            <ListRow key={m.label} icon={m.icon} title={m.label} accessibilityLabel={m.label} onPress={m.open} />
+          ))}
+        </Stack>
         {a.policies.length ? (
           <Section title="약관과 정책">
             {a.policies.map((p) => (
@@ -26,14 +30,7 @@ export function SettingsScreen() {
           </Section>
         ) : null}
         {a.linkError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.linkError}</Txt> : null}
-        {/* TODO(기획): 계정 — 이메일 바꾸기 */}
-        <Section title="계정">
-          {a.signedIn ? <ButtonRow secondary={{ label: a.signingOut ? '로그아웃하는 중…' : '로그아웃', disabled: a.signingOut, onPress: a.signOut }} /> : null}
-          {a.canDeleteAccount ? <ListRow title="계정 삭제" detail="삭제를 요청하는 페이지가 열려요" accessibilityLabel="계정 삭제" onPress={() => !a.deleting && a.deleteAccount()} /> : null}
-          {a.deleteError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.deleteError}</Txt> : null}
-          {a.error ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.error}</Txt> : null}
-          <Txt variant="detailM" color="secondary">앱 버전 {a.version}</Txt>
-        </Section>
+        <Txt variant="detailM" color="secondary">앱 버전 {a.version}</Txt>
         {__DEV__ ? (
           <Section title="개발용">
             <SessionPanel />

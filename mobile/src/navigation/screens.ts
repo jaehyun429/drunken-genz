@@ -40,6 +40,7 @@ export type ScreenKey =
   | 'analysis'
   | 'notifications'
   | 'settings'
+  | 'settingsAccount'
   | 'settingsNotifications'
   | 'settingsReminder'
   | 'search'
@@ -412,8 +413,16 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
   },
   settings: {
     specId: '❓', name: '설정', route: '/settings', presentation: 'push',
-    data: [{ via: 'DB', detail: '로그아웃 시 이 기기 push_device delete (N7) · 계정 TODO(기획)' }],
-    exits: [{ label: '알림 설정', to: 'settingsNotifications' }],
+    data: [{ via: 'local', detail: '메뉴만 · 약관·처리방침은 웹 주소가 있을 때만 (constants/links.ts)' }],
+    exits: [
+      { label: '알림 설정', to: 'settingsNotifications' },
+      { label: '계정', to: 'settingsAccount' },
+    ],
+  },
+  settingsAccount: {
+    specId: 'SET-01', name: '계정', route: '/settings/account', presentation: 'push',
+    data: [{ via: 'DB', detail: '로그아웃 시 이 기기 push_device delete (N7) · 회원 탈퇴는 repos.account.canDelete 일 때만 (B-28)' }],
+    exits: [BACK],
   },
   settingsNotifications: {
     specId: '❓', name: '알림 설정', route: '/settings/notifications', presentation: 'push',
