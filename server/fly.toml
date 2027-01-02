@@ -1,0 +1,31 @@
+# Fly.io 에 올릴 때 (이슈 #43). server 폴더에서 fly launch --no-deploy --copy-config 뒤 fly secrets set … → fly deploy
+# app 이름과 지역은 fly launch 가 물어본다. 지역은 Supabase 프로젝트와 가까운 곳 (서울이면 nrt 도쿄)
+app = "genz-server"
+primary_region = "nrt"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  EMBED_BACKEND = "openai"
+  QUESTION_SWEEP = "true"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # 늘 한 대만 켜 둔다. 잠들면 DB 웹훅과 1분 작업(알림, 리마인드)이 멈추고, 두 대면 겹쳐 돈다
+  auto_stop_machines = "off"
+  auto_start_machines = false
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/v1/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

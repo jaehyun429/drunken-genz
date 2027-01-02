@@ -103,6 +103,21 @@ LLM_EFFORT=high .venv/bin/python -m scripts.question_lab --only v7       # 생�
 - 환경변수: `EXPO_PUSH_URL`(기본 Expo 주소), `EXPO_ACCESS_TOKEN`(Expo 에서 push security 를 켰을 때만)
 - 아직 안 한 것: 오전 9시 관련 경험 알림, 리마인드. 실제 Expo 로는 한 번도 안 보내 봤다 (테스트는 가짜 Expo)
 
+## 상시 배포 (이슈 #43, 준비만 해 둠)
+
+맥 대신 늘 켜진 작은 서버에 올리기 위한 파일이다. 아직 어디에도 올리지 않았다.
+
+- `Dockerfile`: 서버 이미지. 임베딩 모델이 들어가지 않아 405MB, 띄웠을 때 메모리 약 100MB (512MB 제한으로 확인)
+- `fly.toml` (Fly.io), 레포 루트의 `render.yaml` (Render): 둘 중 고른 곳의 것만 쓴다. 둘 다 **한 대만, 잠들지 않게** 로 적혀 있다. 잠들면 DB 웹훅과 1분 작업(알림, 리마인드)이 멈추고, 두 대면 겹쳐 돈다
+- 임베딩은 코드 수정 없이 설정만 바꾼다. `EMBED_BACKEND=openai` 에 BGE-M3 를 주는 API 의 주소, 모델 이름, 키를 넣는다 (`EMBED_BASE_URL`, `EMBED_MODEL`, `EMBED_API_KEY`)
+- 옮기기 전에 `python -m scripts.embed_compare` 로 API 벡터가 지금 벡터와 같은지 본다 (쓰는 법은 파일 맨 위). 다르면 공개 카드 벡터를 전부 다시 만든다
+
+올린 뒤 할 일
+1. 배포 서비스에 환경변수 넣기: `DATABASE_URL`, `SUPABASE_URL`, `WEBHOOK_SECRET`, `LLM_API_KEY`, 임베딩 셋. 값은 지금 팀 서버의 `.env` 와 같게
+2. Supabase Vault 의 `server_base_url` 을 새 주소로
+3. 앱의 `EXPO_PUBLIC_API_URL` 을 새 주소로 바꾸고 APK 다시 빌드 (하영)
+4. 맥의 팀 서버를 끈다. 같은 DB 를 보는 서버가 둘이면 알림과 질문 생성이 두 번씩 돈다
+
 ## 폴더
 ```
 app/config.py        환경변수        app/llm/client.py           LLM 호출·재시도·실패 분류
