@@ -11,6 +11,7 @@ import { ReminderPrompt } from '@/features/notifications/screens/ReminderPrompt'
 import type { MyExperience } from '@/models';
 
 import { useAllMyQuestions, useMyExperience } from '../hooks';
+import { answeredWriteMore } from '../writeMore';
 import { useActivityLogs } from '../useActivityLogs';
 import { useExperienceMenu } from '../useExperienceMenu';
 
@@ -48,7 +49,10 @@ export function ExperienceDetailScreen() {
 
 function Body({ e, items }: { e: MyExperience; items: ReturnType<ReturnType<typeof useExperienceMenu>['itemsFor']> }) {
   const questions = useAllMyQuestions();
-  const count = (questions.data ?? []).filter((x) => x.experienceId === e.id).length;
+  const mine = (questions.data ?? []).filter((x) => x.experienceId === e.id);
+  const count = mine.length;
+  // 더 적어보기에 내가 쓴 답 (01/02 지은 결정 4, B-16). 내 화면에만 — 공개 카드·미리보기 응답에는 없음
+  const answers = answeredWriteMore(mine);
   const act = (key: string) => items.find((i) => i.key === key)?.onPress();
   const notes = [...Object.entries(e.didNotes), ...Object.entries(e.situationNotes)].filter(([, n]) => n.trim());
   return (
@@ -81,6 +85,17 @@ function Body({ e, items }: { e: MyExperience; items: ReturnType<ReturnType<type
           </Stack>
         ) : null}
       </Surface>
+      {answers.length ? (
+        <Surface>
+          <Txt variant="detailB" color="secondary">더 적어보기 · 나만 볼 수 있어요</Txt>
+          {answers.map((a) => (
+            <Stack gap={1} key={a.id}>
+              <Txt variant="bodyB">{a.text}</Txt>
+              <Txt>{a.answer}</Txt>
+            </Stack>
+          ))}
+        </Surface>
+      ) : null}
       <Stack row gap={5}>
         <TextButton label="공개 설정" showChevron onPress={() => act('publish')} />
         <TextButton label="내보내기" showChevron onPress={() => act('export')} />

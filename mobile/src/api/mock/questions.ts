@@ -47,6 +47,8 @@ function newQuestions(experienceId: string, generation: number, at: string): Que
     created_at: at,
   });
   return [
+    // exp-2 는 답을 쓴 더 적어보기가 하나 더 있음 (경험 상세 확인용, B-16)
+    ...(experienceId === 'exp-2' && generation === 1 ? [{ ...q(0, 'write_more', '처음에 이 역할을 맡은 이유는 무엇이었나요?', 'role'), answer: '사람을 많이 만나 보고 싶어서' }] : []),
     q(1, 'write_more', '그때 가장 오래 걸린 일은 무엇이었나요?', 'did'),
     q(2, 'write_more', '범위를 줄이자고 누가 먼저 말했나요?', 'situation'),
     q(3, 'try_next', '포스터 대신 짧은 영상으로 홍보했다면?'),
@@ -143,6 +145,7 @@ export function createMockQuestionStore(firstScenario: QuestionScenario = 'done'
     async listAll() {
       await mockDelay();
       get('exp-1');
+      get('exp-2');
       return [...states.values()].flatMap((s) => s.questions).map(toMyQuestion);
     },
     async savedCount() {
