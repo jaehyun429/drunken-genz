@@ -14,8 +14,8 @@ import asyncpg
 
 from .. import pii
 from ..cards.public import fetch_public_rows, snapshot_of
-from ..constants import (HELPFUL_CHIPS, HELPFUL_OTHER, HELPFUL_TEXT_MAX, QA_ANSWER_MAX, QA_ANSWER_MIN, QA_DAILY_MAX,
-                         QA_NICK_ADJECTIVES, QA_NICK_ANIMALS, QA_PER_CARD_MAX, QA_QUESTION_MAX, QA_QUESTION_MIN, REPORT_NOTE_MAX,
+from ..constants import (HELPFUL_CHIPS, HELPFUL_OTHER, HELPFUL_TEXT_MAX, QA_ANSWER_MAX, QA_ANSWER_MIN,
+                         QA_NICK_ADJECTIVES, QA_NICK_ANIMALS, QA_QUESTION_MAX, QA_QUESTION_MIN, REPORT_NOTE_MAX,
                          REPORT_OTHER, REPORT_REASONS)
 from ..errors import AppError
 
@@ -144,19 +144,9 @@ async def ask(conn: asyncpg.Connection, viewer: uuid.UUID, experience_id: uuid.U
         raise AppError("FORBIDDEN", "작성자가 질문을 받지 않음")
     text = _text(question, "question", QA_QUESTION_MIN, QA_QUESTION_MAX)
     await _check_write(conn, viewer)
-    async with conn.transaction():
-        # 같은 사람이 동시에 보내도 한도를 넘지 않게 사람 단위로 줄 세움
-        await conn.execute("select pg_advisory_xact_lock(hashtext($1::text))", str(viewer))
-        today, on_card = await conn.fetchrow(
-            "select count(*) filter (where created_at >= date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul'), "
-            "       count(*) filter (where experience_id = $2) "
-            "from qa where asker_id = $1", viewer, experience_id)
-        if today >= QA_DAILY_MAX:
-            raise AppError("QA_DAILY_LIMIT", "하루 질문 수 초과", {"limit": QA_DAILY_MAX})
-        if on_card >= QA_PER_CARD_MAX:
-            raise AppError("QA_PER_CARD_LIMIT", "이 카드에 남길 수 있는 질문 수 초과", {"limit": QA_PER_CARD_MAX})
-        qa_id = await conn.fetchval("insert into qa (experience_id, asker_id, question) values ($1, $2, $3) returning id",
-                                    experience_id, viewer, text)
+    # 질문 수 제한 없음 (12/28 회의. 예전 [제안] 하루 5·카드당 3 뺌). TODO(기획): 악용 막는 규칙은 나중에
+    qa_id = await conn.fetchval("insert into qa (experience_id, asker_id, question) values ($1, $2, $3) returning id",
+                                experience_id, viewer, text)
     return await _one(conn, viewer, qa_id)
 
 

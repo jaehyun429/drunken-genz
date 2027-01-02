@@ -14,10 +14,11 @@ API 명세 v0.2 + 레포 CLAUDE.md(11/10 회의 반영)를 SQL 로 옮긴 것.
 | `006_jaehyun_cards.sql` | 로컬 + Supabase | 탐색·카드·반응: `reaction` 테이블 (카드당 사람당 하나, 앱 직접 접근 없음). 여러 번 돌려도 됨. Supabase 에는 11/29 에 적용 |
 | `007_soyun_profile_nickname.sql` | 로컬 + Supabase | 닉네임 2~10자(`profile_nickname_length`) + 중복 금지(`profile_nickname_unique`), POL-35. 여러 번 돌려도 됨. 적용 전 확인 쿼리는 파일 위에. Supabase 에는 12/27 적용 |
 | `008_soyun_qa.sql` | 로컬 + Supabase | **카드 Q&A**: `qa`(질문 10~500자·답변 1~500자, 유형 없음, 14일 접기 없음), `qa_curious`(나도 궁금해요), 알림 트리거 2개(재현 `notify_on_qa` 붙임 + 궁금해요 누른 사람에게 답변 알림). 앱 접근 없음. 005 뒤에. 로컬 임시 `qa`(000_stub, 지움)에서 그대로 넘어옴. 여러 번 돌려도 됨. Supabase 에는 12/27 적용 |
-| `009_soyun_helpful.sql` | 로컬 + Supabase | **도움이 된 이유**: `helpful_reason`(답변마다 1인 1회, 칩 5개, '기타'만 80자), 카드 주인 `helpful` 알림 트리거. 앱 접근 없음. 008 뒤에. 여러 번 돌려도 됨. **Supabase 에는 아직 적용 안 함** |
-| `010_soyun_report.sql` | 로컬 + Supabase | **신고·차단·글쓰기 제한**: `report`, `write_restriction`, 알림 종류 6개(재현 `notification_type_check` 교체), 운영자 함수 `admin_report_queue`·`admin_delete_report`·`admin_restore_report`·`admin_lift_restriction` (SQL Editor 에서만, 쓰는 법은 API 명세 1.12). 009 뒤에. 여러 번 돌려도 됨. **Supabase 에는 아직 적용 안 함** |
+| `009_soyun_helpful.sql` | 로컬 + Supabase | **도움이 된 이유**: `helpful_reason`(답변마다 1인 1회, 칩 5개, '기타'만 80자), 카드 주인 `helpful` 알림 트리거. 앱 접근 없음. 008 뒤에. 여러 번 돌려도 됨. Supabase 에는 12/28 적용 (재현) |
+| `010_soyun_report.sql` | 로컬 + Supabase | **신고·차단·글쓰기 제한**: `report`, `write_restriction`, 알림 종류 6개(재현 `notification_type_check` 교체), 운영자 함수 `admin_report_queue`·`admin_delete_report`·`admin_restore_report`·`admin_lift_restriction` (SQL Editor 에서만, 쓰는 법은 API 명세 1.12). 009 뒤에. 여러 번 돌려도 됨. Supabase 에는 12/28 적용 (재현) |
 | `011_jaehyun_done_answer_reaction.sql` | 로컬 + Supabase | `question.done_answer`('이미 해봤어요' 답, 80자, 앱이 직접 씀) + 반응 칩 두 개 추가(예전 셋도 받음). 임시값, 지은님 확인 전. 여러 번 돌려도 됨 |
 | `012_jaehyun_saved_activity.sql` | 로컬 + Supabase | **활동 담기** `saved_activity`(POL-28, 앱은 내 것 읽기만) + 알림 종류 `activity_new` (`notification_type_check` 교체). 010 뒤에. 여러 번 돌려도 됨 |
+| `013_soyun_nickname_chars.sql` | 로컬 + Supabase | 닉네임 띄어쓰기·영문 대문자 불가 `profile_nickname_chars` (지은 1/2). 012 뒤에. 여러 번 돌려도 됨. 적용 전 확인 쿼리는 파일 위에. **Supabase 에는 아직 적용 안 함** |
 | `apply_local.sh` | 맥 | Docker 로 pgvector Postgres 띄우고 위 순서대로 적용 (포트 54329) |
 
 11/10 회의로 바뀐 것: `question.experience_id` 는 nullable + `on delete set null` (경험 삭제돼도 담은 질문 유지, 안 담은 건 트리거로 삭제), `source_activity_name`·`axis`·`done_experience_id`·`done_dismissed` 추가, `question_batch` 에 `trigger`(save/user)·`failure_reason`(connection/model)·`attempts` 추가.

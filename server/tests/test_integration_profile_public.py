@@ -83,11 +83,13 @@ def test_profile_nickname_rules_and_constraint_names():
         a, b = await _user(conn), await _user(conn)
         nick = "가" * 6 + uuid.uuid4().hex[:4]                         # 10자는 됨
         await as_app(conn, a, "insert into profile (nickname) values ($1)", nick, fetch="execute")
-        for dup in (nick, f" {nick.upper()} "):                         # 같은 것, 띄어쓰기·대소문자만 다른 것
-            with pytest.raises(asyncpg.UniqueViolationError) as e:
-                await as_app(conn, b, "insert into profile (nickname) values ($1)", dup, fetch="execute")
-            assert e.value.constraint_name == "profile_nickname_unique"
-        for bad, name in (("가" * 11, "profile_nickname_length"), ("a@b.co", "profile_nickname_no_contact")):
+        with pytest.raises(asyncpg.UniqueViolationError) as e:
+            await as_app(conn, b, "insert into profile (nickname) values ($1)", nick, fetch="execute")
+        assert e.value.constraint_name == "profile_nickname_unique"
+        # 띄어쓰기·영문 대문자 불가 (지은 1/2, db/013)
+        for bad, name in (("가" * 11, "profile_nickname_length"), ("a@b.co", "profile_nickname_no_contact"),
+                          ("두 디", "profile_nickname_chars"), ("Doodi", "profile_nickname_chars"),
+                          (f" {nick} ", "profile_nickname_chars")):
             with pytest.raises(asyncpg.CheckViolationError) as e:
                 await as_app(conn, b, "insert into profile (nickname) values ($1)", bad, fetch="execute")
             assert e.value.constraint_name == name
