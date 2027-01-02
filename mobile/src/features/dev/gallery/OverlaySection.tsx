@@ -21,7 +21,7 @@ export function OverlaySection() {
         <Popup visible={open === 'popup'} title="기록을 그만 쓸까요?" description="저장하지 않은 내용은 사라져요." confirm={{ label: '나가기', onPress: close }} cancel={{ label: '취소', onPress: close }} />
       </Group>
       <Group title="Popup" note="피그마 105:284 · Alert / Confirm">
-        <PopupBody title="기록을 저장했어요" description="보관소에서 저장한 기록을 다시 볼 수 있어요." confirm={{ label: '확인', onPress: noop }} />
+        <PopupBody title="기록을 저장했어요" description="내 경험에서 저장한 기록을 다시 볼 수 있어요." confirm={{ label: '확인', onPress: noop }} />
         <PopupBody title="기록을 그만 쓸까요?" description="저장하지 않은 내용은 사라져요." confirm={{ label: '나가기', onPress: noop }} cancel={{ label: '취소', onPress: noop }} />
       </Group>
       <Group title="menu-list" note="피그마 137:1915 · 줄 높이만 22 → 44">

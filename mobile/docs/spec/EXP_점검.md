@@ -23,7 +23,7 @@
 | ANA-01b 문장 수정 | `/analysis` 안 | ✅ | ✅ `/analysis/feedback` edit 1~60자 | '직접 수정' 표시 → 3장 |
 | PUB-01·02 공개 | `/experience/[id]/publish` | ✅ real | ✅ 소윤 `/publish/*` | ③ 소규모 안내 ❌ (미리보기 응답에 칸 없음) |
 | PUB-03 인증·증빙 | 없음 | ❌ | ❌ | MVP 나중 (CLAUDE.md 13장) |
-| VAL-01 내 경험이 닿은 곳 | **없음** ⛔ | ❌ | ❌ 서버 API 없음 (`helpful_reason`·`question` 담김은 DB 에) | ROUTING 8장 미결 "reach 화면" |
+| VAL-01 내 경험이 닿은 곳 | `/reach` (01/02) | ✅ mock | ❌ 서버 API 없음 → real 은 '준비 중' (`팀_질문.md` S-12) | ROUTING v0.3.26 |
 | EXP-DT 내보내기 | `/export` | ✅ (12/29 2차-a) | 서버 없음 (앱 expo-print·expo-sharing) | 분석 문장·도움이 된 이유는 '준비 중' |
 
 ## 2. 요소별
