@@ -927,7 +927,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 ## 변경 이력
 
-- 01/02 (소윤) — 1.7 닉네임 자동 생성: 앱이 `nickname` 없이 insert 하면 DB 가 꾸밈말+명사(2,500가지, 다 쓰이면 숫자 2자리)로 정함. 넣으면 그 값. DB 는 `015_soyun_nickname_default.sql`
+- 01/02 (소윤) — 1.7 닉네임 자동 생성: 앱이 `nickname` 없이 insert 하면 DB 가 꾸밈말+명사(2,500가지, 다 쓰이면 숫자 2자리)로 정함. 넣으면 그 값. DB 는 `016_soyun_nickname_default.sql`
 
 - v0.3.16 (12/28, 재현) — 노션 기능명세서와 다시 맞춤 (이슈 #57). 활동 담기 한도 없앰 (POL-28, 에러 `ACTIVITY_SAVE_LIMIT` 삭제. v0.3.15 에서 같은 날 넣었고 쓰는 곳이 없음). 활동 페이지: Q&A 는 '나도 궁금해요' 많은 순, 공개 기록 5개 미만이면 `reviews`·`qa` null + `similar` (ACT-01a). `GET /activities/by-genre` 신설 (EXP-03-⑥). `GET /search` 에 `suggestions` (EXP-03b-②). 선택 기준 문장 응답 `POST /analysis/criteria/feedback`, `criteria` 에 `feedback`·`edited_private`·`edited_public`·`reask`. 분석 모델 입력에 본인이 답한 질문. DB 는 안 바뀜
 - v0.3.15 (12/28, 재현) — 활동 페이지 `GET /activities/{id}/page`, 활동 담기 `PUT`·`DELETE /activities/{id}/save`, `GET /activities/saved` 신설 (19장 ACT-01·ACT-01a, POL-28). 1.11a `saved_activity`, 알림 종류 `activity_new`, 에러 `ACTIVITY_SAVE_LIMIT`. `GET /cards/{id}` 에 `helpful_reactions` (내 카드의 '도움이 됐어요' 수). 기준은 임시값이고 지은님 확인 전. DB 는 `012_jaehyun_saved_activity.sql`

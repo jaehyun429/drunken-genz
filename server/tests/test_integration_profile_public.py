@@ -151,7 +151,7 @@ def test_snapshot_becomes_public_card_and_ignores_later_edits():
 
 
 def test_nickname_is_generated_when_app_leaves_it_out():
-    """12/28 회의: 가입할 때 닉네임을 자동으로 정해 줌 (db/015). 넣으면 그 값을 씀."""
+    """12/28 회의: 가입할 때 닉네임을 자동으로 정해 줌 (db/016). 넣으면 그 값을 씀."""
     import re
 
     async def go():
