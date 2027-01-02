@@ -50,7 +50,7 @@ jobs:
         if: ${{ !cancelled() }}
 
   secrets:
-    name: 배포 번들에 테스트 계정이 없는지
+    name: 배포 번들에 테스트 계정·mock·가짜 세션이 없는지
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
