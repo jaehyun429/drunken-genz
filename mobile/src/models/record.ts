@@ -13,7 +13,8 @@ export type FlowSummary = { summary: string | null; logCount: number };
 
 // Q&A 쓰기 (소윤 #44~#46, 12/29 real). 유형 없음 (12/10)
 export type QaAskInput = { experienceId: string; question: string };
-export type HelpfulInput = { chip: string; text: string | null };
+// 작성자 답변의 👍 이유 (QA-03). 카드의 '도움이 됐어요'(= 담기, CardHelp*)와 다른 것
+export type AnswerHelpfulInput = { chip: string; text: string | null };
 export type QaCuriousState = { qaId: string; curiousCount: number; iCurious: boolean };
 
 // 신고 대상 (ROUTING v0.3.24 /report?targetType=&targetId=). targetId: qa_* = qa id, card·user = 카드 id(익명이라 사람 id 를 모름), ai_question = 내 질문 id

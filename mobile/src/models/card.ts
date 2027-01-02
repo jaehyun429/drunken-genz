@@ -31,7 +31,8 @@ export type Card = {
 export const QA_STATUSES = ['waiting', 'answered', 'no_answer'] as const;
 export type QaStatus = (typeof QA_STATUSES)[number];
 
-export type HelpfulReason = { chip: string; text: string | null };
+// 작성자 답변에 남긴 👍 의 이유 (QA-03). 카드의 '도움이 됐어요'(= 담기)는 cardHelp.ts
+export type AnswerHelpfulReason = { chip: string; text: string | null };
 
 // #44 (12/27 소윤): 질문 유형(type) 빠짐. 익명 닉네임·나도 궁금해요·👍·답변 수정됨·작성일이 생김 (API 명세 2부 Q&A)
 export type CardQa = {
@@ -52,7 +53,7 @@ export type CardQa = {
   iHelpful: boolean;
   // 👍 수는 모두에게, 이유는 카드 주인에게만 (helpfulReasons 는 주인일 때만 차 있음)
   helpfulCount: number;
-  helpfulReasons: HelpfulReason[];
+  helpfulReasons: AnswerHelpfulReason[];
 };
 
 export type CardDetailBody = {

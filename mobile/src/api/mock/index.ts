@@ -477,7 +477,7 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
         found.qa.i_curious = on;
         return toQaCurious({ qa_id: qaId, curious_count: found.qa.curious_count, i_curious: on });
       },
-      async helpful(qaId, { chip, text }) {
+      async answerHelpful(qaId, { chip, text }) {
         await mockDelay();
         const found = findQa(qaId);
         if (!found) throw notFound();

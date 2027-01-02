@@ -20,7 +20,7 @@ import type {
   Card,
   CardDetail,
   FlowSummary,
-  HelpfulInput,
+  AnswerHelpfulInput,
   Page,
   Pattern,
   PatternFeedback,
@@ -188,7 +188,7 @@ export interface QaRepo {
   // 나도 궁금해요 켬·끔 (1인 1회, 내 질문·내 카드는 400)
   curious(qaId: string, on: boolean): Promise<QaCuriousState>;
   // 작성자 답변에 👍 + 이유. 답변마다 1번 → 409 HELPFUL_ALREADY_SENT (명세_차이 B-19)
-  helpful(qaId: string, input: HelpfulInput): Promise<void>;
+  answerHelpful(qaId: string, input: AnswerHelpfulInput): Promise<void>;
 }
 
 export interface ReportRepo {

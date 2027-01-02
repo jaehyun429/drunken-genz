@@ -33,7 +33,7 @@ export type ScreenKey =
   | 'card'
   | 'cardAsk'
   | 'cardQaAnswer'
-  | 'cardQaHelpful'
+  | 'cardAnswerHelpful'
   | 'user'
   | 'report'
   | 'reportDeleted'
@@ -354,7 +354,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     exits: [
       { label: '질문 남기기', to: 'cardAsk', params: { id: '$id' } },
       { label: '답하기 (카드 주인) → ?answerTo=', to: 'card', params: { id: '$id', answerTo: MOCK_ID.qa } },
-      { label: '도움이 된 이유', to: 'cardQaHelpful', params: { id: '$id', qaId: MOCK_ID.qa } },
+      { label: '도움이 된 이유', to: 'cardAnswerHelpful', params: { id: '$id', qaId: MOCK_ID.qa } },
       { label: '작성자 프로필', to: 'user', params: { id: MOCK_ID.user } },
       { label: '내 카드의 작성자(나) → 내 프로필로 바뀜', to: 'user', params: { id: MOCK_ID.me } },
       { label: 'Q&A ⋯ 신고', to: 'report', params: { targetType: 'qa_question', targetId: MOCK_ID.qa } },
@@ -374,7 +374,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     data: [{ via: 'API', detail: '없음 — 카드 화면 안 답변 쓰기 상태 (POST·DELETE /qa/{id}/answer 는 카드 화면이)' }],
     exits: [{ label: '→ 카드 답변 쓰기', kind: 'replace', to: 'card', params: { id: MOCK_ID.card, answerTo: MOCK_ID.qa } }],
   },
-  cardQaHelpful: {
+  cardAnswerHelpful: {
     specId: 'QA-03', name: '도움이 된 이유', route: '/card/[id]/qa/[qaId]/helpful', presentation: 'sheet',
     data: [{ via: 'API', detail: 'POST /qa/{id}/helpful (라디오 5 · 기타 80자, 답변마다 1번 409 — B-19)' }],
     exits: [{ label: '남기기', kind: 'back' }, BACK],

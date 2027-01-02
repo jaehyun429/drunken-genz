@@ -1,4 +1,4 @@
-// /card/[id]/qa/[qaId]/helpful 도움이 된 이유 로직 (QA-03, 시트) — 모양과 분리. view 는 screens/HelpfulScreen
+// /card/[id]/qa/[qaId]/helpful 도움이 된 이유 로직 (QA-03, 시트) — 모양과 분리. view 는 screens/AnswerHelpfulScreen
 // 라디오 5개 중 하나, '기타'만 글 필수(80자). 평가·점수가 아니라 무엇이 도움이 됐는지 (POL-14·23). 답변마다 1번 (B-19), 숨기기·취소 없음
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
@@ -9,12 +9,12 @@ import { HELPFUL_TEXT_MAX } from '@/constants/limits';
 import { useCardDetail } from '@/features/cards/hooks';
 
 import { helpfulProblem } from './format';
-import { useHelpful } from './hooks';
+import { useAnswerHelpful } from './hooks';
 
-export function useHelpfulForm() {
+export function useAnswerHelpfulForm() {
   const { id = '', qaId = '' } = useLocalSearchParams<{ id: string; qaId: string }>();
   const detail = useCardDetail(id);
-  const send = useHelpful(id, qaId);
+  const send = useAnswerHelpful(id, qaId);
   const [chip, setChip] = useState<string | null>(null);
   const [text, setText] = useState('');
   const qa = detail.data?.qa.find((q) => q.id === qaId) ?? null;

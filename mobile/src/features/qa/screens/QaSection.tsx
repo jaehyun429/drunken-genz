@@ -72,7 +72,7 @@ function Answer({ row: r, a }: { row: A['rows'][number]; a: A }) {
         </Stack>
         <Txt>{r.qa.answer}</Txt>
         {/* QA-01-③ — 수는 모두에게, 누르면 이유 고르기(QA-03). 남겼거나 작성자면 수만 */}
-        <CountButton label="도움이 됐어요" count={r.qa.helpfulCount} active={r.qa.iHelpful} disabled={!r.canHelpful} onPress={() => a.openHelpful(r.qa)} />
+        <CountButton label="도움이 됐어요" count={r.qa.helpfulCount} active={r.qa.iHelpful} disabled={!r.canAnswerHelpful} onPress={() => a.openAnswerHelpful(r.qa)} />
         {a.ownerView
           ? r.qa.helpfulReasons.map((h, i) => (
               <Txt key={`${h.chip}-${i}`} variant="detailM" color="secondary">

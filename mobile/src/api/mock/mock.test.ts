@@ -180,10 +180,10 @@ describe('서버 미구현 7개', () => {
   });
 
   it('도움이 된 이유: 답변마다 1번 (B-19), 기타는 글 필수', async () => {
-    await expect(repos.qa.helpful('qa-1', { chip: '기타', text: ' ' })).rejects.toMatchObject({ details: { field: 'text' } });
-    await repos.qa.helpful('qa-1', { chip: HELPFUL_CHIPS[0], text: null });
-    await expect(repos.qa.helpful('qa-1', { chip: HELPFUL_CHIPS[1], text: null })).rejects.toMatchObject({ code: 'HELPFUL_ALREADY_SENT', status: 409 });
-    await expect(repos.qa.helpful('qa-2', { chip: HELPFUL_CHIPS[0], text: null })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' }); // 답변 없음
+    await expect(repos.qa.answerHelpful('qa-1', { chip: '기타', text: ' ' })).rejects.toMatchObject({ details: { field: 'text' } });
+    await repos.qa.answerHelpful('qa-1', { chip: HELPFUL_CHIPS[0], text: null });
+    await expect(repos.qa.answerHelpful('qa-1', { chip: HELPFUL_CHIPS[1], text: null })).rejects.toMatchObject({ code: 'HELPFUL_ALREADY_SENT', status: 409 });
+    await expect(repos.qa.answerHelpful('qa-2', { chip: HELPFUL_CHIPS[0], text: null })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' }); // 답변 없음
   });
 
   it('신고: 질문은 내 화면에서 바로 빠짐, 답변은 숨김 표시. 삭제 안내', async () => {

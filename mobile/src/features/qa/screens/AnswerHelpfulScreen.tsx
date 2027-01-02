@@ -1,10 +1,10 @@
-// /card/[id]/qa/[qaId]/helpful — 도움이 된 이유 view (QA-03, 시트). 로직은 useHelpfulForm. 시안은 기획 와이어만 — 부품·토큰으로
+// /card/[id]/qa/[qaId]/helpful — 도움이 된 이유 view (QA-03, 시트). 로직은 useAnswerHelpfulForm. 시안은 기획 와이어만 — 부품·토큰으로
 import { ButtonRow, Header, Radio, Screen, ScreenScroll, Surface, TextField, Txt } from '@/components';
 
-import { useHelpfulForm } from '../useHelpfulForm';
+import { useAnswerHelpfulForm } from '../useAnswerHelpfulForm';
 
-export function HelpfulScreen() {
-  const a = useHelpfulForm();
+export function AnswerHelpfulScreen() {
+  const a = useAnswerHelpfulForm();
   return (
     <Screen edges={['bottom']}>
       <Header title="어떤 점이 도움이 됐나요?" onBack={a.close} backIcon="close" backLabel="닫기" />

@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 
 import { repos } from '@/api';
 import { invalidate, queryKeys } from '@/api/queryKeys';
-import type { CardDetail, CardQa, HelpfulInput, ReportInput } from '@/models';
+import type { CardDetail, CardQa, AnswerHelpfulInput, ReportInput } from '@/models';
 
 // 카드 상세 캐시의 qa[] 를 고친다. 캐시가 없으면 그냥 둠 (다음에 열 때 서버에서 받음)
 export function patchCardQa(qc: QueryClient, experienceId: string, fn: (qa: CardQa[]) => CardQa[]) {
@@ -81,11 +81,11 @@ export function useCurious(experienceId: string) {
 }
 
 // QA-03 도움이 된 이유 → 그 답변의 👍 +1. 이미 남겼으면(409) 남긴 것으로 표시
-export function useHelpful(experienceId: string, qaId: string) {
+export function useAnswerHelpful(experienceId: string, qaId: string) {
   const qc = useQueryClient();
   const mark = () => patchCardQa(qc, experienceId, (qa) => qa.map((q) => (q.id === qaId && !q.iHelpful ? { ...q, iHelpful: true, helpfulCount: q.helpfulCount + 1 } : q)));
   return useMutation({
-    mutationFn: (input: HelpfulInput) => repos.qa.helpful(qaId, input),
+    mutationFn: (input: AnswerHelpfulInput) => repos.qa.answerHelpful(qaId, input),
     onSuccess: mark,
   });
 }

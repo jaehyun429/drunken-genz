@@ -27,7 +27,7 @@ export function createRealQaRepo(client = api): QaRepo {
     async curious(qaId, on) {
       return toQaCurious(await unwrap(on ? client.POST('/v1/qa/{qa_id}/curious', path(qaId)) : client.DELETE('/v1/qa/{qa_id}/curious', path(qaId))));
     },
-    async helpful(qaId, { chip, text }) {
+    async answerHelpful(qaId, { chip, text }) {
       await unwrap(client.POST('/v1/qa/{qa_id}/helpful', { ...path(qaId), body: { chip, text } }));
     },
   };
