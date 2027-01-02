@@ -5,7 +5,10 @@ import { SessionPanel } from '@/auth/SessionPanel';
 import { ButtonRow, Header, ListRow, Screen, ScreenScroll, Section, Txt } from '@/components';
 
 import { useSettings } from '../useSettings';
-import { CrashTest } from './CrashTest';
+
+// 일부러 화면을 깨는 버튼이라 배포 번들에 안 들어가게 __DEV__ 안에서만 require (import 로 바꾸지 않기 — check:secrets 가 검사)
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const CrashTest = __DEV__ ? (require('./CrashTest') as typeof import('./CrashTest')).CrashTest : null;
 
 export function SettingsScreen() {
   const a = useSettings();
@@ -24,7 +27,7 @@ export function SettingsScreen() {
         {__DEV__ ? (
           <Section title="개발용">
             <SessionPanel />
-            <CrashTest />
+            {CrashTest ? <CrashTest /> : null}
           </Section>
         ) : null}
       </ScreenScroll>

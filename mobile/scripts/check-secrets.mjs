@@ -25,7 +25,9 @@ const secrets = [
 if (secrets.length === 0) console.log('check:secrets — 테스트 계정 값이 없어(.env.local) 값은 못 찾아봄. 변수 이름과 개발 전용 파일만 검사');
 
 // 배포 번들에 있으면 안 되는 파일 (프로젝트 폴더 기준 앞부분)
-const DEV_ONLY = ['src/api/mock/', 'src/api/__fixtures__/', 'src/auth/fakeSession.'];
+const DEV_ONLY = ['src/api/mock/', 'src/api/__fixtures__/', 'src/auth/fakeSession.', 'src/features/settings/screens/CrashTest.'];
+// 배포 번들에 있으면 안 되는 개발용 글자 (01/02)
+const DEV_TEXTS = ['에러 화면 보기'];
 function devOnlySources(mapFile) {
   const { sources = [], sections = [] } = JSON.parse(readFileSync(mapFile, 'utf8'));
   const all = [...sources, ...sections.flatMap((x) => x.map?.sources ?? [])].map((x) => x.replaceAll('\\', '/'));
@@ -41,6 +43,11 @@ needles.push(
   { label: '변수 이름 EXPO_PUBLIC_DEV_LOGIN_', bytes: Buffer.from('EXPO_PUBLIC_DEV_LOGIN_', 'utf8') },
   { label: '변수 이름 EXPO_PUBLIC_DEV_LOGIN_(UTF-16)', bytes: Buffer.from('EXPO_PUBLIC_DEV_LOGIN_', 'utf16le') },
 );
+
+// 웹 번들은 한글을 \\uXXXX 로 바꿔 넣을 수도 있어 그 모양도 찾는다
+const escaped = (t) => [...t].map((c) => (c.charCodeAt(0) > 127 ? `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}` : c)).join('');
+const devTextNeedles = DEV_TEXTS.flatMap((t) => [Buffer.from(t, 'utf8'), Buffer.from(t, 'utf16le'), Buffer.from(escaped(t), 'utf8')].map((bytes) => ({ label: `개발용 글자 "${t}"`, bytes, devText: true })));
+needles.push(...devTextNeedles);
 
 function files(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -73,17 +80,22 @@ try {
     const devFiles = [...new Set(maps.flatMap((m) => m.hits))];
     let bytes = 0;
     const found = [];
+    let textHits = 0;
     for (const f of list) {
       const buf = readFileSync(f);
       bytes += buf.length;
-      for (const n of needles) if (buf.includes(n.bytes)) found.push(`${relative(dir, f)} ← ${n.label}`);
+      for (const n of needles) {
+        if (!buf.includes(n.bytes)) continue;
+        found.push(`${relative(dir, f)} ← ${n.label}`);
+        if (n.devText) textHits += 1;
+      }
     }
     const mb = (bytes / 1024 / 1024).toFixed(1);
     console.log(`${platform}${control ? '(개발용)' : '(배포용)'}: 파일 ${list.length}개 · ${mb}MB → ${found.length ? `발견 ${found.length}곳` : '없음'}`);
     for (const line of found) console.log(`  ${line}`);
     console.log(`  묶인 파일 ${sourceCount}개 중 개발 전용: ${devFiles.length ? `${devFiles.length}개` : '없음'}`);
     for (const f of devFiles.slice(0, 20)) console.log(`  ${f}`);
-    if (control) leaked = devFiles.length > 0 && (secrets.length === 0 || found.length > 0);
+    if (control) leaked = devFiles.length > 0 && textHits > 0 && (secrets.length === 0 || found.length > textHits);
     else if (found.length || devFiles.length) leaked = true;
   }
 } finally {
@@ -91,8 +103,8 @@ try {
 }
 
 if (control) {
-  console.log(leaked ? 'control 통과: 개발용 번들에서는 값과 개발 전용 파일을 찾음 (검사기 정상)' : 'control 실패: 개발용 번들에서도 못 찾음 — 검사기를 믿으면 안 됨');
+  console.log(leaked ? 'control 통과: 개발용 번들에서는 값·개발 전용 파일·개발용 글자를 찾음 (검사기 정상)' : 'control 실패: 개발용 번들에서도 못 찾음 — 검사기를 믿으면 안 됨');
   process.exit(leaked ? 0 : 1);
 }
-console.log(leaked ? 'check:secrets 실패 — 배포 번들에 테스트 계정 값·변수 이름 또는 개발 전용 파일이 있음 (위 목록)' : 'check:secrets 통과 — 배포 번들(웹·안드로이드)에 테스트 계정 값·변수 이름·mock·가짜 세션 없음');
+console.log(leaked ? 'check:secrets 실패 — 배포 번들에 테스트 계정 값·변수 이름·개발용 글자 또는 개발 전용 파일이 있음 (위 목록)' : 'check:secrets 통과 — 배포 번들(웹·안드로이드)에 테스트 계정 값·변수 이름·mock·가짜 세션·개발용 글자 없음');
 process.exit(leaked ? 1 : 0);
