@@ -1,6 +1,7 @@
 // 새 비밀번호 정하기 (01/02) — 가짜 세션으로 링크·입력·실패
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 
 import { AppError } from '@/api/AppError';
@@ -12,8 +13,9 @@ const mockSession = { session: false, openPasswordResetLink: jest.fn<(c: string)
 jest.mock('expo-router', () => ({ router: { replace: jest.fn() }, useLocalSearchParams: () => mockParams }));
 jest.mock('@/auth/session', () => ({ useSession: () => mockSession }));
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
+  await AsyncStorage.clear();
   mockParams = { code: 'abc' };
   mockSession.openPasswordResetLink.mockResolvedValue(undefined);
   mockSession.changePassword.mockResolvedValue(undefined);
@@ -33,6 +35,12 @@ describe('useResetPassword', () => {
     await act(async () => { await result.current.submit(); });
     expect(mockSession.changePassword).toHaveBeenCalledWith('abcdef');
     expect(router.replace).toHaveBeenCalledWith('/');
+
+    // 앱이 다시 켜지며 같은 링크가 또 와도 만료 안내 대신 홈으로
+    jest.clearAllMocks();
+    await renderHook(() => useResetPassword());
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
+    expect(mockSession.openPasswordResetLink).not.toHaveBeenCalled();
   });
 
   it('만료된 링크(code 없음)·이미 쓴 링크 → 메일 다시 받기, 오프라인 → 같은 링크로 다시', async () => {
