@@ -7,10 +7,8 @@ import { ERROR_MESSAGES } from '@/constants/errors';
 import { cardMetaLine } from '@/features/cards/format';
 import { confirm as ask } from '@/navigation/confirm';
 
+import { FIELD_LABEL } from '../piiPlaces';
 import { usePublishFlow } from '../usePublishFlow';
-
-// TODO(기획): 문구 임시
-const FIELD_LABEL: Record<string, string> = { role: '역할', official_period: '기수', place: '장소', activity_name: '활동명', org: '학교·기관' };
 
 const errText = (e: unknown) => (isAppError(e) ? `${ERROR_MESSAGES[e.code]} (${e.code})` : String(e));
 
@@ -116,19 +114,26 @@ function PreviewPart({ flow }: { flow: Flow }) {
           ))}
         </Stack>
       ) : null}
-      {p.piiWarnings.length ? (
-        <Surface tone="blue">
-          <Txt>연락처가 들어 있어요</Txt>
-          <Txt variant="detailM" color="secondary">
-            {p.piiWarnings.map((w) => `${FIELD_LABEL[w.field] ?? w.field}${w.chip ? `(${w.chip})` : ''}`).join(', ')} — 기록을 고친 뒤 공개해 주세요
-          </Txt>
-        </Surface>
-      ) : null}
       <ChipGroup>
         <Chip label={flow.acceptQuestions ? '질문 받기 켜짐' : '질문 받기 꺼짐'} selected={flow.acceptQuestions} onPress={() => flow.setAcceptQuestions(!flow.acceptQuestions)} />
       </ChipGroup>
+      {/* 연락처 경고 (결정표 6): 막지 않음. 버튼 바로 위에 두어 누르기 전에 보이게. "검토 필요" 표시는 서버 일 (명세_차이 B-22) */}
+      {flow.piiPlaces.length ? (
+        <Surface gap={3}>
+          <Stack gap={1}>
+            <Txt variant="bodyB" color="error">연락처로 보이는 글이 있어요</Txt>
+            <Txt variant="detailM" color="secondary">공개하면 다른 사람이 볼 수 있어요. 빼려면 취소하고 기록을 고쳐 주세요.</Txt>
+          </Stack>
+          {flow.piiPlaces.map((w) => (
+            <Stack gap={1} key={w.key}>
+              <Txt variant="detailB" color="secondary">{w.place} · {w.kinds.join(', ')}</Txt>
+              {w.text ? <Txt>{w.text}</Txt> : null}
+            </Stack>
+          ))}
+        </Surface>
+      ) : null}
       {flow.confirm.isError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">공개하지 못했어요 — {errText(flow.confirm.error)}</Txt> : null}
-      <ButtonRow secondary={{ label: '취소', onPress: () => flow.setStep('status') }} primary={{ label: flow.confirm.isPending ? '공개하는 중…' : '익명으로 공개', disabled: flow.confirm.isPending, onPress: flow.submit }} />
+      <ButtonRow secondary={{ label: '취소', onPress: () => flow.setStep('status') }} primary={{ label: flow.confirm.isPending ? '공개하는 중…' : flow.piiPlaces.length ? '그대로 공개' : '익명으로 공개', disabled: flow.confirm.isPending, onPress: flow.submit }} />
     </Stack>
   );
 }

@@ -8,7 +8,10 @@ import type { components } from '@server-api';
 import { toPublishPreview } from '@/api/mappers';
 import type { PublishPreview } from '@/models';
 
+import { useMyExperience } from '@/features/archive/hooks';
+
 import { useConfirmPublish, usePublishPreview, usePublishSettings, usePublishStatus, useUnpublish } from './hooks';
+import { piiPlaces } from './piiPlaces';
 
 export type PublishStep = 'status' | 'preview' | 'done';
 export type Decision = 'accept' | 'keep';
@@ -33,6 +36,8 @@ export function usePublishFlow(experienceId: string | undefined) {
   const [staleOverride, setStaleOverride] = useState<PublishPreview | null>(null);
   const [staleNotice, setStaleNotice] = useState(false);
   const preview = staleOverride ?? fetched.data ?? null;
+  // 연락처가 걸린 글을 같이 보여주려고 내 원본을 읽음 (결정표 6). 막지 않고 경고만
+  const mine = useMyExperience(experienceId);
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [acceptQuestions, setAcceptQuestions] = useState(true);
   const confirm = useConfirmPublish();
@@ -87,6 +92,7 @@ export function usePublishFlow(experienceId: string | undefined) {
     startPreview,
     preview,
     previewQuery: fetched,
+    piiPlaces: preview ? piiPlaces(preview.piiWarnings, mine.data) : [],
     staleNotice,
     decisions,
     decide,
