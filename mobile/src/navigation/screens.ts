@@ -41,6 +41,7 @@ export type ScreenKey =
   | 'notifications'
   | 'settings'
   | 'settingsAccount'
+  | 'settingsAccountDelete'
   | 'settingsNotifications'
   | 'settingsReminder'
   | 'search'
@@ -422,7 +423,12 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
   settingsAccount: {
     specId: 'SET-01', name: '계정', route: '/settings/account', presentation: 'push',
     data: [{ via: 'DB', detail: '로그아웃 시 이 기기 push_device delete (N7) · 회원 탈퇴는 repos.account.canDelete 일 때만 (B-28)' }],
-    exits: [BACK],
+    exits: [{ label: '회원 탈퇴', to: 'settingsAccountDelete' }, BACK],
+  },
+  settingsAccountDelete: {
+    specId: 'SET-01a', name: '탈퇴 확인', route: '/settings/account/delete', presentation: 'push',
+    data: [{ via: 'local', detail: 'repos.account.deleteAccount() — 지금은 요청 웹 페이지 (서버 API 대기, B-28)' }],
+    exits: [{ label: '내 기록 내보내기', to: 'export' }, BACK],
   },
   settingsNotifications: {
     specId: '❓', name: '알림 설정', route: '/settings/notifications', presentation: 'push',

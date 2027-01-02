@@ -17,7 +17,7 @@ export function AccountScreen() {
         ) : null}
         <Section title="계정 관리">
           {a.signedIn ? <ListRow title={a.signingOut ? '로그아웃하는 중…' : '로그아웃'} accessibilityLabel="로그아웃" onPress={() => !a.signingOut && a.signOut()} /> : null}
-          {a.canDeleteAccount ? <ListRow title="회원 탈퇴" accessibilityLabel="회원 탈퇴" onPress={() => !a.deleting && a.deleteAccount()} /> : null}
+          {a.canDeleteAccount ? <ListRow title="회원 탈퇴" accessibilityLabel="회원 탈퇴" onPress={a.openDelete} /> : null}
           {a.error ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.error}</Txt> : null}
         </Section>
       </ScreenScroll>

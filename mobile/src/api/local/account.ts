@@ -7,6 +7,7 @@ import type { AccountRepo } from '../repositories';
 export function createWebAccountRepo(url: string = LINKS.accountDeletion): AccountRepo {
   return {
     canDelete: hasLink(url),
+    opensWeb: true,
     deleteAccount: async () => ({ kind: 'web', url }),
   };
 }

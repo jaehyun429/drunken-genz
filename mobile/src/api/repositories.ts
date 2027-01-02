@@ -255,6 +255,8 @@ export type AccountDeletion = { kind: 'web'; url: string } | { kind: 'deleted' }
 export interface AccountRepo {
   // false 면 설정에 '계정 삭제'를 안 보임 (주소가 아직 없을 때)
   canDelete: boolean;
+  // true = 앱 안에서 끝나지 않고 요청 웹 페이지가 열림 (화면 안내용)
+  opensWeb: boolean;
   deleteAccount(): Promise<AccountDeletion>;
 }
 
