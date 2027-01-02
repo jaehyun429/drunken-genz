@@ -56,6 +56,8 @@ export const queryKeys = {
     all: ['publish'] as const,
     preview: (experienceId: string, visibility: string) => ['publish', 'preview', experienceId, visibility] as const,
     status: (experienceId: string) => ['publish', 'status', experienceId] as const,
+    // 앞으로 쓰는 기록의 기본 공개 범위 (결정표 8-2)
+    default: (userId: string) => ['publish', 'default', userId] as const,
   },
   activities: (q: string) => ['activities', q] as const,
   // 활동 페이지 (ACT-01). group 별 더 불러오기는 따로

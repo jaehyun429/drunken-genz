@@ -254,6 +254,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
       { label: '경험 보기', kind: 'replace', to: 'experience', params: { id: MOCK_ID.experience } },
       { label: '더 수정하기', kind: 'replace', to: 'recordActivity', params: { editId: MOCK_ID.experience } },
       { label: '한 줄·보강 썼으면 → 정리 확인', kind: 'replace', to: 'experienceSummarize', params: { id: MOCK_ID.experience } },
+      { label: '익명 고르면 → 공개 미리보기', kind: 'replace', to: 'experiencePublish', params: { id: MOCK_ID.experience, start: 'preview' } },
       { label: '진행 중 → 리마인드 요일·시간 바꾸기', kind: 'replace', to: 'settingsReminder', params: { experienceId: MOCK_ID.experience } },
     ],
     notes: ['나가는 길은 모두 draft 를 지우고 기록 모달 전체를 닫는다 — 뒤로가기·제스처 = 홈으로 (RecordFlow finish, 12/27)'],

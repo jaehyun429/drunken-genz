@@ -26,10 +26,11 @@ export function previewFromStale(details: Record<string, unknown>): PublishPrevi
   }
 }
 
-export function usePublishFlow(experienceId: string | undefined) {
+// startAtPreview: 저장 완료에서 범위를 이미 골랐으면 미리보기부터 (ROUTING 4.4 ?start=preview)
+export function usePublishFlow(experienceId: string | undefined, startAtPreview = false) {
   const status = usePublishStatus(experienceId);
   if (__DEV__ && status.isError) console.warn('[공개] 상태 실패', isAppError(status.error) ? `${status.error.code} ${status.error.message}` : status.error);
-  const [step, setStep] = useState<PublishStep>('status');
+  const [step, setStep] = useState<PublishStep>(startAtPreview ? 'preview' : 'status');
   // 베타는 익명만 (프로필 공개는 학교 인증 뒤 — 서버가 403). TODO(기획): 인증 나오면 범위 고르기
   const visibility = 'anonymous' as const;
   const fetched = usePublishPreview(experienceId, visibility, step === 'preview');

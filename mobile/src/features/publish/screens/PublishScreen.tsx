@@ -13,9 +13,11 @@ import { usePublishFlow } from '../usePublishFlow';
 const errText = (e: unknown) => (isAppError(e) ? `${ERROR_MESSAGES[e.code]} (${e.code})` : String(e));
 
 export function PublishScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const flow = usePublishFlow(id);
-  const back = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/experience/[id]', params: { id } } as unknown as Href));
+  const { id, start } = useLocalSearchParams<{ id: string; start?: string }>();
+  const fromRecord = start === 'preview';
+  const flow = usePublishFlow(id, fromRecord);
+  // 저장 직후에 왔으면 돌아갈 화면이 경험 상세가 아니라서 그리로 보냄 (ROUTING F4)
+  const back = () => (router.canGoBack() && !fromRecord ? router.back() : router.replace({ pathname: '/experience/[id]', params: { id } } as unknown as Href));
   return (
     <Screen edges={['top', 'bottom']}>
       <Header title="공개 설정" onBack={back} />

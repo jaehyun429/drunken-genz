@@ -56,6 +56,7 @@ import { createMockInboxRepo } from './inbox';
 import { createMockLogRepo } from './logs';
 import { createMockMyProfileRepo } from './myProfile';
 import { createMockNotificationSettingsRepo } from './notificationSettings';
+import { createMockPublishDefaultRepo } from './publishDefault';
 import { createMockQuestionStore, defaultMockQuestionStore } from './questions';
 
 import { MOCK_SPECIAL_ID as SPECIAL, mockDelay, mockWriteRestrictedUntil } from './config';
@@ -128,6 +129,7 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
     inbox: createMockInboxRepo(),
     myProfile: createMockMyProfileRepo(),
     home: createMockHomeRepo(),
+    publishDefault: createMockPublishDefaultRepo(),
     cards: {
       async list(params = {}) {
         await mockDelay();

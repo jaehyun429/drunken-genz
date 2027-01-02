@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { repos } from '@/api';
 import { invalidate, queryKeys } from '@/api/queryKeys';
 import type { ConfirmInput } from '@/api/repositories';
+import { useSession } from '@/auth/session';
+import type { Visibility } from '@/models';
 
 export function usePublishPreview(experienceId: string | undefined, visibility: 'anonymous' | 'profile', enabled = true) {
   return useQuery({
@@ -46,5 +48,24 @@ export function usePublishSettings(experienceId: string) {
   return useMutation({
     mutationFn: (acceptQuestions: boolean) => repos.publish.settings(experienceId, acceptQuestions),
     onSuccess: () => invalidate.afterPublish(qc, experienceId),
+  });
+}
+
+// 앞으로 쓰는 기록의 기본 공개 범위 (결정표 8-2, 저장 완료 화면의 체크)
+export function usePublishDefault() {
+  const { userId } = useSession();
+  return useQuery({
+    queryKey: queryKeys.publish.default(userId ?? ''),
+    queryFn: () => repos.publishDefault.get(userId!),
+    enabled: !!userId,
+  });
+}
+
+export function useSetPublishDefault() {
+  const qc = useQueryClient();
+  const { userId } = useSession();
+  return useMutation({
+    mutationFn: (visibility: Visibility | null) => repos.publishDefault.set({ userId: userId!, visibility }),
+    onSuccess: (_, visibility) => qc.setQueryData(queryKeys.publish.default(userId ?? ''), visibility),
   });
 }

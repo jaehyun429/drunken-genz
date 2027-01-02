@@ -30,6 +30,7 @@ import type {
   PublishPreview,
   PublishSettingsResult,
   PublishStatus,
+  Visibility,
   QaAskInput,
   QaCuriousState,
   ReportResult,
@@ -130,6 +131,12 @@ export interface PublishRepo {
   unpublish(experienceId: string): Promise<UnpublishResult>;
   settings(experienceId: string, acceptQuestions: boolean): Promise<PublishSettingsResult>;
   status(experienceId: string): Promise<PublishStatus>;
+}
+
+// 앞으로 쓰는 기록의 기본 공개 범위 (결정표 8-2). null = 정해 둔 것 없음. 저장할 DB 칸이 아직 없음 → mock 만 (명세_차이 B-24)
+export interface PublishDefaultRepo {
+  get(userId: string): Promise<Visibility | null>;
+  set(params: { userId: string; visibility: Visibility | null }): Promise<void>;
 }
 
 export interface ActivityRepo {
@@ -250,6 +257,7 @@ export type Repos = {
   logs: LogRepo;
   analysis: AnalysisRepo;
   publish: PublishRepo;
+  publishDefault: PublishDefaultRepo;
   activities: ActivityRepo;
   pii: PiiRepo;
   profiles: ProfileRepo;

@@ -38,6 +38,7 @@ export const repos: Repos = {
   questions: SESSION_MODE.kind === 'real' ? createRealQuestionRepo() : mock.questions,
   analysis: real ? createRealAnalysisRepo() : mock.analysis, // 서버 /analysis·/feedback·/criteria/* (12/28 main #53·#54·#58). 💰 처음·다시 분석·새 문장
   publish: real ? createRealPublishRepo() : mock.publish, // 서버 /publish/* (12/27). Claude 안 부름
+  publishDefault: mock.publishDefault, // TODO(소윤): 저장할 DB 칸 없음 (B-24) — 앱을 끄면 사라짐
   activities: SESSION_MODE.kind === 'real' ? createRealActivityRepo() : mock.activities, // GET /activities/search (Claude 안 부름)
   pii: real ? createRealPiiRepo() : mock.pii, // POST /pii-check (정규식, Claude 안 부름)
   profiles: mock.profiles, // TODO(소윤): 서버 미구현 GET /profiles/{id}
