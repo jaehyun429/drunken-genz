@@ -8,7 +8,7 @@ export function normalizeNickname(input: string): string {
 }
 
 // 같은 닉네임인지 견주는 값 (POL-35, 확정표 26.1): 띄어쓰기·영문 대소문자만 다르면 같음
-// 실제로 막는 건 DB unique — 지금은 가운데 공백을 안 무시함 (TODO(소윤): 팀_질문 S-16)
+// 실제로 막는 건 DB unique — 지금은 가운데 공백을 안 무시함 (TODO(소윤): 팀_질문 S-10)
 export function nicknameKey(input: string): string {
   return normalizeNickname(input).replace(/\s/g, '').toLowerCase();
 }

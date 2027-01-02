@@ -1,5 +1,5 @@
 // /settings/account/delete — 탈퇴 확인 view (SET-01a). 로직은 useDeleteAccount. 시안 그림 없음 — 부품·토큰으로
-import { Button, ButtonRow, Header, InlineNotice, Result, Screen, ScreenScroll, Section, Surface, Txt } from '@/components';
+import { ButtonRow, Header, InlineNotice, Result, Screen, ScreenScroll, Section, Surface, Txt } from '@/components';
 
 import { useDeleteAccount } from '../useDeleteAccount';
 
@@ -27,7 +27,7 @@ export function DeleteAccountScreen() {
             </Section>
             {a.opensWeb ? <InlineNotice text="탈퇴를 요청하는 웹 페이지가 열려요" /> : null}
             {a.error ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.error}</Txt> : null}
-            <Button label={a.deleting ? '탈퇴하는 중…' : '탈퇴하기'} disabled={a.deleting} onPress={() => void a.deleteAccount()} />
+            <ButtonRow primary={{ label: a.deleting ? '탈퇴하는 중…' : '탈퇴하기', disabled: a.deleting, onPress: () => void a.deleteAccount() }} />
           </>
         ) : null}
       </ScreenScroll>

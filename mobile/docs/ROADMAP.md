@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.87 · 최종 갱신: 2027-01-02
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.88 · 최종 갱신: 2027-01-02
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -312,7 +312,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - [x] **Q5** (12/29) QA-03 도움이 된 이유 (시트) — 로직 `features/qa/useHelpfulForm`, view `HelpfulScreen`, 규칙 `format.helpfulProblem`. 라디오 5개(서버와 같은 글자, choices.test), '기타'만 80자 필수, 남긴 이유는 작성자에게만·누가 남겼는지 안 보임·바꿀 수 없음 안내, 이미 남겼으면(409·iHelpful) '이미 남겼어요'. 남기면 그 답변 👍 +1. mock 웹: 기타 → 글 → 남기기 → 👍 1
   - [x] **Q6** (12/29) QA-05 신고·차단 (시트 `/report?targetType=&targetId=`) + 05a 글 삭제 안내 (`/report/[id]`, 알림 `content_deleted` → 여기, deeplink.ts) — 로직 `features/qa/useReportForm`, view `ReportScreen`·`DeletedReportScreen`, 규칙 `format.reportProblem`. 사유 4개(기타 80자), 차단 체크, 신고 뒤 카드 상세·활동 페이지 Q&A 다시 받기(서버가 숨겨서 줌, 주소에 카드 id 를 안 넣으려고), 차단이면 afterBlock. 모르는 대상은 '질문·답변만 신고할 수 있어요'. mock 웹: 답변 신고 → '신고한 답변이에요', 삭제 안내 글·사유·횟수, 없는 id → 안내. **real 신고는 누르지 않음** (운영 검토 대상)
 - [x] **개발용 계정 전환** (12/29) `.env.local` `EXPO_PUBLIC_DEV_LOGIN_EMAIL_2`·`_PASSWORD_2` (하영이 나중에 넣음) → 설정의 개발용 패널에 '계정 1 ↔ 계정 2 (지금: 계정 N)' (`session.devSwitchAccount`: 이 기기 push_device 지우고 로그아웃 → 다른 계정 로그인 → 가드대로). 값은 `src/auth/devLogin.ts` 한 곳에서만 (eslint 접두어 규칙이 _2 도 막음), `check:secrets` 에 _2 추가, 값 없으면 버튼 숨김. 가입은 안 함. 테스트 `devLogin.test.ts`
-- **2차-a (12/29 끝)** expo-gl·expo-print·expo-sharing·expo-device 빌드 → 폰 3D(위)·EXP-DT 내보내기. **2차-b (대기)** 푸시 토큰·EAS projectId·Firebase · **`react-native-svg` 넣고 아이콘을 PNG → SVG 로 전환**(지금은 1~4배 PNG + `tintColor`, `<Icon>` 안만 바꾸면 됨) — Expo·Firebase 계정 명의 정해지면
+- **2차-a (12/29 끝)** expo-gl·expo-print·expo-sharing·expo-device 빌드 → 폰 3D(위)·EXP-DT 내보내기. **2차-b (대기)** 푸시 토큰·EAS projectId·Firebase · **`react-native-svg` 넣고 아이콘을 PNG → SVG 로 전환**(지금은 1~4배 PNG + `tintColor`, `<Icon>` 안만 바꾸면 됨) · **프로필 사진 바꾸기(PRF-02b)**: 사진첩 패키지(expo-image-picker) + 소윤 사진 저장소·`profile` 사진 칸(S-11) — Expo·Firebase 계정 명의 정해지면
   - **EAS 빌드로 바꿀 때 (2차-b)**: 지금 `npm run android:release` 가 하는 `check:release` 를 EAS 빌드 훅에도 건다 — `package.json` 의 `eas-build-post-install` ([npm hooks](https://docs.expo.dev/build-reference/npm-hooks/). `pre-install` 은 npm install 전이라 검사에 쓰는 `typescript` 가 아직 없음). 개발 빌드까지 막지 않게 배포용 프로필일 때만. 플레이에 올릴 AAB(`bundleRelease`)를 로컬에서 만들 때도 같은 검사를 거치게
 - ~~**2차 (1차 뒤 하영 OK)** — 새 개발 빌드 한 번: expo-gl(폰 3D) · expo-print·expo-sharing(EXP-DT) · 푸시 토큰(T10b, EAS projectId·FCM — eas login·Firebase 는 하영 계정 단계)~~
 - [ ] **T10b** 원격 푸시 (P1-T7 에서 옮김): 푸시 토큰 → `push_device` upsert(시작·포그라운드 복귀, 로그아웃 시 delete) · 서버 알림 코드(`jaehyun/notification` 머지 필요) · FCM v1(Firebase)·APNs(유료 Apple Developer) 인증 정보 · EAS projectId
@@ -436,6 +436,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2027-01-02 | v2.0.88: **마이페이지 시안 적용** — 설정은 메뉴만, 계정(SET-01)·탈퇴 확인(SET-01a)·공개 기본값(SET-02) 화면, 알림 설정(NOTI-02)·리마인드 시트(NOTI-02a), 프로필에 내 분석·질문과 답변·한 문장 고르기(PRF-01·02), 닉네임 비교 기준. 확정표 26.1 반영, 새 요청 S-10·S-11·J-20~23·B-31~33 |
 | 2027-01-02 | v2.0.87: 배포 빌드를 한 명령으로 `npm run android:release` (`check:release` → `assembleRelease`). EAS 로 바꿀 때 같은 검사를 훅에 |
 | 2027-01-02 | v2.0.86: 배포 직전 검사 `npm run check:release` (정책 주소 3개가 비면 실패, PR CI 에는 없음). **앱은 여기서 팀 답 대기** — 답이 오면 `팀_질문.md` 해당 줄부터 |
 | 2027-01-02 | v2.0.85: 플레이 정책 대비 앱 쪽 — 정책 링크 한 곳(`constants/links.ts`, 빈 값이면 숨김), 가입 [필수] 동의, 설정 → 계정 삭제(웹 페이지, `repos.account`), 경험·작성자·AI 질문 신고 화면(real 은 '준비 중'). 서버 요청 B-27~30. 남은 일 69개·🔴 29개(탈퇴를 비공개 테스트 전으로) |

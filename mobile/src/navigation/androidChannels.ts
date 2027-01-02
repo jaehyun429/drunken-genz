@@ -12,7 +12,7 @@ type Channel = { id: string; name: string; importance: AndroidImportance; types:
 
 // 이름은 알림 설정 시안(NOTI-02, 01/02) 기준이고 설정 화면도 이 이름을 그대로 쓴다. TODO(재현): 이름·중요도 확인 (팀_질문 R-01)
 // 중요도는 질문/답변·리마인드만 HIGH(소리 + 화면 위 배너), 나머지 DEFAULT.
-// ⚠ 베타 빌드 전에 확정 — 한 번 생긴 채널은 사용자 폰에 남는다 (출시_준비도)
+// ⚠ 베타 빌드 전에 확정 — 한 번 생긴 채널의 중요도·id 는 앱이 못 바꾼다 (이름은 바꿀 수 있음, 출시_준비도)
 // 주의: 안드로이드는 채널을 만든 뒤 앱이 중요도를 바꿀 수 없다 (사용자만 바꿈). 바꾸려면 id 를 새로 만들어야 한다
 export const ANDROID_CHANNELS: readonly Channel[] = [
   { id: 'qa', name: '질문/답변', importance: AndroidImportance.HIGH, types: ['new_question', 'answer'] },
