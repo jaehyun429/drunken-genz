@@ -93,9 +93,9 @@
 - **JDK 17**: `bash scripts/with-jdk17.sh <명령>` (전역 java 안 건드림). `npm run android:build` 가 이걸 부름
 - **개발 빌드 설치**: `npm run android:build -- --no-bundler` (약 5분, Metro 따로 켜둔 상태)
 - **release 한 바퀴 순서**
-  0. `npm run check:release` — 약관·처리방침·계정 삭제 주소가 하나라도 비면 실패. **실패한 채로 만든 빌드는 에뮬레이터 확인용으로만 쓰고 사람에게 나눠 주지 않음** (주소가 오기 전엔 실패가 정상이라 PR CI 에는 없음)
   1. (네이티브 설정 바뀌었으면) `npx expo prebuild --platform android` — `android/` 는 git 밖, 생성물. 고칠 건 `app.json` 플러그인으로 (예: `expo-build-properties` 의 expo-gl keep 규칙)
-  2. `bash scripts/with-jdk17.sh bash -c "cd android && ./gradlew assembleRelease"` (R8 켜짐, 17~45분)
+  2. **`npm run android:release`** = `check:release`(약관·처리방침·계정 삭제 주소 3개가 없으면 여기서 멈춤) → `assembleRelease` (R8 켜짐, 17~45분). **사람에게 나눠 주는 빌드는 이 명령으로만**
+     - ⚠ **에뮬레이터 확인용** (검사 없음, 나눠 주지 않음): `bash scripts/with-jdk17.sh android/gradlew -p android assembleRelease`. 주소가 오기 전(J-01)엔 이걸로 한 바퀴
   3. `adb install -r android/app/build/outputs/apk/release/app-release.apk` → 홈 · 보관소(3D·리스트) · 경험 상세 · 질문 · 탐색·관련 경험·카드 · 찾아보기·활동 페이지 · 분석 · 알림함 · 프로필 · 설정 · 알림 설정 · 내보내기(PDF·공유 창). 쓰기 없이
   4. 죽으면 `adb logcat` FATAL + `android/app/build/outputs/mapping/release/mapping.txt` 로 바뀐 클래스 이름 찾기
   5. 배포 빌드는 `EXPO_PUBLIC_DEV_SESSION` 과 상관없이 늘 진짜 로그인 (01/02). 저장된 세션이 없으면 시작 화면 — 로그인된 상태로 보려면 개발 앱으로 한 번 켠 뒤 그 위에 설치

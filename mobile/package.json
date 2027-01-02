@@ -58,6 +58,7 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "test": "jest",
     "android:build": "bash scripts/with-jdk17.sh expo run:android",
+    "android:release": "npm run check:release && bash scripts/with-jdk17.sh android/gradlew -p android assembleRelease",
     "gen:types:supabase": "bash scripts/gen-supabase-types.sh",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:release": "node scripts/check-release.mjs",

@@ -2,7 +2,7 @@
 
 > 큰 그림(Phase)에서 오늘 할 일(Task)까지 내려오는 지도.
 > Claude Code는 작업을 시작할 때 "지금 어느 Phase의 어느 Task인지"를 이 문서에서 찾고, 끝나면 체크한다.
-> 위치: `mobile/docs/ROADMAP.md` · v2.0.86 · 최종 갱신: 2027-01-02
+> 위치: `mobile/docs/ROADMAP.md` · v2.0.87 · 최종 갱신: 2027-01-02
 > 함께 읽을 것: `ROUTING.md`(화면 주소·이동), `CLAUDE_DESIGN.md`(디자인 토큰·부품·미결 질문), 루트 `CLAUDE.md`, `docs/API_명세서.md`
 
 ---
@@ -313,6 +313,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - [x] **Q6** (12/29) QA-05 신고·차단 (시트 `/report?targetType=&targetId=`) + 05a 글 삭제 안내 (`/report/[id]`, 알림 `content_deleted` → 여기, deeplink.ts) — 로직 `features/qa/useReportForm`, view `ReportScreen`·`DeletedReportScreen`, 규칙 `format.reportProblem`. 사유 4개(기타 80자), 차단 체크, 신고 뒤 카드 상세·활동 페이지 Q&A 다시 받기(서버가 숨겨서 줌, 주소에 카드 id 를 안 넣으려고), 차단이면 afterBlock. 모르는 대상은 '질문·답변만 신고할 수 있어요'. mock 웹: 답변 신고 → '신고한 답변이에요', 삭제 안내 글·사유·횟수, 없는 id → 안내. **real 신고는 누르지 않음** (운영 검토 대상)
 - [x] **개발용 계정 전환** (12/29) `.env.local` `EXPO_PUBLIC_DEV_LOGIN_EMAIL_2`·`_PASSWORD_2` (하영이 나중에 넣음) → 설정의 개발용 패널에 '계정 1 ↔ 계정 2 (지금: 계정 N)' (`session.devSwitchAccount`: 이 기기 push_device 지우고 로그아웃 → 다른 계정 로그인 → 가드대로). 값은 `src/auth/devLogin.ts` 한 곳에서만 (eslint 접두어 규칙이 _2 도 막음), `check:secrets` 에 _2 추가, 값 없으면 버튼 숨김. 가입은 안 함. 테스트 `devLogin.test.ts`
 - **2차-a (12/29 끝)** expo-gl·expo-print·expo-sharing·expo-device 빌드 → 폰 3D(위)·EXP-DT 내보내기. **2차-b (대기)** 푸시 토큰·EAS projectId·Firebase · **`react-native-svg` 넣고 아이콘을 PNG → SVG 로 전환**(지금은 1~4배 PNG + `tintColor`, `<Icon>` 안만 바꾸면 됨) — Expo·Firebase 계정 명의 정해지면
+  - **EAS 빌드로 바꿀 때 (2차-b)**: 지금 `npm run android:release` 가 하는 `check:release` 를 EAS 빌드 훅에도 건다 — `package.json` 의 `eas-build-post-install` ([npm hooks](https://docs.expo.dev/build-reference/npm-hooks/). `pre-install` 은 npm install 전이라 검사에 쓰는 `typescript` 가 아직 없음). 개발 빌드까지 막지 않게 배포용 프로필일 때만. 플레이에 올릴 AAB(`bundleRelease`)를 로컬에서 만들 때도 같은 검사를 거치게
 - ~~**2차 (1차 뒤 하영 OK)** — 새 개발 빌드 한 번: expo-gl(폰 3D) · expo-print·expo-sharing(EXP-DT) · 푸시 토큰(T10b, EAS projectId·FCM — eas login·Firebase 는 하영 계정 단계)~~
 - [ ] **T10b** 원격 푸시 (P1-T7 에서 옮김): 푸시 토큰 → `push_device` upsert(시작·포그라운드 복귀, 로그아웃 시 delete) · 서버 알림 코드(`jaehyun/notification` 머지 필요) · FCM v1(Firebase)·APNs(유료 Apple Developer) 인증 정보 · EAS projectId
   - 완료 기준: 서버가 보낸 실제 푸시를 개발 빌드에서 눌러 5장 표대로 이동
@@ -415,7 +416,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
   - **release 다시 빌드 (12/29, 44분 30초) → 에뮬레이터 release 한 바퀴 통과** (쓰기 없음): 홈 · 보관소 3D 탑·리스트 · 경험 상세 · 질문(관련 경험) · 탐색 · 카드 · 찾아보기 · 활동 페이지 · 분석 · 알림함 · 프로필 · 설정 · 알림 설정 · 내보내기 PDF → 공유 창. 처음부터 끝까지 같은 프로세스, logcat FATAL 0, mapping 에서 `GLView` 이름 유지. 끝나고 개발 앱 다시 설치. (덤: 알림함에 서버가 보낸 실제 리마인드 '「카테캠」 이번 주 기록을 남겨볼까요?'가 와 있음 — 하영 ① 설정이 동작)
   - 예전 메모: 고치는 길 (하영 결정 대기): app.json 에 `expo-build-properties` 플러그인 `android.extraProguardRules: "-keep class expo.modules.gl.** { *; }"` (또는 release 축소 끄기). `android/` 는 prebuild 때 다시 만들어져 거기만 고치면 사라짐. 확인 뒤 개발 빌드 APK 다시 설치해 되돌림
 
-- [ ] **고정: release 한 바퀴** — 네이티브 패키지를 넣거나 SDK 를 올린 뒤엔 개발 빌드만 보지 말고 release(`./gradlew assembleRelease`, R8 켜짐)로: 홈 · 보관소(3D 탑·리스트) · 경험 상세 · 질문 · 탐색·관련 경험·카드 · 찾아보기·활동 페이지 · 분석 · 알림함 · 프로필 · 설정 · 내보내기(PDF·공유 창). 죽으면 logcat + `android/app/build/outputs/mapping/release/mapping.txt` 로 클래스 찾기. 끝나면 개발 앱(`app-debug.apk`) 다시 설치 — prebuild 를 다시 돌렸으면 apk 가 지워져 있으니 `npm run android:build -- --no-bundler` (약 5분)로 다시 만들며 설치 (12/29 GLView 크래시에서 배움)
+- [ ] **고정: release 한 바퀴** — 네이티브 패키지를 넣거나 SDK 를 올린 뒤엔 개발 빌드만 보지 말고 release(명령은 `HANDOFF.md` 4장, R8 켜짐)로: 홈 · 보관소(3D 탑·리스트) · 경험 상세 · 질문 · 탐색·관련 경험·카드 · 찾아보기·활동 페이지 · 분석 · 알림함 · 프로필 · 설정 · 내보내기(PDF·공유 창). 죽으면 logcat + `android/app/build/outputs/mapping/release/mapping.txt` 로 클래스 찾기. 끝나면 개발 앱(`app-debug.apk`) 다시 설치 — prebuild 를 다시 돌렸으면 apk 가 지워져 있으니 `npm run android:build -- --no-bundler` (약 5분)로 다시 만들며 설치 (12/29 GLView 크래시에서 배움)
 
 ## 3. 현재 위치
 
@@ -435,6 +436,7 @@ app/** 화면들         ← 훅만 부른다. 라우터로는 id만 받는다
 ## 4. 변경 이력
 | 날짜 | 변경 |
 |---|---|
+| 2027-01-02 | v2.0.87: 배포 빌드를 한 명령으로 `npm run android:release` (`check:release` → `assembleRelease`). EAS 로 바꿀 때 같은 검사를 훅에 |
 | 2027-01-02 | v2.0.86: 배포 직전 검사 `npm run check:release` (정책 주소 3개가 비면 실패, PR CI 에는 없음). **앱은 여기서 팀 답 대기** — 답이 오면 `팀_질문.md` 해당 줄부터 |
 | 2027-01-02 | v2.0.85: 플레이 정책 대비 앱 쪽 — 정책 링크 한 곳(`constants/links.ts`, 빈 값이면 숨김), 가입 [필수] 동의, 설정 → 계정 삭제(웹 페이지, `repos.account`), 경험·작성자·AI 질문 신고 화면(real 은 '준비 중'). 서버 요청 B-27~30. 남은 일 69개·🔴 29개(탈퇴를 비공개 테스트 전으로) |
 | 2027-01-02 | v2.0.84: `출시_일정.md` 초안 — 5단계, 가장 빠르면 2/6 정식 출시 신청. 배포 번들 검사에 개발용 글자 추가(control 은 안드로이드로) |
