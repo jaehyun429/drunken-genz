@@ -1,0 +1,72 @@
+# 앱(mobile/) 자동 검사. 비밀값 없이 mock 모드로 돈다
+# app-types/ 도 보는 이유: 앱이 서버 타입을 거기서 가져와서, 타입이 바뀌면 앱이 깨지는지 여기서 걸린다 (루트 CLAUDE.md 14장)
+# push 는 main 만: 작업 브랜치는 PR 에서 돌기 때문에 같은 검사가 두 번 돌지 않게
+name: mobile
+
+on:
+  pull_request:
+    paths: ['mobile/**', 'app-types/**', '.github/workflows/mobile.yml']
+  push:
+    branches: [main]
+    paths: ['mobile/**', 'app-types/**', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 같은 PR 에 새 커밋이 오면 앞의 검사는 멈춘다
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+env:
+  EXPO_PUBLIC_DEV_SESSION: '1' # 가짜 세션 + mock 저장소 (서버·Supabase 안 부름)
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  check:
+    name: 타입 · 린트 · 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+        if: ${{ !cancelled() }}
+      # CI 는 늘 캐시 없이 시작해서 첫 화면 테스트가 기본 5초를 넘긴다 → 30초 (검사 내용은 같음)
+      - run: npm test -- --ci --testTimeout=30000
+        if: ${{ !cancelled() }}
+
+  secrets:
+    name: 배포 번들에 테스트 계정이 없는지
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      # 값이 없으면 검사할 것이 없어 그냥 통과한다 → 가짜 값을 넣어 "배포 번들에서 지워지는지"를 실제로 본다 (진짜 계정 아님)
+      - run: npm run check:secrets
+        env:
+          EXPO_PUBLIC_DEV_LOGIN_EMAIL: ci-fake-one@example.invalid
+          EXPO_PUBLIC_DEV_LOGIN_PASSWORD: ci-fake-password-one
+          EXPO_PUBLIC_DEV_LOGIN_EMAIL_2: ci-fake-two@example.invalid
+          EXPO_PUBLIC_DEV_LOGIN_PASSWORD_2: ci-fake-password-two
