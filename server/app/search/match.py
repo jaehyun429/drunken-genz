@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from ..constants import SEARCH_FIELD_WEIGHTS
+from ..constants import NO_SITUATION_CHIP, SEARCH_FIELD_WEIGHTS
 
 _INITIALS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
 
@@ -64,7 +64,8 @@ def _texts(card: dict, snap: dict):
     yield "genre", None, snap.get("genre")
     for f in ("did_chips", "custom_chips", "situation_chips"):
         for chip in snap.get(f) or []:
-            yield f, None, chip
+            if chip != NO_SITUATION_CHIP:          # "상황 없음" 표시는 찾는 글이 아니다
+                yield f, None, chip
     yield "one_liner", None, snap.get("one_liner")
     for f in ("did_notes", "situation_notes"):
         notes = snap.get(f)

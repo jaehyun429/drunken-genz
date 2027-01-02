@@ -1,7 +1,7 @@
 """공개 카드 → 임베딩에 넣을 한 문단. 제목만 넣으면 안 된다 (CLAUDE.md 9장).
    활동명 + 장르 + 역할 + 한 일 칩 + 상황 칩 + 감정 + 한 줄 + AI 태그. 가림 처리된 공개본(published_snapshot) 기준."""
 from __future__ import annotations
-from ..constants import EMBED_TEXT_MAX_CHARS
+from ..constants import EMBED_TEXT_MAX_CHARS, real_situations
 
 # published_snapshot 의 키 이름은 experience 컬럼과 같다 (소윤 publish/snapshot.py, 11/20 확정)
 FIELDS = ("activity_name", "genre", "role", "did_chips", "did_notes", "custom_chips",
@@ -35,7 +35,7 @@ def card_text(card: dict) -> str:
         for k, v in notes.items():
             if _norm(v):
                 parts.append(f"{_norm(k)}: {_norm(v)}")
-    sit = _list(card.get("situation_chips"))
+    sit = real_situations(_list(card.get("situation_chips")))
     if sit:
         parts.append("상황: " + ", ".join(sit))
     emo = _list(card.get("emotion_chips"))
