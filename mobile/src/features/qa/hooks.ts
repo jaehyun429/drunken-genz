@@ -99,7 +99,7 @@ export function useReport() {
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: queryKeys.cards.all });
       void qc.invalidateQueries({ queryKey: ['activity-page'] });
-      if (r.blocked) void invalidate.afterBlock(qc);
+      if (r.blocked || r.targetType === 'card') void invalidate.afterBlock(qc);
     },
   });
 }

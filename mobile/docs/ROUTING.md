@@ -1,6 +1,6 @@
 # ROUTING.md — 앱 라우팅 설계
 
-> 위치: `mobile/docs/ROUTING.md` · v0.3.23 (2027-01-02, 하영 + Claude)
+> 위치: `mobile/docs/ROUTING.md` · v0.3.24 (2027-01-02, 하영 + Claude)
 > 기준 문서: PRD ver.1(11/03~11/14 변경 포함), `docs/API_명세서.md` 제목 v0.3.3·본문 `[v0.3.6]` (main `589823d`), 열린 PR #29·#30·#31·#34, 알림은 main(**#40, 12/27 머지**) 기준, 루트 `CLAUDE.md`
 > `ROADMAP.md`는 `mobile/docs/`에 있음 (12/20). `CLAUDE_DESIGN.md`는 P3 전에 `mobile/docs/`에 추가
 > 표기: **(서버 미구현)** = 명세엔 있고 main에 없음 → 그 화면은 mock 유지
@@ -209,7 +209,7 @@ app/
 | QA-04a | 답하기 (카드 주인만) | ~~`/card/[id]/qa/[qaId]/answer` modal~~ → **`/card/[id]?answerTo=<qaId>`** (화면 안 상태, 12/29 하영) | — | id, qaId | 옛 주소는 알림 딥링크 호환용으로 `/card/[id]?answerTo=` 로 replace (6장). API `POST /qa/{id}/answer` (다시 보내면 수정 '수정됨') · `DELETE /qa/{id}/answer` |
 | QA-03 | 도움이 된 이유 | `/card/[id]/qa/[qaId]/helpful` | sheet | id, qaId | API `POST /qa/{id}/helpful` (409 `HELPFUL_ALREADY_SENT` — 서버는 답변마다 1번, 명세는 1카드 1회 → 명세_차이 B-19) |
 | ❓ | 남의 프로필 | `/user/[id]` | push | id | API `GET /profiles/{id}` **(서버 미구현)**. **id가 나면 `/profile`로 replace**. 베타는 프로필 공개가 없어서 카드 목록이 늘 빈 상태 → 빈 상태 화면 필수 |
-| QA-05 | 신고·차단 | `/report` | sheet | `?targetType=qa_question\|qa_answer&targetId=<qaId>` (12/29 — 모양은 넓게, 값은 지금 둘. 카드·사용자 신고가 생기면 값만 추가) | API `POST /reports` `{qa_id, target, reason, note, block}` → 성공 시 이전 화면 닫고 카드 상세 갱신 (내 화면에서 바로 숨김) |
+| QA-05 | 신고·차단 | `/report` | sheet | `?targetType=&targetId=` — `qa_question`·`qa_answer`(targetId = qaId) · `card`(카드 id) · `user`(**그 사람의 카드 id** — 익명이라 앱은 사람 id 를 모름, 서버가 찾음) · `ai_question`(내 질문 id). 뒤의 셋은 01/02 추가, **서버 미구현 → real 은 '준비 중'** (명세_차이 B-29·B-30) | API `POST /reports` `{qa_id, target, reason, note, block}` → 성공 시 이전 화면 닫고 카드 상세 갱신 (내 화면에서 바로 숨김) |
 | QA-05a | 글 삭제 안내 | `/report/[id]` | push | id (`report_id`) | API `GET /reports/{id}` (지워진 글·사유·인정된 신고 횟수, 신고자는 안 보임). 내 글이 삭제된 신고만, 아니면 404 → 화면 안 안내 |
 
 ### 4.7 분석·알림·설정·기타
@@ -218,7 +218,7 @@ app/
 |---|---|---|---|---|---|
 | ANA-01 | 분석 | `/analysis` | push | — | API `POST /analysis`·`/analysis/feedback`. 잠김이면 화면 안에서 잠김 상태 (redirect 안 함) |
 | ❓ | 알림함 | `/notifications` | push | — | DB `notification` (cursor=created_at, `read`만 update) |
-| ❓ | 설정 | `/settings` | push | — | 로그아웃(`push_device` delete), 계정 — TODO(기획) |
+| ❓ | 설정 | `/settings` | push | — | 로그아웃(`push_device` delete), 약관·처리방침·계정 삭제 요청 → 웹 (`constants/links.ts`, 주소가 없으면 안 보임, 01/02) |
 | ❓ | 알림 설정 | `/settings/notifications` | push | — | DB `notification_setting` **upsert** (행이 없을 수 있음). `types` 키 = 분류 6개 `qa·recommend·reach·reminder·draft·verification`. 방해 금지 칸 없음 (11/24). 안드로이드 알림 채널 6개 + `default`(기타)는 앱 시작 때 생성 (5장) |
 | ❓ | 활동별 리마인드 | `/settings/reminder/[experienceId]` | push | experienceId | DB `notification_setting.reminders` (`days` 0=일 … 6=토) |
 | ACT-01 · 01a | 활동 페이지 (공식 활동 정보·담기·해봤어요·후기·Q&A / 경험 적음) | `/activity/[id]` | push | id (`official_activity.id`)만. 후기·Q&A 더보기는 화면 안에서 더 불러오기 (주소 없음) | API `GET /activities/{id}/page` (`?group=reviews\|qa&cursor=`) · `PUT·DELETE /activities/{id}/save` (`notify`). Claude 안 부름. **들어오는 곳**: `/search` 공식 활동 행·장르로 둘러보기·혹시 이 활동인가요, 비슷한 활동. **나가는 곳**: 후기 → `/card/[id]`, Q&A → `/card/[id]?qa=`, 비슷한 활동 → `/activity/[id]`, 해봤어요·먼저 남기기 → `/record/activity` (draft 에 공식 활동을 넣고, 주소 param 은 그대로 — 4.3). 없는 id·비공식 → 404 NOT_FOUND 화면 안 안내. 경로(ACT-01-②)·비용·사전 지식은 서버에 없음. 보관소 '담은 활동'(`GET /activities/saved`)은 12/29 부터 `/archive?section=questions` 위 묶음 → 누르면 여기 |
@@ -338,6 +338,7 @@ app/
 
 | 날짜 | 변경 |
 |---|---|
+| 2027-01-02 | v0.3.24 `/report` 의 `targetType` 에 `card`·`user`·`ai_question` 추가 (주소 모양 그대로, real 은 서버 대기). 들어오는 곳: 카드 상세 ⋯, `/question/[id]` ⋯, `/question/[id]/answer` ⋯. `/login` 가입에 [필수] 동의, `/settings` 에 약관·처리방침·계정 삭제(웹, 주소가 있을 때만) |
 | 2027-01-02 | v0.3.23 비밀번호 찾기: `/reset-password`(가드 밖) 추가, `/login?mode=reset`, F1b 흐름. 돌아오는 주소 `drunkengenz://reset-password` 는 Supabase Redirect URLs 에 있어야 함 (재현) |
 | 2027-01-02 | v0.3.22 6장: 배포 빌드에서 개발용 화면 막기 — `/_sitemap`, 뼈대로 남은 `/explore?mode=cards`·`/user/[id]` (주소는 그대로). 앱 전체 에러 화면 |
 | 2027-01-02 | v0.3.21 기획 회의 결정: 저장 버튼 6단계부터, 저장 완료에 공개 범위 → `/experience/[id]/publish?start=preview`, 회차 공개 흐름(DB·서버 대기), 탑 "경험 더보기" → `/archive?view=list` (주소는 그대로) |

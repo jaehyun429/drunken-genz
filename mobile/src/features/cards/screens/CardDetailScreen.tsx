@@ -11,6 +11,7 @@ import { REACTION_CHIPS, REACTION_HELPFUL } from '@/constants/choices';
 import { CHIP_NOTE_MAX } from '@/constants/limits';
 import { AnswerComposer } from '@/features/qa/screens/AnswerComposer';
 import { QaSection } from '@/features/qa/screens/QaSection';
+import { useReportMenu } from '@/features/qa/screens/ReportMenu';
 import { useMyQuestion } from '@/features/question/hooks';
 import type { CardDetail } from '@/models';
 
@@ -28,10 +29,19 @@ export function CardDetailScreen() {
   const source = useMyQuestion(fromQuestionId || undefined);
   const fromQuestion = source.data?.text ?? null;
   const detail = useCardDetail(id);
+  // 남의 카드에만 ⋯ 신고 (01/02). 사람 id 를 모르니 작성자도 카드 id 로
+  const report = useReportMenu(
+    detail.data && !detail.data.card.isMine
+      ? [
+          { label: '이 경험 신고하기', targetType: 'card', targetId: id },
+          { label: '작성자 신고·차단하기', targetType: 'user', targetId: id },
+        ]
+      : [],
+  );
   const back = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
   return (
     <Screen>
-      <Header title="경험 카드" onBack={back} />
+      <Header title="경험 카드" onBack={back} action={report.action} />
       {detail.isPending ? (
         <ScreenScroll>
           <Skeleton />
@@ -48,6 +58,7 @@ export function CardDetailScreen() {
       ) : (
         <CardBody id={id} d={detail.data} fromQuestion={fromQuestion} focusQaId={focusQaId} answerTo={answerTo || null} />
       )}
+      {report.sheet}
     </Screen>
   );
 }

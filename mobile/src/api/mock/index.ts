@@ -14,6 +14,7 @@ import {
   QUESTION_REGEN_WINDOW_HOURS,
 } from '@/constants/limits';
 import { HELPFUL_CHIPS, HELPFUL_OTHER, REPORT_OTHER, REPORT_REASONS } from '@/constants/choices';
+import { REPORT_TARGET_TYPES } from '@/models';
 import type { components } from '@server-api';
 
 import { AppError } from '../AppError';
@@ -487,12 +488,22 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
     },
 
     reports: {
+      targets: REPORT_TARGET_TYPES,
       async report(input) {
         await mockDelay();
-        const found = findQa(input.targetId);
-        if (!found) throw notFound();
         if (!(REPORT_REASONS as readonly string[]).includes(input.reason)) throw validation('reason');
         if (input.reason === REPORT_OTHER && !input.note?.trim()) throw validation('note');
+        // 카드·사용자·AI 질문은 서버에 아직 없음 (B-29·B-30). 흉내: 신고한 카드와 차단한 사람의 카드는 안 보임
+        if (input.targetType === 'ai_question') return { targetId: input.targetId, targetType: input.targetType, blocked: false };
+        if (input.targetType === 'card' || input.targetType === 'user') {
+          const d = details[input.targetId];
+          if (!d) throw notFound();
+          if (d.card.is_mine) throw validation('target_id');
+          if (input.targetType === 'card' || input.block) blockedExperiences.add(input.targetId);
+          return { targetId: input.targetId, targetType: input.targetType, blocked: input.block };
+        }
+        const found = findQa(input.targetId);
+        if (!found) throw notFound();
         // 신고한 사람 화면에서 바로 숨김: 질문은 목록에서 빠지고, 답변은 answer_hidden (서버 list_for_card·_SELECT)
         if (input.targetType === 'qa_question') {
           if (found.qa.is_mine) throw validation('qa_id');

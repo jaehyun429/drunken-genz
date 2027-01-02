@@ -377,7 +377,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     data: [{ via: 'API', detail: 'GET /profiles/{id}', missing: true }],
     exits: [
       { label: '카드 → 카드 상세', to: 'card', params: { id: MOCK_ID.card } },
-      { label: '신고·차단', to: 'report', params: { targetType: 'user', targetId: '$id' } },
+      { label: '신고·차단', to: 'report', params: { targetType: 'user', targetId: MOCK_ID.card } },
     ],
     notes: ['id 가 나면 /profile 로 replace (redirects.ts)', '베타는 카드 목록이 늘 빈 상태'],
   },
@@ -385,7 +385,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     specId: 'QA-05', name: '신고·차단', route: '/report', presentation: 'sheet',
     data: [{ via: 'API', detail: 'POST /reports {qa_id, target, reason, note, block} — 신고한 글은 내 화면에서 바로 숨김' }],
     exits: [{ label: '신고 → 이전 화면 닫기', kind: 'back' }, BACK],
-    notes: ['?targetType=qa_question|qa_answer&targetId=<qaId> (v0.3.20 — 카드·사용자 신고가 생기면 값만 추가)', 'real 신고는 운영 검토 대상 → 확인은 mock'],
+    notes: ['?targetType=qa_question|qa_answer|card|user|ai_question&targetId= (v0.3.24 — 뒤의 셋은 서버 미구현, real 은 준비 중)', 'real 신고는 운영 검토 대상 → 확인은 mock'],
   },
   reportDeleted: {
     specId: 'QA-05a', name: '글 삭제 안내', route: '/report/[id]', presentation: 'push',

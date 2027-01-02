@@ -2,13 +2,16 @@
 
 import { ButtonRow, Header, Screen, ScreenScroll, Surface, TextArea, Txt } from '@/components';
 
+import { useReportMenu } from '@/features/qa/screens/ReportMenu';
+
 import { useQuestionAnswer } from '../useQuestionAnswer';
 
 export function QuestionAnswerScreen() {
   const a = useQuestionAnswer();
+  const report = useReportMenu(a.questionId ? [{ label: '이 질문 신고하기', targetType: 'ai_question', targetId: a.questionId }] : []);
   return (
     <Screen edges={['bottom']}>
-      <Header title="더 적어보기" onBack={a.close} />
+      <Header title="더 적어보기" onBack={a.close} action={report.action} />
       <ScreenScroll gap={3}>
         {a.loading ? <Txt>불러오는 중…</Txt> : null}
         {a.loadError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.loadError}</Txt> : null}
@@ -28,6 +31,7 @@ export function QuestionAnswerScreen() {
           </>
         ) : null}
       </ScreenScroll>
+      {report.sheet}
     </Screen>
   );
 }

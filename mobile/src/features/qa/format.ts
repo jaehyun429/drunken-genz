@@ -1,7 +1,7 @@
 // 카드 Q&A 순수 함수 (QA-01·04) — 테스트 format.test.ts
 import { HELPFUL_OTHER, REPORT_OTHER } from '@/constants/choices';
 import { HELPFUL_TEXT_MAX, QA_RELATIVE_DAYS, REPORT_NOTE_MAX } from '@/constants/limits';
-import type { Card, CardQa } from '@/models';
+import type { Card, CardQa, ReportTarget } from '@/models';
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
@@ -90,6 +90,16 @@ export function helpfulProblem(chip: string | null, text: string): string | null
 }
 
 // 신고 (QA-05-①): 사유 하나 필수, '기타'만 글 필수
+const HIDDEN_THEN_REVIEW = '바로 내 화면에서 숨겨지고, 운영자가 검토한 뒤 삭제하거나 다시 보여요. 누가 신고했는지는 알리지 않아요';
+// 대상별 신고 문구 (QA-05). TODO(기획): 카드·작성자·AI 질문 문구, AI 질문에도 같은 사유 4개를 쓸지
+export const REPORT_TEXT: Record<ReportTarget, { ask: string; after: string; canBlock: boolean; notReady: string }> = {
+  qa_question: { ask: '이 질문을 신고하는 이유를 골라 주세요', after: `신고한 글은 ${HIDDEN_THEN_REVIEW}`, canBlock: true, notReady: '질문 신고는 준비 중이에요' },
+  qa_answer: { ask: '이 작성자 답변을 신고하는 이유를 골라 주세요', after: `신고한 글은 ${HIDDEN_THEN_REVIEW}`, canBlock: true, notReady: '답변 신고는 준비 중이에요' },
+  card: { ask: '이 경험을 신고하는 이유를 골라 주세요', after: `신고한 경험은 ${HIDDEN_THEN_REVIEW}`, canBlock: true, notReady: '경험 신고는 준비 중이에요' },
+  user: { ask: '이 작성자를 신고하는 이유를 골라 주세요', after: '운영자가 검토해요. 누가 신고했는지는 알리지 않아요', canBlock: true, notReady: '작성자 신고는 준비 중이에요' },
+  ai_question: { ask: 'AI 가 만든 이 질문을 신고하는 이유를 골라 주세요', after: '운영자가 확인하고 질문을 고치는 데 써요', canBlock: false, notReady: 'AI 질문 신고는 준비 중이에요' },
+};
+
 export function reportProblem(reason: string | null, note: string): string | null {
   if (!reason) return '신고 사유를 하나 골라 주세요';
   if (reason !== REPORT_OTHER) return null;

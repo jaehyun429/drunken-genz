@@ -194,6 +194,16 @@ describe('서버 미구현 7개', () => {
     await expect(repos.reports.deleted('nope')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
+  it('카드·사용자·AI 질문 신고 (서버 대기, mock 만): 신고한 카드와 차단한 사람의 카드가 안 보임', async () => {
+    const base = { reason: REPORT_REASONS[0], note: null, block: false };
+    await repos.reports.report({ ...base, targetType: 'user', targetId: 'card-1' });
+    expect((await repos.cards.list()).items.map((c) => c.id)).toContain('card-1');
+    expect(await repos.reports.report({ ...base, targetType: 'ai_question', targetId: 'q-1' })).toMatchObject({ targetType: 'ai_question', blocked: false });
+    await repos.reports.report({ ...base, targetType: 'card', targetId: 'card-1' });
+    await expect(repos.cards.detail('card-1')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(repos.reports.report({ ...base, targetType: 'card', targetId: 'nope' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
   it('신고 + 차단하면 그 카드가 안 보임', async () => {
     await repos.reports.report({ targetType: 'qa_answer', targetId: 'qa-1', reason: REPORT_REASONS[0], note: null, block: true });
     expect((await repos.cards.list()).items.map((c) => c.id)).toEqual(['card-2']);

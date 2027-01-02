@@ -39,6 +39,7 @@ import type {
   Reaction,
   RelatedCard,
   ReportInput,
+  ReportTarget,
   ActivityPage,
   ActivitySaveState,
   GenreActivity,
@@ -189,6 +190,8 @@ export interface QaRepo {
 }
 
 export interface ReportRepo {
+  // 지금 신고를 받을 수 있는 대상. 여기 없으면 화면이 '준비 중'
+  targets: readonly ReportTarget[];
   // 신고(+차단). 같은 글을 다시 신고해도 그대로. 신고한 글은 내 화면에서 바로 숨김 (서버)
   report(input: ReportInput): Promise<ReportResult>;
   // 글 삭제 안내 (QA-05a). 내 글이 삭제된 신고만, 아니면 NOT_FOUND

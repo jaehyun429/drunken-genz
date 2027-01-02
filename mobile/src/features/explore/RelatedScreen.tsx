@@ -6,6 +6,7 @@ import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { Header, QuestionCard, Screen, ScreenScroll, Stack, TextButton, Txt } from '@/components';
 import { errorText, isAppError } from '@/api';
 import { useMyQuestion, useRelated } from '@/features/question/hooks';
+import { useReportMenu } from '@/features/qa/screens/ReportMenu';
 import { isWriteMoreQuestion } from '@/navigation/redirects';
 
 import { NoRelated, RelatedCardBox, RelatedLoadState } from './parts';
@@ -14,6 +15,7 @@ export function RelatedScreen() {
   const { id, filter } = useLocalSearchParams<{ id: string; filter?: string }>();
   const question = useMyQuestion(id);
   const q = question.data;
+  const report = useReportMenu(q ? [{ label: '이 질문 신고하기', targetType: 'ai_question', targetId: q.id }] : []);
   // 더 적어보기 질문이면 답하기로 (ROUTING 4.5 — /related 가 400). mock 뼈대 id('wm-')도 그대로
   if ((id && isWriteMoreQuestion(id)) || q?.type === 'write_more') {
     return <Redirect href={{ pathname: '/question/[id]/answer', params: { id } } as Href} />;
@@ -21,7 +23,7 @@ export function RelatedScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/explore' as Href));
   return (
     <Screen edges={['top']}>
-      <Header title={q ? `「${q.sourceActivityName}」 관련 경험` : '관련 경험'} onBack={back} />
+      <Header title={q ? `「${q.sourceActivityName}」 관련 경험` : '관련 경험'} onBack={back} action={report.action} />
       <ScreenScroll gap={4}>
         {question.isPending ? <Txt>불러오는 중…</Txt> : null}
         {question.isError ? (
@@ -38,6 +40,7 @@ export function RelatedScreen() {
           )
         ) : null}
       </ScreenScroll>
+      {report.sheet}
     </Screen>
   );
 }

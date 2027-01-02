@@ -16,11 +16,15 @@ export type QaAskInput = { experienceId: string; question: string };
 export type HelpfulInput = { chip: string; text: string | null };
 export type QaCuriousState = { qaId: string; curiousCount: number; iCurious: boolean };
 
-// 신고 대상 (ROUTING v0.3.20 /report?targetType=&targetId=). 모양은 넓게, 값은 지금 Q&A 질문·답변 둘 (카드·사용자 신고가 생기면 값만 추가)
-export const REPORT_TARGET_TYPES = ['qa_question', 'qa_answer'] as const;
+// 신고 대상 (ROUTING v0.3.24 /report?targetType=&targetId=). targetId: qa_* = qa id, card·user = 카드 id(익명이라 사람 id 를 모름), ai_question = 내 질문 id
+// 서버는 아직 qa_* 둘만 받음 (B-29·B-30) — 지금 되는 대상은 repos.reports.targets 를 본다
+export const QA_REPORT_TARGETS = ['qa_question', 'qa_answer'] as const;
+export const REPORT_TARGET_TYPES = [...QA_REPORT_TARGETS, 'card', 'user', 'ai_question'] as const;
+export type QaReportTarget = (typeof QA_REPORT_TARGETS)[number];
 export type ReportTarget = (typeof REPORT_TARGET_TYPES)[number];
 // 익명 질문자는 qa id 로 신고하고 서버가 사람을 찾음. block 이면 서로 안 보이고 내 카드에 질문 못 함
 export type ReportInput = { targetType: ReportTarget; targetId: string; reason: string; note: string | null; block: boolean };
-export type ReportResult = { qaId: string; targetType: ReportTarget; blocked: boolean };
+export type QaReportInput = ReportInput & { targetType: QaReportTarget };
+export type ReportResult = { targetId: string; targetType: ReportTarget; blocked: boolean };
 // 글 삭제 안내 (QA-05a). 누가 신고했는지는 없음
-export type DeletedReport = { reportId: string; targetType: ReportTarget; content: string; reason: string | null; strikes: number; restrictedUntil: string | null };
+export type DeletedReport = { reportId: string; targetType: QaReportTarget; content: string; reason: string | null; strikes: number; restrictedUntil: string | null };

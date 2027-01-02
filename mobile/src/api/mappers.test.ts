@@ -184,7 +184,7 @@ describe('Q&A·신고 (12/29 Q1)', () => {
   it('신고 입력 → 서버 body (qa_question/qa_answer → question/answer, 빈 note 는 null)', () => {
     expect(toReportBody({ targetType: 'qa_answer', targetId: 'q1', reason: '홍보·광고', note: '  ', block: true })).toEqual({ qa_id: 'q1', target: 'answer', reason: '홍보·광고', note: null, block: true });
     expect(toReportBody({ targetType: 'qa_question', targetId: 'q1', reason: '기타', note: ' 광고 ', block: false }).note).toBe('광고');
-    expect(toReportResult({ qa_id: 'q1', target: 'question', blocked: false })).toEqual({ qaId: 'q1', targetType: 'qa_question', blocked: false });
+    expect(toReportResult({ qa_id: 'q1', target: 'question', blocked: false })).toEqual({ targetId: 'q1', targetType: 'qa_question', blocked: false });
   });
 
   it('글 삭제 안내 · 나도 궁금해요', () => {

@@ -23,6 +23,7 @@ export function useQuestionAnswer() {
     loadError: q.error ? (isAppError(q.error) && q.error.code === 'NOT_FOUND' ? '지금은 볼 수 없는 질문이에요' : errorText(q.error)) : null,
     // 더 적어보기 질문이 아니면 답 칸 없음 (해볼 것·상상해보기는 /question/[id])
     notWriteMore: !!question && question.type !== 'write_more',
+    questionId: question?.id ?? null,
     questionText: question?.text ?? '',
     from: question?.sourceActivityName ?? '',
     answered: !!question?.answer,

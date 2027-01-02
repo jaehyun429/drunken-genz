@@ -21,7 +21,7 @@ import {
   type CardQa,
   type DeletedReport,
   type QaCuriousState,
-  type ReportInput,
+  type QaReportInput,
   type ReportResult,
   type Evidence,
   type FlowSummary,
@@ -403,8 +403,8 @@ export function toSavedActivities(raw: S['SavedActivitiesOut']): SavedActivity[]
 export const toQaCurious = (raw: S['QaCurious']): QaCuriousState => ({ qaId: raw.qa_id, curiousCount: raw.curious_count, iCurious: raw.i_curious });
 
 const REPORT_TARGET_OF = { question: 'qa_question', answer: 'qa_answer' } as const;
-// 앱 신고 입력 → 서버 body. 지금 대상은 Q&A 둘뿐 (모르는 값은 서버가 422)
-export function toReportBody(input: ReportInput): S['ReportIn'] {
+// 앱 신고 입력 → 서버 body. 서버가 받는 대상은 Q&A 둘뿐 — 다른 대상이 '질문 신고'로 잘못 나가지 않게 타입으로 막음
+export function toReportBody(input: QaReportInput): S['ReportIn'] {
   return {
     qa_id: input.targetId,
     target: input.targetType === 'qa_answer' ? 'answer' : 'question',
@@ -413,7 +413,7 @@ export function toReportBody(input: ReportInput): S['ReportIn'] {
     block: input.block,
   };
 }
-export const toReportResult = (raw: S['ReportOut']): ReportResult => ({ qaId: raw.qa_id, targetType: REPORT_TARGET_OF[raw.target], blocked: raw.blocked });
+export const toReportResult = (raw: S['ReportOut']): ReportResult => ({ targetId: raw.qa_id, targetType: REPORT_TARGET_OF[raw.target], blocked: raw.blocked });
 export const toDeletedReport = (raw: S['DeletedReport']): DeletedReport => ({
   reportId: raw.report_id,
   targetType: REPORT_TARGET_OF[raw.target],
