@@ -42,6 +42,7 @@ export type ScreenKey =
   | 'settings'
   | 'settingsAccount'
   | 'settingsAccountDelete'
+  | 'settingsPublishDefault'
   | 'settingsNotifications'
   | 'settingsReminder'
   | 'search'
@@ -417,6 +418,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     data: [{ via: 'local', detail: '메뉴만 · 약관·처리방침은 웹 주소가 있을 때만 (constants/links.ts)' }],
     exits: [
       { label: '알림 설정', to: 'settingsNotifications' },
+      { label: '공개 기본값', to: 'settingsPublishDefault' },
       { label: '계정', to: 'settingsAccount' },
     ],
   },
@@ -429,6 +431,11 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     specId: 'SET-01a', name: '탈퇴 확인', route: '/settings/account/delete', presentation: 'push',
     data: [{ via: 'local', detail: 'repos.account.deleteAccount() — 지금은 요청 웹 페이지 (서버 API 대기, B-28)' }],
     exits: [{ label: '내 기록 내보내기', to: 'export' }, BACK],
+  },
+  settingsPublishDefault: {
+    specId: 'SET-02', name: '공개 기본값', route: '/settings/publish-default', presentation: 'push',
+    data: [{ via: 'local', detail: 'repos.publishDefault (이 기기에만, B-24) — 저장 완료 화면의 체크와 같은 값' }],
+    exits: [BACK],
   },
   settingsNotifications: {
     specId: '❓', name: '알림 설정', route: '/settings/notifications', presentation: 'push',

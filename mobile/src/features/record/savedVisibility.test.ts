@@ -4,6 +4,8 @@ import { beforeAll, describe, expect, it } from '@jest/globals';
 import { setMockDelay } from '@/api/mock';
 import { createMockPublishDefaultRepo } from '@/api/mock/publishDefault';
 
+import { PUBLISH_DEFAULT_OPTIONS } from '@/features/settings/publishDefaultOptions';
+
 import { defaultToSave, savedVisibility } from './savedVisibility';
 
 beforeAll(() => setMockDelay(0));
@@ -20,6 +22,13 @@ describe('저장 완료 공개 범위', () => {
     expect(savedVisibility({ visibility: 'private' }, 'anonymous')).toEqual({ visibility: 'private', sameForAll: true });
     expect(defaultToSave({ visibility: 'anonymous', sameForAll: true })).toBe('anonymous');
     expect(defaultToSave({ visibility: 'anonymous', sameForAll: false })).toBeNull();
+  });
+
+  it('설정(SET-02)의 선택지 → 저장 완료에서 그 값이 골라져 있음, 기록마다 묻기는 체크 없이 나만 보기부터', () => {
+    expect(PUBLISH_DEFAULT_OPTIONS.map((o) => [o.value, o.locked])).toEqual([[null, false], ['private', false], ['anonymous', false], ['profile', true]]);
+    for (const o of PUBLISH_DEFAULT_OPTIONS.filter((x) => !x.locked)) {
+      expect(savedVisibility({}, o.value)).toEqual({ visibility: o.value ?? 'private', sameForAll: o.value !== null });
+    }
   });
 
   it('mock 저장소는 사람마다 따로', async () => {

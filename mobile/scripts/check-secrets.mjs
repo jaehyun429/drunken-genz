@@ -4,7 +4,7 @@
 // 3) 모든 파일의 바이트에서 그 값(UTF-8·UTF-16)과 변수 이름 접두어를 찾는다. 하나라도 있으면 실패 (파일 이름만 보여줌)
 // 4) 소스맵의 파일 목록에서 개발 전용 파일(mock 저장소·가짜 세션 등)을 찾는다 — 배포 번들에 하나라도 있으면 실패 (01/02)
 // --control: 개발용(--dev) 안드로이드 번들에서는 값이 "찾아져야" 정상 — 검사기가 제대로 찾는지 확인할 때만
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -58,15 +58,26 @@ function files(dir) {
 
 // control 은 안드로이드로: 개발용 웹은 파일 해시가 모두 같아 같은 이름의 화면 파일이 서로 덮어써져 일부가 사라진다 (01/02 확인)
 const platforms = control ? ['android'] : ['web', 'android'];
+// 웹·안드로이드 번들은 서로 상관없어 동시에 만든다 (폴더도 따로)
+const exportBundle = (platform, dir) =>
+  new Promise((resolve) => {
+    const args = ['expo', 'export', '--platform', platform, '--output-dir', dir, '--source-maps', ...(control ? ['--dev'] : [])];
+    const p = spawn('npx', args, { cwd: root, env: { ...process.env, CI: '1' } });
+    let log = '';
+    p.stdout.on('data', (d) => (log += d));
+    p.stderr.on('data', (d) => (log += d));
+    p.on('error', (e) => resolve({ status: -1, log: String(e) }));
+    p.on('close', (status) => resolve({ status, log }));
+  });
 const out = mkdtempSync(join(tmpdir(), 'check-secrets-'));
 let leaked = false;
 try {
-  for (const platform of platforms) {
+  const results = await Promise.all(platforms.map((p) => exportBundle(p, join(out, p))));
+  for (const [i, platform] of platforms.entries()) {
     const dir = join(out, platform);
-    const args = ['expo', 'export', '--platform', platform, '--output-dir', dir, '--source-maps', ...(control ? ['--dev'] : [])];
-    const r = spawnSync('npx', args, { cwd: root, encoding: 'utf8', env: { ...process.env, CI: '1' } });
+    const r = results[i];
     if (r.status !== 0) {
-      console.error(`check:secrets — ${platform} export 실패 (exit ${r.status})\n${(r.stderr || r.stdout).split('\n').slice(-15).join('\n')}`);
+      console.error(`check:secrets — ${platform} export 실패 (exit ${r.status})\n${r.log.split('\n').slice(-15).join('\n')}`);
       process.exit(2);
     }
     // 소스맵(.map)은 원본 코드가 그대로 들어 있어 값 검사에서 빼고, 어떤 파일이 묶였는지 보는 데만 쓴다 (앱에는 안 들어감)
