@@ -444,7 +444,7 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     exits: [{ label: '활동별 리마인드', to: 'settingsReminder', params: { experienceId: MOCK_ID.experience } }],
   },
   settingsReminder: {
-    specId: '❓', name: '활동별 리마인드', route: '/settings/reminder/[experienceId]', presentation: 'push',
+    specId: 'NOTI-02a', name: '활동별 리마인드', route: '/settings/reminder/[experienceId]', presentation: 'sheet',
     data: [{ via: 'DB', detail: 'notification_setting.reminders (days 0=일 … 6=토)' }],
     exits: [BACK],
   },

@@ -29,8 +29,8 @@ describe('리마인드 순수 함수', () => {
     expect(reminderProblem([], '21:00')).toMatch('요일');
     expect(reminderProblem([1], '9')).toMatch('시간');
     expect(reminderProblem([1], '21:00')).toBeNull();
-    expect(reminderLabel({ days: [0, 1, 3], time: '21:00' })).toBe('매주 월·수·일 21:00');
-    expect(reminderLabel({ days: [0, 1, 2, 3, 4, 5, 6], time: '08:00' })).toBe('매일 08:00');
+    expect(reminderLabel({ days: [0, 1, 3], time: '21:00' })).toBe('매주 월·수·일 오후 9:00');
+    expect(reminderLabel({ days: [0, 1, 2, 3, 4, 5, 6], time: '08:00' })).toBe('매일 오전 8:00');
   });
 });
 

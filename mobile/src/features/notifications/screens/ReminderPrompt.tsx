@@ -1,5 +1,5 @@
 // 리마인드 제안 상자 (REC-07a-④ 저장 완료, REC-09-④ 경험 상세). 진행 중일 때만.
-// 이미 받으면 "매주 월 21:00 · 바꾸기", 아니면 "매주 기록 알림 받을까요?" + 기본 요일·시각 + 받기·나중에
+// 이미 받으면 "매주 월 오후 9:00 · 바꾸기", 아니면 "매주 기록 알림 받을까요?" + 기본 요일·시각 + 받기·나중에
 import { ButtonRow, Surface, TextButton, Txt } from '@/components';
 
 import { useState } from 'react';
@@ -17,7 +17,7 @@ export function ReminderPrompt({ experienceId, onEdit }: { experienceId: string;
     return (
       <Surface tone="blue">
         <Txt>{r.currentLabel}에 기록 알림</Txt>
-        {r.done === 'saved' ? <Txt variant="detailM" color="secondary">받기로 했어요</Txt> : null}
+        {r.done ? <Txt variant="detailM" color="secondary">받기로 했어요</Txt> : null}
         <TextButton label="요일·시간 바꾸기" showChevron onPress={onEdit} />
         <PermissionNote status={r.permission} onOpenSettings={r.openPhoneSettings} />
       </Surface>

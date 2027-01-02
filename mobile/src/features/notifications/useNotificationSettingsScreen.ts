@@ -1,5 +1,5 @@
 // /settings/notifications 로직 (N3) — 모양과 분리 (ROADMAP 2.9). 방해 금지 칸은 없음 (11/24, 서버도 안 읽음 — ROUTING 4.7)
-import { router, type Href } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 
 import { errorText } from '@/api';
 import { useMyExperienceBriefs } from '@/features/archive/hooks';
@@ -14,6 +14,8 @@ export function useNotificationSettingsScreen() {
   const experiences = useMyExperienceBriefs();
   const update = useUpdateNotificationSettings();
   const permission = usePushPermission();
+  // 리마인드 시트에서 권한을 묻고 돌아왔을 때 배너를 맞춤
+  useFocusEffect(permission.refresh);
   const s = settings.data;
 
   // 진행 중 활동마다 리마인드 (내 경험 가볍게 전부에서 — 12/29)

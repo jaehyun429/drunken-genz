@@ -57,9 +57,7 @@ export function reminderRowLabel(r: Reminder | null | undefined): string {
   return `${days.length === 7 ? '매일' : days.join('·')} ${timeLabel(r.time)}`;
 }
 
-// "매주 월·수 21:00" (월요일부터)
+// "매주 월·수 오후 9:00" (월요일부터)
 export function reminderLabel(r: Reminder): string {
-  const days = DAY_ORDER.filter((d) => r.days.includes(d)).map((d) => DAY_LABELS[d]);
-  const every = days.length === 7 ? '매일' : `매주 ${days.join('·')}`;
-  return `${every} ${r.time}`;
+  return `${r.days.length === 7 ? '' : '매주 '}${reminderRowLabel(r)}`;
 }

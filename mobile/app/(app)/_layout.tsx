@@ -21,6 +21,7 @@ export default function AppLayout() {
       <Stack.Screen name="card/[id]/ask" options={optionsFor('cardAsk')} />
       <Stack.Screen name="card/[id]/qa/[qaId]/answer" options={optionsFor('cardQaAnswer')} />
       <Stack.Screen name="card/[id]/qa/[qaId]/helpful" options={optionsFor('cardQaHelpful')} />
+      <Stack.Screen name="settings/reminder/[experienceId]" options={optionsFor('settingsReminder')} />
       <Stack.Screen name="profile-edit" options={optionsFor('profileEdit')} />
       <Stack.Screen name="export" options={optionsFor('export')} />
       <Stack.Screen name="report" options={optionsFor('report')} />
