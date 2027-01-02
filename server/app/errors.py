@@ -14,8 +14,8 @@ ERROR_HTTP = {
     "QUESTION_REGEN_LIMIT": 429,
     "QUESTION_SAVE_LIMIT": 429,
     "ANALYSIS_CRITERIA_LIMIT": 429,   # 선택 기준 문장 새로 받기 하루 3회 (15장). details.limit
-    "QA_DAILY_LIMIT": 429,
-    "QA_PER_CARD_LIMIT": 429,
+    "QA_DAILY_LIMIT": 429,          # 12/28 부터 안 나옴 (질문 수 제한 없앰). 코드는 호환 때문에 남김
+    "QA_PER_CARD_LIMIT": 429,       # 〃
     "HELPFUL_ALREADY_SENT": 409,
     "PROFILE_VERIFICATION_REQUIRED": 403,
     "WRITE_RESTRICTED": 403,        # 인정된 신고 3회 → 7일 새 질문·답변 못 씀 (POL-16). details.until

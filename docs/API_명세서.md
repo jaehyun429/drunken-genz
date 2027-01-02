@@ -36,8 +36,8 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
 | 429 | `QUESTION_REGEN_LIMIT` | AI 질문 재생성 횟수 초과. 기록당 24시간에 1번 + 더 적어보기에 답할 때마다 1번. `details.limit`, `details.window_hours` `[v0.3.2]` |
 | 429 | `QUESTION_SAVE_LIMIT` | 질문 담기 20개 초과 |
 | 429 | `ANALYSIS_CRITERIA_LIMIT` | 선택 기준 문장 새로 받기 하루 3회 초과 `[v0.3.14]` |
-| 429 | `QA_DAILY_LIMIT` | Q&A 하루 5개 초과 |
-| 429 | `QA_PER_CARD_LIMIT` | Q&A 카드당 3개 초과 |
+| 429 | `QA_DAILY_LIMIT` | ~~Q&A 하루 5개 초과~~ **1/2 부터 안 나옴** (12/28 회의: 질문 수 제한 없음). 호환 때문에 코드만 남김 |
+| 429 | `QA_PER_CARD_LIMIT` | ~~Q&A 카드당 3개 초과~~ **1/2 부터 안 나옴** (〃) |
 | 409 | `HELPFUL_ALREADY_SENT` | 도움이 된 이유 중복 |
 | 403 | `PROFILE_VERIFICATION_REQUIRED` | 학교 인증 없이 프로필 공개 시도 |
 | 403 | `WRITE_RESTRICTED` | 글쓰기 제한 중 새 질문·답변 (인정된 신고 3회 → 7일, POL-16). `details.until` = 풀리는 시각 `[12/27]` |
@@ -61,7 +61,7 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
   "role": "...",
   "did_chips": ["..."],
   "one_liner": "...",
-  "official_activity": { "name": "...", "verified": false, "org": "수원대학교" | null, "period": 13 | null } | null,
+  "official_activity": { "id": "uuid" | null, "name": "...", "verified": false, "org": "수원대학교" | null, "period": 13 | null } | null,
   "published_at": "...",
   "accept_questions": true,
   "qa_count": 2,
@@ -89,7 +89,7 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
 
 | 컬럼 | 타입 | 설명 |
 |---|---|---|
-| id | uuid | PK |
+| id | uuid | PK. 기본값이 있지만 **앱이 만들어 보내도 됨** (01/02, B-03). 응답이 끊겨 다시 보내면 `23505`(`experience_pkey`) → 이미 저장된 것 |
 | user_id | uuid | auth.users 참조 |
 | status | text | `in_progress` / `done` |
 | activity_name | text | 2~40자 |
@@ -98,7 +98,7 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
 | official_org_id | uuid | nullable. 운영기관 (11/29). 고른 공식 활동의 기관 목록(`GET /activities/{id}/orgs`)에서만 — 다른 활동의 기관이면 DB가 막음 |
 | show_org | bool | 기본 true. 남에게 학교명(운영기관)까지 보여도 되는지. false 면 스냅샷에 기관이 안 들어감 (11/29) |
 | genre | text | **분야** 9개 중 1 (화면 말은 "분야", 컬럼 이름은 그대로): `행사 운영` `개발·IT` `디자인·콘텐츠` `음악·공연` `연구·실험` `교육·멘토링` `경영·마케팅` `서비스·응대` `기타` |
-| type | text | **유형**, nullable: `동아리·학회` `팀플·공모전` `대외활동` `학생회·행사` `아르바이트` `봉사·멘토링` `수업·캡스톤` |
+| type | text | **유형**, nullable: `동아리·학회` `팀플·공모전` `대외활동` `학생회·행사` `아르바이트` `봉사·멘토링` `수업·캡스톤` `기타` (`기타` 01/02 추가) |
 | role | text | 2~20자 |
 | period_start | text | `"2026-03"` |
 | period_end | text | nullable (진행 중) |
@@ -153,8 +153,8 @@ v0.1 (11/06) → v0.2 (11/09) · 개발팀 회의 + 하영 "앱 ↔ 서버 경�
 
 **앱이 하는 호출**
 ```js
-// 저장 (4단계까지 채운 뒤 한 번. 단계별 upsert 아님)
-supabase.from('experience').insert({ ...fields })
+// 저장 (필수 단계를 채운 뒤 한 번. 단계별 upsert 아님). id 는 앱이 만들어 보내면 다시 보내도 하나만 (01/02)
+supabase.from('experience').insert({ id: uuid(), ...fields })
 
 // 수정 (버전 체크)
 supabase.from('experience').update({ ...fields }).eq('id', id).eq('updated_at', lastSeen)
@@ -173,8 +173,10 @@ supabase.from('experience').select('*').eq('user_id', me)
 | experience_id | uuid | status가 in_progress인 것만 |
 | user_id | uuid | |
 | log_date | date | 기본 오늘 |
+| did_chips | text[] | 한 일 칩, 최대 3. **01/02 추가.** 필수지만 예전 회차가 비어 있어 DB 는 0개도 받음 — 1개 이상은 앱이 검사 |
+| custom_chips | text[] | 한 일 직접 입력 칩, 최대 3. 01/02 추가 |
 | situation_chips | text[] | 1~2 |
-| emotion_chips | text[] | **1개** (11/16 피그마 기준) |
+| emotion_chips | text[] | 0~2, 선택 (01/02). ~~1개 (11/16 피그마 기준)~~ |
 | one_liner | text | |
 | extras | jsonb | 접힌 선택 항목 |
 | created_at | timestamptz | |
@@ -304,20 +306,22 @@ RLS: 본인 전부. 앱이 시작·포그라운드 복귀 시 upsert, 로그아�
 | 컬럼 | 타입 |
 |---|---|
 | user_id | uuid PK. 기본 `auth.uid()` |
-| nickname | text, 필수, **2~10자** (앞뒤 공백 빼고), **다른 사람과 같으면 안 됨** (앞뒤 공백·영문 대소문자만 다른 것도 같은 것으로 봄). 전화번호·이메일 모양이면 DB가 막음 (피그마 PRF-⑨, 기능명세서 POL-35). ~~2~12자~~ (12/26) |
+| nickname | text, 필수, **2~10자**, **띄어쓰기·영문 대문자 불가** (1/2), **다른 사람과 같으면 안 됨** (앞뒤 공백·영문 대소문자만 다른 것도 같은 것으로 봄). 전화번호·이메일 모양이면 DB가 막음 (피그마 PRF-⑨, 기능명세서 POL-35). ~~2~12자~~ (12/26). **안 넣으면 자동으로 정해짐** (12/28 회의, 꾸밈말+명사 예: `포근한구름`, 다른 사람과 안 겹침. DB 기본값 `gen_nickname()`) |
 | school | text, nullable, 40자. 남에게는 "서울 소재 대학"처럼 넓혀서 |
 | major_field | text, nullable, 40자. 전공 계열 ("인문계열") `TODO(기획): 값 목록` |
 | grade | text, nullable, 10자 `TODO(기획): 값 목록` |
 | bio | text, nullable, 100자. 공개용 한 문장 (PRF-⑩) `TODO(기획): 길이` |
 | show_school, show_major, show_grade, show_bio, show_qa | bool, **전부 기본 false** — 처음엔 다 비공개 (11/20) |
+| default_visibility | text, nullable: `private` `anonymous` `profile`. 앞으로 쓰는 글의 공개 범위 (SET-02, 01/02). `null` = 기록마다 묻기(기본). 바꿔도 이미 쓴 글은 그대로. 남의 프로필 응답에는 안 나감 |
 | school_verified | bool, 기본 false — 앱이 못 바꿈 |
 | created_at, updated_at | timestamptz. `updated_at`은 트리거로 자동 |
 
 RLS: 본인 전부(읽기·만들기·고치기·지우기). 단 `school_verified`·`user_id`는 컬럼 권한으로 막음. **남의 프로필은 FastAPI로만** (열 단위 공개라 RLS로 안 됨).
 
 ```js
-// 가입 직후 (user_id 는 기본값)
-supabase.from('profile').insert({ nickname, school, show_school })
+// 가입 직후 (user_id 는 기본값). nickname 을 빼면 DB 가 자동으로 정함 (12/28 회의) → 돌려받아 화면에 보여 줌
+supabase.from('profile').insert({}).select('nickname').single()
+// 아주 드물게 두 사람이 같은 닉네임을 동시에 받으면 23505 profile_nickname_unique → 한 번 다시 보내면 됨
 supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user_id', me)
 ```
 
@@ -328,6 +332,7 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 | `profile_nickname_length` | `23514` | 2~10자가 아님 |
 | `profile_nickname_no_contact` | `23514` | 연락처 모양 |
 | `profile_nickname_unique` | `23505` | 이미 있는 닉네임 |
+| `profile_nickname_chars` | `23514` | 띄어쓰기나 영문 대문자가 있음 (지은 1/2, DB 는 `013_soyun_nickname_chars.sql`) `[1/2]` |
 
 ### 앱이 직접 접근하지 않는 테이블 — FastAPI만 읽고 씀
 
@@ -343,7 +348,8 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
 | status | text | `pending` / `verified`. 검색엔 `verified`만 |
 | created_by | uuid | |
 | genre | text | 분야 9개 중 하나, nullable `[11/18]` |
-| type | text | 유형 7개 중 하나, nullable `[11/18]` |
+| type | text | 유형 8개 중 하나(`기타` 01/02 추가), nullable `[11/18]` |
+| url | text | 공식 페이지 주소, `https://` 만, nullable (01/02). 목록 CSV 의 `source_url`(링크 정상 O)에서. 활동 페이지 `activity.url` 로 나감 |
 | ~~series_key~~ | ~~text~~ | **없앰 (11/20)** — 기수 줄이 없어져서 묶을 필요 없음 |
 | ~~record_count~~ | ~~int~~ | 컬럼 없음 — 검색할 때 experience 를 셈. 5 미만이면 null |
 
@@ -522,6 +528,7 @@ supabase.from('profile').update({ grade: '3학년', show_grade: true }).eq('user
   "preview_hash": "..."
 }
 ```
+- `pii_warnings` 검사 칸: `activity_name`·`role`·`place`·`one_liner`, 보강글(`did_notes`·`situation_notes`, `chip` = 어느 칩의 보강), **직접 입력 칩 글자**(`custom_chips`·`situation_chips`, `chip` = 그 칩 글자, 01/02 B-26)
 - 11/29 실제 동작: 가림 제안은 **기수**(있으면 늘)와 **글 속 학교 이름**(`activity_name`·`role`·`place`·`one_liner` → "경기 소재 대학", reason `"학교 이름"`). 건물·팀 단어 안내는 3주차(익명 처리 ③)
 - 직책 넓히기·기간 숨김·학교명 숨김은 제안이 아니라 **볼 때마다** 정해짐 (0번 "흐리기"). `preview`는 제안을 다 받아들이고 흐리기까지 적용한 모습
 - `visibility: "profile"` 인데 학교 인증이 없으면 403 `PROFILE_VERIFICATION_REQUIRED` (미리보기부터)
@@ -603,7 +610,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 #### GET /activities/{id}/page?group=&cursor= — 활동 페이지 `[v0.3.15 신규]` (재현, 기능명세서 19장 ACT-01)
 ```json
 {
-  "activity": { "id": "uuid", "name": "...", "organizer": "..." | null, "genre": "..." | null, "type": "..." | null, "experience_count": 12 | null },
+  "activity": { "id": "uuid", "name": "...", "organizer": "..." | null, "genre": "..." | null, "type": "..." | null, "url": "https://..." | null, "experience_count": 12 | null },
   "few": false, "saved": false, "notify": false,
   "reviews": { "items": [ PublicCard ], "total": 7, "next_cursor": null } | null,
   "qa":      { "items": [ CardQa + { "experience_id": "uuid" } ], "total": 3, "next_cursor": null } | null,
@@ -614,6 +621,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 - `qa` = 그 카드들에 달린 Q&A. '나도 궁금해요' 많은 순, 같으면 최신순 (ACT-01-⑤, POL-12) `[v0.3.16]`. 숨김 규칙은 카드 상세와 같음 (차단, 검토 중인 신고)
 - `group`: 없거나 `all` 이면 두 묶음을 2개씩 (`next_cursor` 는 늘 null). `reviews` / `qa` 면 그 묶음만 20개씩 + `next_cursor`, 다른 묶음은 null (`/search` 와 같은 방식)
 - `experience_count` 는 공개된 기록만 세고 5개 미만이면 null
+- `url` = 공식 페이지 주소 (01/02 소윤). null 이면 "공식 페이지 보기" 숨김. 카드의 `official_activity.id` 로 이 페이지에 옴 (B-21)
 - **`few` 가 true (공개 기록 5개 미만) 면 `reviews`·`qa` 는 `group` 과 상관없이 null** `[v0.3.16]` (ACT-01a-①, POL-18: 경험이 적은 활동은 모아 보여주지 않음). 대신 `similar` 에 같은 분야의 공식 활동을 공개 경험이 많은 순으로 최대 5개 (ACT-01a-③ '비슷한 활동'). `few` 가 false 면 `similar` 는 빈 목록. 앱은 ACT-01a '아직 이 활동의 경험이 적어요, 알려드릴까요?'
 - `saved`·`notify`: 내가 담았는지, 새 경험 알림을 켰는지
 - 없는 활동, 공식(verified)이 아닌 활동 → 404
@@ -745,7 +753,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 
 | API | 누가 | 규칙 | 응답 |
 |---|---|---|---|
-| `POST /qa` `{experience_id, question}` | 남의 공개 카드 | 질문 받기 ON, 하루 5·카드당 3 | `CardQa` |
+| `POST /qa` `{experience_id, question}` | 남의 공개 카드 | 질문 받기 ON. ~~하루 5·카드당 3~~ 제한 없음 (12/28) | `CardQa` |
 | `PATCH /qa/{id}` `{question}` | 질문자 | 답변이 달리기 전까지 (12/22) | `CardQa` |
 | `DELETE /qa/{id}` | 질문자 | 답변이 달리기 전까지. 나도 궁금해요도 같이 지워짐 | `{ "id": "uuid", "deleted": true }` |
 | `POST /qa/{id}/answer` `{answer}` | 카드 주인 | 1~500자. 이미 있으면 고친 것 → `answer_edited: true`, 알림 다시 안 감 | `CardQa` |
@@ -757,7 +765,7 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 |---|---|
 | 글자 수 | 400 `VALIDATION_FAILED`, `details = {field: "question" \| "answer", min, max}` |
 | 연락처 | 400 `VALIDATION_FAILED`, `details = {field, pii: [{type, span}]}` (`/pii-check` 의 `found` 와 같은 모양) |
-| 하루 5개 / 카드당 3개 | 429 `QA_DAILY_LIMIT` / `QA_PER_CARD_LIMIT`, `details.limit`. 하루는 한국 시간 |
+| ~~하루 5개 / 카드당 3개~~ | ~~429 `QA_DAILY_LIMIT` / `QA_PER_CARD_LIMIT`~~ → 12/28 회의로 제한 없앰. `TODO(기획)`: 악용 막는 규칙은 나중에 |
 | 질문 받기 OFF | 403 `FORBIDDEN` |
 | 내 카드에 질문, 내 질문·내 카드에 나도 궁금해요 | 400 `VALIDATION_FAILED`, `details.field` (`experience_id` / `qa_id`) |
 | 답변 달린 질문 고치기·지우기 | 403 `FORBIDDEN` |
@@ -964,6 +972,10 @@ preview 없이 바로 `private`. 카드·Q&A 비노출. Q&A 데이터 보존 여
 | 14일 미답변 Q&A의 비슷한 경험 추천 표시 방식 | 지은 `[수정 #3]` |
 
 ## 변경 이력
+
+- 1/2 (소윤) — Q&A 질문 수 제한 없앰 (12/28 회의). `QA_DAILY_LIMIT`·`QA_PER_CARD_LIMIT` 는 안 나옴(코드만 남김). 1.7 닉네임에 띄어쓰기·영문 대문자 불가 `profile_nickname_chars` (지은 1/2, `013`). `010` 알림 종류 교체는 이미 신고 종류가 있으면 건너뜀 (012 의 `activity_new` 를 안 지우게)
+- 01/02 (소윤) — 01/02 기획 회의 (하영 `mobile/docs/팀_질문.md` 4장). 1.2 회차에 `did_chips`·`custom_chips`, 감정 0~2개 선택. 유형 `기타` (기록·공식 활동). 기록 `id` 를 앱이 보내도 됨. 1.8 `official_activity.url` → 활동 페이지 `activity.url`. PublicCard `official_activity.id`. 1.7 `profile.default_visibility`. 공개 미리보기 연락처 검사에 직접 입력 칩. DB 는 `015_soyun_0102_record.sql`
+- 01/02 (소윤) — 1.7 닉네임 자동 생성: 앱이 `nickname` 없이 insert 하면 DB 가 꾸밈말+명사(2,500가지, 다 쓰이면 숫자 2자리)로 정함. 넣으면 그 값. DB 는 `016_soyun_nickname_default.sql`
 
 - v0.3.18 (01/02, 재현) — 도움이 됐어요 = 담기 (기획 23장 POL-36·38, 이슈 #66): `PUT`·`DELETE /cards/{id}/help`, `POST /cards/{id}/help/reason`, `GET /cards/helped`, `GET /reach` 신규. 카드 상세에 `my_help_reason`·`helped_at`. 1.11 `reaction` 에 `id`·`helped_at`·`reason_chip`·`reason_text`·`reason_at` (`db/014`). 알림 `saved` 는 저녁 6시 한 건 "오늘 N명에게 내 경험이 도움이 됐어요". 활동 페이지 후기 순서를 내 기록과 칩이 겹치는 순으로
 - v0.3.17 (12/28, 재현) — 반응 칩을 두 개로 확정, 예전 셋은 새로 안 받음 (이슈 #59)

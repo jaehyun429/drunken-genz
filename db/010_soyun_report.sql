@@ -47,17 +47,23 @@ alter table write_restriction enable row level security;
 revoke all on report, write_restriction from anon, authenticated;
 
 -- ---------- 알림 종류 (재현 notification, 001). 분류 ⑦ 신고·이용 제한 — 푸시만 끌 수 있고 알림함엔 늘 남음 ----------
-alter table notification drop constraint if exists notification_type_check;
-alter table notification add constraint notification_type_check check (type in (
-  'new_question', 'answer', 'helpful', 'saved', 'related_found', 'reminder',
-  'draft', 'verification', 'coffeechat_request', 'coffeechat_result',
-  'report_received',      -- 신고한 사람: 접수
-  'report_deleted',       -- 신고한 사람: 그 글 삭제
-  'content_deleted',      -- 쓴 사람: 내 글 삭제 (payload.report_id → QA-05a)
-  'report_restored',      -- 신고한 사람: 문제없어 다시 보임
-  'write_restricted',     -- 쓴 사람: 글쓰기 제한 (payload.until)
-  'restriction_lifted'    -- 쓴 사람: 제한 해제
-));
+-- 이미 신고 종류가 들어 있으면 건드리지 않음: 뒤의 파일(012 activity_new 등)이 목록을 더 늘렸을 수 있어서 (1/2)
+do $$ begin
+  if coalesce(pg_get_constraintdef((select oid from pg_constraint where conname = 'notification_type_check'
+                                    and conrelid = 'notification'::regclass)), '') not like '%report_received%' then
+    alter table notification drop constraint if exists notification_type_check;
+    alter table notification add constraint notification_type_check check (type in (
+      'new_question', 'answer', 'helpful', 'saved', 'related_found', 'reminder',
+      'draft', 'verification', 'coffeechat_request', 'coffeechat_result',
+      'report_received',      -- 신고한 사람: 접수
+      'report_deleted',       -- 신고한 사람: 그 글 삭제
+      'content_deleted',      -- 쓴 사람: 내 글 삭제 (payload.report_id → QA-05a)
+      'report_restored',      -- 신고한 사람: 문제없어 다시 보임
+      'write_restricted',     -- 쓴 사람: 글쓰기 제한 (payload.until)
+      'restriction_lifted'    -- 쓴 사람: 제한 해제
+    ));
+  end if;
+end $$;
 
 -- ---------- 운영자 (ADM-01·02). SQL Editor 에서만 ----------
 -- 검토할 신고. 신고된 글과 그 카드의 공개본 활동명만 (운영자도 원본·나만 보기는 못 봄). 신고한 사람은 안 보임

@@ -12,7 +12,7 @@ if ! docker ps -a --format '{{.Names}}' | grep -qx $NAME; then
 fi
 docker start $NAME >/dev/null 2>&1 || true
 until docker exec $NAME pg_isready -U postgres -q; do sleep 1; done
-for f in 000_local_supabase.sql 000_soyun_record.sql 001_jaehyun_schema.sql 002_jaehyun_rls.sql 003_jaehyun_question_1114.sql 004_jaehyun_analysis_1116.sql 005_jaehyun_notification.sql 006_jaehyun_cards.sql 007_soyun_profile_nickname.sql 008_soyun_qa.sql 009_soyun_helpful.sql 010_soyun_report.sql 011_jaehyun_done_answer_reaction.sql 012_jaehyun_saved_activity.sql 014_jaehyun_help_save.sql; do
+for f in 000_local_supabase.sql 000_soyun_record.sql 001_jaehyun_schema.sql 002_jaehyun_rls.sql 003_jaehyun_question_1114.sql 004_jaehyun_analysis_1116.sql 005_jaehyun_notification.sql 006_jaehyun_cards.sql 007_soyun_profile_nickname.sql 008_soyun_qa.sql 009_soyun_helpful.sql 010_soyun_report.sql 011_jaehyun_done_answer_reaction.sql 012_jaehyun_saved_activity.sql 013_soyun_nickname_chars.sql 014_jaehyun_help_save.sql 015_soyun_0102_record.sql 016_soyun_nickname_default.sql; do
   echo ">> $f"; docker exec -i $NAME psql -U postgres -d genz -v ON_ERROR_STOP=1 -q < "$f"
 done
 echo "DATABASE_URL=postgresql://postgres:postgres@localhost:$PORT/genz"

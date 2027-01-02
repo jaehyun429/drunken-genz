@@ -86,3 +86,12 @@ def test_school_rules_1220(tmp_path, monkeypatch):
         assert schools.broaden_school("이화여대") == "서울 소재 대학"
     finally:
         schools._table.cache_clear()
+
+
+def test_pii_warnings_check_custom_and_situation_chips():
+    """01/02 B-26: 직접 입력 칩(한 일·상황) 글자에 연락처가 있어도 미리보기에서 경고."""
+    from app.publish.router import pii_warnings
+    exp = {"custom_chips": ["인스타 @doo_dee", "포스터"], "situation_chips": ["바쁨", "문의 010-1234-5678"]}
+    assert pii_warnings(exp, None) == [
+        {"field": "custom_chips", "chip": "인스타 @doo_dee", "pattern": "sns"},
+        {"field": "situation_chips", "chip": "문의 010-1234-5678", "pattern": "phone"}]

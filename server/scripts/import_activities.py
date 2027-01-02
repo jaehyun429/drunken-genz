@@ -9,9 +9,10 @@
      organizer   주최 (선택)
      aliases     별칭 (선택). 최대 3개, | 로 구분. 줄임말은 여기 넣어야 찾힘. 예: 과준위|과학기술준비위
      genre       분야 (선택). 9개 중 하나, 글자 그대로
-     type        유형 (선택). 7개 중 하나, 글자 그대로
+     type        유형 (선택). 8개 중 하나 (01/02 기타 추가), 글자 그대로
      기수는 안 넣음 — 활동마다 한 줄, 기수는 사용자가 기록할 때 고름 (11/20)
-     그 밖의 칸 (예: source_url 확인한 곳) 은 무시. 고르는 기준은 db/seed/README.md
+     source_url  공식 페이지 주소 (선택). "링크 정상" 칸이 O 이고 https:// 일 때만 official_activity.url 로 (01/02, 앱 "공식 페이지 보기")
+     그 밖의 칸은 무시. 고르는 기준은 db/seed/README.md
 
    - 같은 이름(띄어쓰기·대소문자 무시)이 이미 있으면 새로 안 만들고 나머지 칸을 덮어씀. 다시 돌려도 됨
    - 한 줄이라도 틀리면 몇 번째 줄이 왜 틀렸는지 출력하고 아무것도 안 넣음
@@ -41,11 +42,11 @@ returning (xmax = 0) as inserted
 """
 
 _UPSERT = """
-insert into official_activity (name, organizer, aliases, genre, type, status)
-values ($1, $2, $3, $4, $5, 'verified')
+insert into official_activity (name, organizer, aliases, genre, type, url, status)
+values ($1, $2, $3, $4, $5, $6, 'verified')
 on conflict (activity_search_text(name, '{}'))
 do update set name = excluded.name, organizer = excluded.organizer, aliases = excluded.aliases,
-              genre = excluded.genre, type = excluded.type, status = 'verified'
+              genre = excluded.genre, type = excluded.type, url = excluded.url, status = 'verified'
 returning (xmax = 0) as inserted
 """
 
@@ -69,7 +70,10 @@ def _values(r: dict) -> tuple:
         return v or None
     name = cell("name") or ""
     aliases = [a for a in (" ".join(x.split()) for x in (r.get("aliases") or "").split("|")) if a]
-    return (name, cell("organizer"), aliases, cell("genre"), cell("type"))
+    url = cell("source_url")
+    if not (url and url.startswith("https://") and cell("링크 정상") == "O"):
+        url = None
+    return (name, cell("organizer"), aliases, cell("genre"), cell("type"), url)
 
 
 async def import_csv(path: str, dsn: str, dry_run: bool = False) -> tuple[int, int, list[str]]:
@@ -117,7 +121,7 @@ def _reason(e: asyncpg.PostgresError) -> str:
     if "genre" in c:
         return "분야가 9개 목록에 없음 (글자 그대로, 가운뎃점 ·)"
     if "type" in c:
-        return "유형이 7개 목록에 없음 (글자 그대로, 가운뎃점 ·)"
+        return "유형이 8개 목록에 없음 (글자 그대로, 가운뎃점 ·)"
     if isinstance(e, asyncpg.UniqueViolationError):
         return "같은 이름이 파일 안에 두 번 있음 (띄어쓰기·대소문자 무시)"
     return type(e).__name__
