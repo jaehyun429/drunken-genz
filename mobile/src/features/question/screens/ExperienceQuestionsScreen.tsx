@@ -1,12 +1,9 @@
 // /experience/[id]/questions — 이 경험의 질문 (P2-T6). 시안 없음 — 부품·토큰으로만 (P3 12/31)
 // 💰 "다시 시도"·"질문 만들기"·"질문 다시 만들기"는 Claude 를 부름. real 세션에서 누르는 건 하영 OK 뒤에만
-import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 
 import { isAppError } from '@/api';
-import { ButtonRow, Header, InlineNotice, ListRow, QuestionCard, Result, Screen, ScreenScroll, Section, Skeleton, Stack, TextButton, Txt } from '@/components';
-import { QUESTION_SCENARIOS, setMockQuestionScenario, type QuestionScenario } from '@/api/mock/questions';
-import { queryKeys } from '@/api/queryKeys';
+import { ButtonRow, Header, InlineNotice, ListRow, QuestionCard, Result, Screen, ScreenScroll, Section, Skeleton, Stack, Txt } from '@/components';
 import { useSession } from '@/auth/session';
 import { ERROR_MESSAGES } from '@/constants/errors';
 import { QUESTION_REGEN_PER_WINDOW, QUESTION_REGEN_WINDOW_HOURS } from '@/constants/limits';
@@ -16,31 +13,15 @@ import { confirm } from '@/navigation/confirm';
 import { useExperienceQuestions, useRegenerate, useRetryQuestions } from '../hooks';
 import { QUESTION_NO_NEW_TEXT, QUESTION_STATE_TEXT } from '../state';
 
+// mock 을 쓰는 버튼이라 배포 번들에 안 들어가게 __DEV__ 안에서만 require
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const MockQuestionButtons = __DEV__ ? (require('./MockQuestionButtons') as typeof import('./MockQuestionButtons')).MockQuestionButtons : null;
+
 const TYPE_LABEL: Record<QuestionType, string> = { write_more: '더 적어보기', try_next: '해볼 것', imagine: '상상해보기' };
 const TYPE_ORDER: QuestionType[] = ['write_more', 'try_next', 'imagine'];
 
 // TODO(기획): 확인 창 문구 임시 (12/27 하영). 서버는 새 생성이 끝나면 담지 않고 답 안 한 질문을 지움
 const REGEN_LIMIT_TEXT = `${QUESTION_REGEN_WINDOW_HOURS}시간에 ${QUESTION_REGEN_PER_WINDOW}번`;
-
-function MockQuestionButtons() {
-  const { mode } = useSession();
-  const qc = useQueryClient();
-  if (mode !== 'fake') return null;
-  const set = (s: QuestionScenario) => {
-    setMockQuestionScenario(s);
-    void qc.resetQueries({ queryKey: queryKeys.myQuestions.all });
-  };
-  return (
-    <Stack gap={1}>
-      <Txt variant="detailB" color="secondary">개발용 · mock 질문 상태 (가짜 세션에서만)</Txt>
-      <Stack row wrap gap={2}>
-        {QUESTION_SCENARIOS.map((s) => (
-          <TextButton key={s} size="small" label={s} onPress={() => set(s)} />
-        ))}
-      </Stack>
-    </Stack>
-  );
-}
 
 function errorText(e: unknown): string {
   if (!isAppError(e)) return String(e);
@@ -144,7 +125,7 @@ export function ExperienceQuestionsScreen() {
       <Header title="이 경험의 질문" onBack={() => (router.canGoBack() ? router.back() : router.replace('/archive' as Href))} />
       <ScreenScroll>
         {id ? <Body experienceId={id} /> : null}
-        {id && __DEV__ ? <MockQuestionButtons /> : null}
+        {id && MockQuestionButtons ? <MockQuestionButtons /> : null}
       </ScreenScroll>
     </Screen>
   );

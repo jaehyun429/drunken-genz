@@ -1,7 +1,7 @@
 // Supabase 클라이언트 (P2-T2): 만드는 조건, 결과 → AppError. 실제 네트워크는 안 부른다
 import { describe, expect, it, jest } from '@jest/globals';
 
-import { parseSessionMode } from '@/auth/sessionMode';
+import { parseSessionMode, resolveSessionMode } from '@/auth/sessionMode';
 
 import { createDbClient, dbConfigProblem, unwrapDb, unwrapDbMaybe } from './supabase';
 
@@ -17,6 +17,13 @@ describe('EXPO_PUBLIC_DEV_SESSION', () => {
     expect(parseSessionMode('REAL')).toEqual({ kind: 'fake', fake: '1' });
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('EXPO_PUBLIC_DEV_SESSION = "REAL"'));
     warn.mockRestore();
+  });
+});
+
+describe('배포 빌드의 세션', () => {
+  it('값이 비었거나 가짜여도 무조건 real (개발 빌드만 가짜를 고를 수 있음)', () => {
+    for (const value of [undefined, '', '0', '1', 'no-profile', '이상한 값', 'real']) expect(resolveSessionMode(false, value)).toEqual({ kind: 'real' });
+    expect(resolveSessionMode(true, '0')).toEqual({ kind: 'fake', fake: '0' });
   });
 });
 

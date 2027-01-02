@@ -1,8 +1,9 @@
 // 세션 Provider (ROUTING 0.5, 6장). 가드는 이 값만 본다.
 // EXPO_PUBLIC_DEV_SESSION (src/auth/sessionMode.ts):
 //   real              → 진짜 Supabase 세션 (P2-T3). __DEV__ 에서 앱을 켤 때 저장된 세션이 없으면 테스트 계정으로 자동 로그인
-//   0 / 1 / no-profile → 가짜 세션 (뼈대 1차, mock). Supabase 를 부르지 않는다
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+//   0 / 1 / no-profile → 가짜 세션 (fakeSession.tsx, mock). Supabase 를 부르지 않는다
+// 배포 빌드는 늘 real. 가짜 세션 파일은 번들에도 없다
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { AppError, isAppError } from '@/api/AppError';
 import { setAuthHooks } from '@/api/client';
@@ -11,108 +12,20 @@ import { getDb, unwrapDbMaybe } from '@/api/supabase';
 import { forgetThisDevice } from '@/features/notifications/pushDevice';
 
 import { devAccountOf, devLoginCredentials, type DevAccount } from './devLogin';
-import { fromAuthError, signUpOutcome, type SignUpResult } from './emailAuth';
-import { SESSION_MODE, type FakeSession } from './sessionMode';
+import { fromAuthError, signUpOutcome } from './emailAuth';
+import { SessionContext, sessionStatus, type SessionState, type Snapshot } from './sessionContext';
+import { SESSION_MODE } from './sessionMode';
 
-// loading: 저장된 세션을 확인하는 중 (real 만) — 이때 루트 레이아웃은 가드를 정하지 않는다 (ROUTING 6장)
-// profileUnknown: 로그인은 됐는데 profile 행을 못 읽음(오프라인 등) — 온보딩으로 보내면 안 됨 ('없음'과 '못 읽음'은 다름, P6 12/29)
-export type SessionStatus = 'loading' | 'signedOut' | 'signedIn' | 'profileUnknown';
-
-export function sessionStatus(s: { loading: boolean; session: boolean; profileCheckFailed?: boolean }): SessionStatus {
-  if (s.loading) return 'loading';
-  if (!s.session) return 'signedOut';
-  return s.profileCheckFailed ? 'profileUnknown' : 'signedIn';
-}
-
-export type SessionState = {
-  mode: 'real' | 'fake';
-  status: SessionStatus;
-  // 로그인했는지
-  session: boolean;
-  // 내 profile 행이 있는지 (없으면 온보딩)
-  profile: boolean;
-  // 내 사용자 id. 로그아웃이면 null
-  userId: string | null;
-  // real: 저장된 세션·profile 을 확인하는 중 (가드가 아직 정해지지 않음)
-  loading: boolean;
-  // real: 자동 로그인·profile 조회가 실패한 이유 (글자 그대로 stub 에). 값(이메일·비밀번호)은 넣지 않는다
-  error: string | null;
-  signOut: () => Promise<void>;
-  // real + __DEV__: 테스트 계정으로 다시 로그인 (로그아웃 뒤 확인용). 가짜 세션에서는 로그인 상태로 되돌림
-  devSignIn: () => Promise<void>;
-  // real + __DEV__: 계정 1 ↔ 계정 2 (.env.local _2 가 있을 때만). 로그아웃 → 다른 계정 로그인 → 가드대로 이동. 지금 계정 번호는 devAccount
-  devSwitchAccount: () => Promise<void>;
-  // profileUnknown 일 때 profile 다시 확인 (화면의 '다시 시도')
-  retryProfileCheck: () => void;
-  devAccount: 1 | 2 | null;
-  hasSecondDevAccount: boolean;
-  // 온보딩 프로필 만들기 (PRF-⑨, P2-T3b). 닉네임은 검사·앞뒤 공백 정리가 끝난 값. 실패하면 AppError 를 던진다
-  // real: profile 행 insert (명세 1.7, 앱 직접) → 성공하면 profile=true 라 가드가 (app) 으로 보낸다 / 가짜: 메모리에서만
-  createProfile: (nickname: string) => Promise<void>;
-  // 이메일 로그인·가입 (P2-A, 팀 베타). 실패하면 AppError (AUTH_* · NETWORK) 를 던진다. 성공하면 세션이 바뀌어 가드가 이동
-  signInWithEmail: (email: string, password: string) => Promise<void>;
-  // 'checkEmail' = Supabase "Confirm email" 이 켜져 있어 메일의 링크를 눌러야 로그인됨
-  signUpWithEmail: (email: string, password: string) => Promise<SignUpResult>;
-};
-
-// 가짜 세션의 내 id. 뼈대에서 /user/{내 id} → /profile 확인용 (screens.ts 의 MOCK_ID.me)
-export const DEV_USER_ID = 'user-me';
-
-type Snapshot = Pick<SessionState, 'session' | 'profile' | 'userId'>;
-
-export function fakeSnapshot(fake: FakeSession): Snapshot {
-  switch (fake) {
-    case '0':
-      return { session: false, profile: false, userId: null };
-    case 'no-profile':
-      return { session: true, profile: false, userId: DEV_USER_ID };
-    default:
-      return { session: true, profile: true, userId: DEV_USER_ID };
-  }
-}
-
-const SessionContext = createContext<SessionState | null>(null);
+export { DEV_USER_ID, sessionStatus, useSession, type SessionState, type SessionStatus } from './sessionContext';
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  return SESSION_MODE.kind === 'real' ? (
-    <RealSessionProvider>{children}</RealSessionProvider>
-  ) : (
-    <FakeSessionProvider fake={SESSION_MODE.fake}>{children}</FakeSessionProvider>
-  );
-}
-
-// 가짜: 처음 값은 env, 로그아웃·다시 로그인은 메모리에서만 (앱을 다시 켜면 env 값으로)
-function FakeSessionProvider({ fake, children }: { fake: FakeSession; children: ReactNode }) {
-  const [snapshot, setSnapshot] = useState(() => fakeSnapshot(fake));
-  const value = useMemo<SessionState>(
-    () => ({
-      mode: 'fake',
-      ...snapshot,
-      status: sessionStatus({ loading: false, session: snapshot.session }),
-      loading: false,
-      error: null,
-      signOut: async () => setSnapshot(fakeSnapshot('0')),
-      devSignIn: async () => setSnapshot(fakeSnapshot(fake === '0' ? '1' : fake)),
-      devSwitchAccount: async () => {},
-      retryProfileCheck: () => {},
-      devAccount: null,
-      hasSecondDevAccount: false,
-      createProfile: async () => setSnapshot((s) => (s.session ? { ...s, profile: true } : s)),
-      // 가짜: 비밀번호가 wrong 으로 시작하면 틀림, 이메일에 taken 이면 이미 가입, confirm 이면 확인 메일 (화면 상태 확인용)
-      signInWithEmail: async (_email, password) => {
-        if (password.startsWith('wrong')) throw new AppError('AUTH_INVALID_CREDENTIALS', 'mock');
-        setSnapshot(fakeSnapshot('1'));
-      },
-      signUpWithEmail: async (email) => {
-        if (email.includes('taken')) throw new AppError('AUTH_EMAIL_TAKEN', 'mock');
-        if (email.includes('confirm')) return 'checkEmail';
-        setSnapshot(fakeSnapshot('no-profile'));
-        return 'signedIn';
-      },
-    }),
-    [snapshot, fake],
-  );
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+  // 가짜 세션은 개발 빌드에서만. require 가 __DEV__ 안에 있어야 배포 번들에서 파일째 빠진다 (import 로 바꾸지 않기)
+  if (__DEV__ && SESSION_MODE.kind === 'fake') {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { FakeSessionProvider } = require('./fakeSession') as typeof import('./fakeSession');
+    return <FakeSessionProvider fake={SESSION_MODE.fake}>{children}</FakeSessionProvider>;
+  }
+  return <RealSessionProvider>{children}</RealSessionProvider>;
 }
 
 function reason(error: unknown): string {
@@ -264,10 +177,4 @@ function RealSessionProvider({ children }: { children: ReactNode }) {
     [state, signInWithDevAccount, devAccount],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
-}
-
-export function useSession(): SessionState {
-  const value = useContext(SessionContext);
-  if (!value) throw new Error('useSession 은 SessionProvider 안에서만 쓴다');
-  return value;
 }
