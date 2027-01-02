@@ -27,7 +27,7 @@ def body(type_: str, count: int = 1, activity_name: str | None = None, payload: 
     if type_ == "helpful":
         return "누군가 내 경험이 도움이 됐다고 남겼어요"
     if type_ == "saved":
-        return f"오늘 {count}명이 내 경험을 담았어요"
+        return f"오늘 {count}명에게 내 경험이 도움이 됐어요"   # 담기 = 도움이 됐어요 (01/01 지은, POL-36)
     if type_ == "reminder":
         return f"「{name}」 이번 주 기록을 남겨볼까요?" if name else "이번 주 기록을 남겨볼까요?"
     if type_ == "draft":

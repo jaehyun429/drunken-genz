@@ -44,6 +44,11 @@ _RESPONSE_MODELS = [
     ("DELETE", r"/v1/qa/[0-9a-f-]+/curious", "QaCurious"),
     ("POST", r"/v1/qa/[0-9a-f-]+/helpful", "QaHelpful"),
     ("POST", r"/v1/reports", "ReportOut"),
+    ("PUT", r"/v1/cards/[0-9a-f-]+/help", "HelpOut"),
+    ("DELETE", r"/v1/cards/[0-9a-f-]+/help", "HelpOut"),
+    ("POST", r"/v1/cards/[0-9a-f-]+/help/reason", "HelpOut"),
+    ("GET", r"/v1/cards/helped", "HelpedList"),
+    ("GET", r"/v1/reach", "ReachOut"),
     ("GET", r"/v1/reports/[0-9a-f-]+", "DeletedReport"),
 ]
 CHECKED_RESPONSES: list[str] = []

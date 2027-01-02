@@ -159,7 +159,7 @@ def write_more_text(e: ExperienceInput) -> str:
         first = "- 원문: 있음. 원문을 읽고 세 칸 가운데 적혀 있지 않은 칸만 묻는다"
     else:
         first = "- 원문: 없음 (칩만 있음). 세 칸 모두 빈 칸"
-    answered = [f"{WRITE_MORE_SLOT_NAMES[s]}({s})" for s in WRITE_MORE_SLOT_NAMES if any(a.slot == s for a in e.answers)]
+    answered = [f"{WRITE_MORE_SLOT_NAMES[s]}({s})" for s in WRITE_MORE_SLOT_NAMES if any(a.slot == s for a in e.answers) or (s == "gap_situation" and e.no_situation)]
     return first + "\n- 이미 답한 칸: " + (", ".join(answered) if answered else "(없음)")
 
 
