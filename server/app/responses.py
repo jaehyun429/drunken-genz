@@ -16,6 +16,7 @@ class _Out(BaseModel):
 # ---------- 공개 카드 ----------
 
 class OfficialActivity(_Out):
+    id: str | None = None            # 공식 활동 id (01/02 B-21). 활동 페이지 GET /v1/activities/{id} 로 갈 때. 11/29 전 스냅샷은 null
     name: str
     verified: bool
     org: str | None = None           # 운영기관. 흐렸으면 null
@@ -103,6 +104,7 @@ class ActivityInfo(_Out):
     organizer: str | None
     genre: str | None
     type: str | None
+    url: str | None = None                    # 공식 페이지 주소 (01/02 S-07). 없으면 null → "공식 페이지 보기" 숨김
     experience_count: int | None              # 공개된 기록 수. 5개 미만이면 null
 
 
@@ -385,7 +387,7 @@ class MaskSuggestion(_Out):
 
 class PiiWarning(_Out):
     field: str
-    chip: str | None = None          # did_notes·situation_notes 일 때만
+    chip: str | None = None          # did_notes·situation_notes 는 어느 칩의 보강인지, custom_chips·situation_chips 는 그 칩 글자
     pattern: Literal["phone", "email", "sns"]
 
 

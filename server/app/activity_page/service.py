@@ -27,7 +27,7 @@ _OF_ACTIVITY = "p.published_snapshot->'official_activity'->>'id' = $1"
 
 
 async def _activity(conn: asyncpg.Connection, activity_id: uuid.UUID):
-    row = await conn.fetchrow("select id, name, organizer, genre, type from official_activity "
+    row = await conn.fetchrow("select id, name, organizer, genre, type, url from official_activity "
                               "where id = $1 and status = 'verified'", activity_id)
     if row is None:
         raise AppError("NOT_FOUND", "활동이 없음")
@@ -94,6 +94,7 @@ async def page(conn: asyncpg.Connection, viewer: uuid.UUID, activity_id: uuid.UU
             qa = part(await qa_service.list_for_activity(conn, viewer, activity_id) if await has_qa_table(conn) else [])
     return {
         "activity": {"id": str(a["id"]), "name": a["name"], "organizer": a["organizer"], "genre": a["genre"], "type": a["type"],
+                     "url": a["url"],   # 01/02 S-07 (소윤): 활동 페이지의 "공식 페이지 보기"
                      "experience_count": n if n >= SEARCH_EXPERIENCE_COUNT_MIN else None},
         "few": few,
         "saved": saved is not None, "notify": bool(saved and saved["notify"]),
