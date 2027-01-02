@@ -60,6 +60,7 @@
     "android:build": "bash scripts/with-jdk17.sh expo run:android",
     "gen:types:supabase": "bash scripts/gen-supabase-types.sh",
     "check:secrets": "node scripts/check-secrets.mjs",
+    "check:release": "node scripts/check-release.mjs",
     "tokens:gen": "node scripts/gen-tokens.js",
     "icons:gen": "node scripts/gen-icons.js"
   },
