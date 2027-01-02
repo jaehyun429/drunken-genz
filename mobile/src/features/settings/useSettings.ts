@@ -1,13 +1,16 @@
-// /settings 로직 (N7) — 모양과 분리. 알림 설정으로 가기 · 로그아웃(확인 창 → 이 기기 push_device 지우고 → signOut) · 앱 정보
+// /settings 로직 (N7) — 모양과 분리. 알림 설정으로 가기 · 약관·처리방침 열기 · 로그아웃(확인 창 → 이 기기 push_device 지우고 → signOut) · 앱 정보
 import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { useSession } from '@/auth/session';
+import { policyLinks } from '@/constants/links';
 import { confirm } from '@/navigation/confirm';
+import { useOpenLink } from '@/navigation/useOpenLink';
 
 export function useSettings() {
   const s = useSession();
+  const link = useOpenLink();
   const [signingOut, setSigningOut] = useState(false);
 
   async function signOut() {
@@ -23,6 +26,9 @@ export function useSettings() {
 
   return {
     openNotifications: () => router.push('/settings/notifications' as Href),
+    // 주소가 없으면 빈 목록 → 줄이 안 보임
+    policies: policyLinks().map((l) => ({ label: l.label, open: () => link.open(l.url) })),
+    linkError: link.error,
     signOut: () => void signOut(),
     signingOut,
     signedIn: s.session,

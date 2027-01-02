@@ -18,7 +18,15 @@ export function SettingsScreen() {
       <Header title="설정" onBack={back} />
       <ScreenScroll gap={6}>
         <ListRow icon="bell" title="알림 설정" accessibilityLabel="알림 설정" onPress={a.openNotifications} />
-        {/* TODO(기획): 계정 — 탈퇴·이메일 바꾸기·약관·개인정보 처리방침 */}
+        {a.policies.length ? (
+          <Section title="약관과 정책">
+            {a.policies.map((p) => (
+              <ListRow key={p.label} title={p.label} accessibilityLabel={`${p.label} 열기`} onPress={p.open} />
+            ))}
+          </Section>
+        ) : null}
+        {a.linkError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.linkError}</Txt> : null}
+        {/* TODO(기획): 계정 — 탈퇴·이메일 바꾸기 */}
         <Section title="계정">
           {a.signedIn ? <ButtonRow secondary={{ label: a.signingOut ? '로그아웃하는 중…' : '로그아웃', disabled: a.signingOut, onPress: a.signOut }} /> : null}
           {a.error ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.error}</Txt> : null}
