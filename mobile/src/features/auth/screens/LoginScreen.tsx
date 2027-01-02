@@ -3,7 +3,7 @@
 import { router } from 'expo-router';
 
 import { SessionPanel } from '@/auth/SessionPanel';
-import { ButtonRow, Header, Screen, ScreenScroll, Stack, Surface, TextButton, TextField, Txt } from '@/components';
+import { ButtonRow, Checkbox, Header, Screen, ScreenScroll, Stack, Surface, TextButton, TextField, Txt } from '@/components';
 import { PASSWORD_MIN } from '@/constants/limits';
 
 import { useEmailAuth } from '../useEmailAuth';
@@ -58,9 +58,19 @@ export function LoginScreen() {
                 onSubmitEditing={() => void a.submit()}
               />
             )}
+            {a.mode === 'signup' ? (
+              // TODO(기획): 문구, 약관과 개인정보 동의를 따로 받아야 하는지. 주소가 없으면 링크는 안 보임 (constants/links.ts)
+              <Stack gap={1}>
+                <Checkbox label="[필수] 이용약관과 개인정보 처리방침에 동의해요" selected={a.agreed} onPress={a.toggleAgreed} />
+                {a.policies.map((p) => (
+                  <TextButton key={p.label} size="small" label={`${p.label} 보기`} showChevron onPress={p.open} />
+                ))}
+                {a.linkError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.linkError}</Txt> : null}
+              </Stack>
+            ) : null}
             {a.errorText ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.errorText}</Txt> : null}
             {a.suggestLogin ? <TextButton label="로그인으로 바꾸기" showChevron onPress={a.switchMode} /> : null}
-            <ButtonRow primary={{ label: a.submitting ? '보내는 중…' : isReset ? '재설정 메일 받기' : isLogin ? '로그인' : '가입하기', disabled: a.submitting, onPress: () => void a.submit() }} />
+            <ButtonRow primary={{ label: a.submitting ? '보내는 중…' : isReset ? '재설정 메일 받기' : isLogin ? '로그인' : '가입하기', disabled: a.buttonDisabled, onPress: () => void a.submit() }} />
             {isLogin ? <TextButton label="비밀번호를 잊었어요" showChevron onPress={a.openReset} /> : null}
             <TextButton label={isLogin ? '처음이에요 · 가입하기' : isReset ? '비밀번호가 기억났어요 · 로그인' : '이미 가입했어요 · 로그인'} showChevron onPress={a.switchMode} />
           </>

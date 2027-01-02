@@ -7,6 +7,8 @@ import { isAppError } from '@/api';
 import { emailProblem, passwordProblem } from '@/auth/emailAuth';
 import { useSession } from '@/auth/session';
 import { ERROR_MESSAGES, type ErrorCode } from '@/constants/errors';
+import { policyLinks } from '@/constants/links';
+import { useOpenLink } from '@/navigation/useOpenLink';
 
 // reset = 비밀번호 찾기 (이메일만 받고 재설정 메일을 보냄, 01/02)
 export type AuthMode = 'login' | 'signup' | 'reset';
@@ -22,9 +24,12 @@ export function useEmailAuth() {
   const [checkEmailSentTo, setCheckEmailSentTo] = useState<string | null>(null);
   const [resetSentTo, setResetSentTo] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
+  // [필수] 약관·처리방침 동의 (가입할 때만, 01/02). TODO(소윤): 언제 어느 판에 동의했는지 남길 곳이 없음 (B-27) — 지금은 화면에서만 막음
+  const [agreed, setAgreed] = useState(false);
+  const link = useOpenLink();
 
   const problems = { email: emailProblem(email), password: mode === 'reset' ? null : passwordProblem(password) };
-  const canSubmit = !submitting && !problems.email && !problems.password;
+  const canSubmit = !submitting && !problems.email && !problems.password && (mode !== 'signup' || agreed);
 
   const submit = async () => {
     setTouched(true);
@@ -50,6 +55,7 @@ export function useEmailAuth() {
     setCheckEmailSentTo(null);
     setResetSentTo(null);
     setTouched(false);
+    setAgreed(false);
   };
 
   return {
@@ -65,6 +71,12 @@ export function useEmailAuth() {
     problems: touched ? problems : { email: null, password: null },
     canSubmit,
     submitting,
+    // 버튼은 입력이 틀려도 눌리고(누르면 안내), 가입 동의가 없을 때만 꺼짐
+    buttonDisabled: submitting || (mode === 'signup' && !agreed),
+    agreed,
+    toggleAgreed: () => setAgreed((v) => !v),
+    policies: policyLinks().map((l) => ({ label: l.label, open: () => link.open(l.url) })),
+    linkError: link.error,
     submit,
     errorText: errorCode ? ERROR_MESSAGES[errorCode] : null,
     // 이미 가입 → 로그인으로 바꾸는 버튼을 보여줄지
