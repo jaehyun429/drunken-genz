@@ -3,7 +3,7 @@
 import { Pressable, View } from 'react-native';
 
 import { isAppError } from '@/api/AppError';
-import { BottomCta, Gutter, Header, ProgressStepper, Screen, ScreenFooter, ScreenScroll, Stack, Surface, TagRow, TextButton, Txt } from '@/components';
+import { BottomCta, Gutter, Header, InlineNotice, ProgressStepper, Screen, ScreenFooter, ScreenScroll, Stack, Surface, TagRow, TextButton, Txt } from '@/components';
 import { ERROR_MESSAGES } from '@/constants/errors';
 import { SCREENS, type ScreenKey } from '@/navigation/screens';
 
@@ -36,6 +36,7 @@ export function RecordStepScreen({ id, step }: { id: ScreenKey; step: RecordStep
                 <Txt variant="bodyB">{r.linkQuestion.text}</Txt>
               </Surface>
             ) : null}
+            {r.needsSituation ? <InlineNotice text="예전에 쓴 기록이라 상황이 비어 있어요. 6단계에서 하나 골라 주세요 — 없었다면 '특별한 일 없었어요'를 골라도 돼요" /> : null}
             <StepTags step={step} f={r.fields} />
             <StepFields step={step} f={r.fields} set={r.set} setAll={r.setAll} official={r.official} setOfficial={r.setOfficial} />
           </>
@@ -93,27 +94,19 @@ export function RecordStepScreen({ id, step }: { id: ScreenKey; step: RecordStep
   );
 }
 
-// 단계별 아래 버튼 (프로토타입): 1 다음 / 2·3 이전·다음 / 4 저장하기·다음 / 5·6 건너뛰기·다음 / 7 저장하기
-// ROUTING 4.3 "4단계 이후 어느 단계에서든 저장" — 5·6단계는 프로토타입에 저장 버튼이 없어서 작은 글자 버튼으로 남김 (하영 확인 대기)
+// 단계별 아래 버튼: 1 다음 / 2·3·4 이전·다음 / 5 건너뛰기·다음 / 6 저장하기·다음 / 7 저장하기 (01/02 지은 결정 5 — 저장은 6단계부터)
 function StepButtons({ step, ready, canSave, onBack, onNext, onSave }: { step: RecordStep; ready: boolean; canSave: boolean; onBack: () => void; onNext: () => void; onSave: () => void }) {
   switch (step) {
     case 'activity':
       return <BottomCta primary={{ label: '다음', disabled: !ready, onPress: onNext }} />;
     case 'genre':
     case 'role':
-      return <BottomCta secondary={{ label: '이전', onPress: onBack }} primary={{ label: '다음', disabled: !ready, onPress: onNext }} />;
     case 'did':
-      return <BottomCta secondary={{ label: '저장하기', disabled: !canSave, onPress: onSave }} primary={{ label: '다음', onPress: onNext }} />;
+      return <BottomCta secondary={{ label: '이전', onPress: onBack }} primary={{ label: '다음', disabled: !ready, onPress: onNext }} />;
     case 'conditions':
+      return <BottomCta secondary={{ label: '건너뛰기', onPress: onNext }} primary={{ label: '다음', onPress: onNext }} />;
     case 'feelings':
-      return (
-        <View>
-          <BottomCta secondary={{ label: '건너뛰기', onPress: onNext }} primary={{ label: '다음', onPress: onNext }} />
-          <Stack row justify="center">
-            <TextButton label="지금 저장하기" disabled={!canSave} onPress={onSave} />
-          </Stack>
-        </View>
-      );
+      return <BottomCta secondary={{ label: '저장하기', disabled: !canSave, onPress: onSave }} primary={{ label: '다음', disabled: !ready, onPress: onNext }} />;
     case 'one-liner':
       return <BottomCta primary={{ label: '저장하기', disabled: !canSave, onPress: onSave }} />;
   }

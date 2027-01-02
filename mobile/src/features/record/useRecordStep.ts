@@ -10,7 +10,7 @@ import { useMyExperience } from '@/features/archive/hooks';
 
 import { RECORD_STEPS, type RecordStep } from './draft';
 import { useDraftStore } from './draftStore';
-import { fieldsFromExperience, readFields, stepReady, validateForSave, type RecordFields } from './fields';
+import { cleanChips, fieldsFromExperience, readFields, stepReady, validateForSave, type RecordFields } from './fields';
 import { useCreateExperience, useUpdateExperience } from './hooks';
 import { useRecordFlow } from './RecordFlow';
 import { OFFICIAL_PICK_KEY, type OfficialPick } from './screens/StepFields';
@@ -99,7 +99,8 @@ export function useRecordStep(step: RecordStep) {
   };
 
   const stepProblems = problems.filter((p) => p.step === step);
-  const saveStep = index >= RECORD_STEPS.indexOf('did');
+  // 저장 버튼은 6단계부터 (01/02 지은 결정 5, ROUTING 4.3)
+  const saveStep = index >= RECORD_STEPS.indexOf('feelings');
 
   return {
     editId,
@@ -112,9 +113,11 @@ export function useRecordStep(step: RecordStep) {
     official,
     linkQuestion,
     problems,
-    // 1~3단계: 그 단계 첫 문제 (손댄 뒤에만)
+    // 1~5단계: 그 단계 첫 문제 (손댄 뒤에만)
     stepHint: !saveStep && !editId && stepProblems.length && hasTyped(step, fields) ? stepProblems[0].reason : null,
-    // 4단계부터 (또는 수정 모드): 빠진 칸 → 그 단계로 가는 줄
+    // 6단계부터 (또는 수정 모드): 빠진 칸 → 그 단계로 가는 줄
+    // 상황이 필수가 되기 전(01/02 전)에 쓴 기록 — 수정할 때 채우라고 안내
+    needsSituation: !!editId && loaded && !!existing.data && !cleanChips(existing.data.situationChips).length && problems.some((p) => p.field === 'situationChips'),
     missing: (saveStep || editId) && problems.length ? uniqueSteps(problems) : [],
     // 수정 모드는 어느 단계에서든 저장 (ROUTING R-3)
     editSaveButton: !!editId && !saveStep,

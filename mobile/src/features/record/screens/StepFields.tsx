@@ -12,6 +12,7 @@ import {
   DID_CHIPS_BY_GENRE,
   EMOTION_CHIPS,
   GENRES,
+  NO_SITUATION_CHIP,
   ONE_LINER_TEMPLATES,
   situationChipsFor,
   situationIsFreeInput,
@@ -46,7 +47,9 @@ import {
   normalizeMonth,
   oneLinerFromTemplate,
   PERIOD_END_BEFORE_START,
+  situationFull,
   toggleChip,
+  toggleSituation,
   validateForSave,
   withGenre,
   type RecordFields,
@@ -428,33 +431,30 @@ function FeelingsStep({ f, set, setAll }: Props) {
   const situationList = situationChipsFor(f.genre);
   const typedSituation = f.situationChips.filter((c) => !situationList.includes(c));
   const typedEmotion = f.emotionChips.filter((c) => !(EMOTION_CHIPS as readonly string[]).includes(c));
-  const toggleIn = (key: 'situationChips' | 'emotionChips', max: number) => (chip: string) => {
-    const now = f[key];
-    if (!now.includes(chip) && now.length >= max) {
-      full();
-      return;
-    }
-    set(key, toggleChip(now, chip, max));
-  };
-  const toggleSituation = toggleIn('situationChips', SITUATION_CHIPS_MAX);
-  const toggleEmotion = toggleIn('emotionChips', EMOTION_CHIPS_MAX);
+  const freeInput = situationIsFreeInput(f.genre);
+  const pressSituation = (chip: string) => (situationFull(f.situationChips, chip) ? full() : set('situationChips', toggleSituation(f.situationChips, chip)));
+  const toggleEmotion = (chip: string) =>
+    !f.emotionChips.includes(chip) && f.emotionChips.length >= EMOTION_CHIPS_MAX ? full() : set('emotionChips', toggleChip(f.emotionChips, chip, EMOTION_CHIPS_MAX));
   return (
     <Stack gap={5}>
-      <Section title="기억에 남는 상황 (선택)" help={`최대 ${SITUATION_CHIPS_MAX}개${situationIsFreeInput(f.genre) ? ' · 기타 분야는 직접 입력' : ''}`}>
+      <Section title="기억에 남는 상황" required help={`최대 ${SITUATION_CHIPS_MAX}개 · ${freeInput ? '기타 분야는 직접 입력으로 적어 주세요' : '목록에서 1개 이상 골라요'}`}>
         {!f.genre ? <Txt variant="detailM" color="secondary">분야를 먼저 골라 주세요 (2단계)</Txt> : null}
         <ChipGroup>
           {situationList.map((c) => (
-            <Chip key={c} label={c} selected={f.situationChips.includes(c)} onPress={() => toggleSituation(c)} />
+            <Chip key={c} label={c} selected={f.situationChips.includes(c)} onPress={() => pressSituation(c)} />
           ))}
           {typedSituation.map((c) => (
-            <Chip key={`typed-${c}`} label={c} selected onPress={() => toggleSituation(c)} />
+            <Chip key={`typed-${c}`} label={c} selected onPress={() => pressSituation(c)} />
           ))}
           {f.genre ? (
-            <DirectInput full={f.situationChips.length >= SITUATION_CHIPS_MAX} onFull={full} onAdd={(c) => toggleSituation(c)} />
+            <DirectInput full={situationFull(f.situationChips, '')} onFull={full} onAdd={(c) => (f.situationChips.includes(c) ? undefined : pressSituation(c))} />
           ) : null}
         </ChipGroup>
+        {!freeInput && typedSituation.length && typedSituation.length === f.situationChips.length ? (
+          <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">직접 입력만으로는 저장이 안 돼요 — 목록에서 1개 이상 골라 주세요</Txt>
+        ) : null}
       </Section>
-      {cleanChips(f.situationChips).map((c) => (
+      {cleanChips(f.situationChips).filter((c) => c !== NO_SITUATION_CHIP).map((c) => (
         <Surface key={`note-${c}`} tone="blue">
           <Txt variant="bodyB">{c} — 그때 어떤 일이 있었나요?</Txt>
           <TextArea accessibilityLabel={`${c} 그때 있었던 일`} value={f.situationNotes[c] ?? ''} onChangeText={(v) => setAll({ ...f, situationNotes: { ...f.situationNotes, [c]: v } })} placeholder="예) 시상식 당일까지 연락이 없어서 조교님께 대신 받았어" maxLength={CHIP_NOTE_MAX} />

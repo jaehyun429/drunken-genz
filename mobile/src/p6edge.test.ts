@@ -14,7 +14,7 @@ import type { MyExperience, MyProfile } from '@/models';
 const E = '🐹'; // 서로게이트 쌍 (JS length 2)
 const many = (n: number, ch = E) => ch.repeat(n);
 
-const ok: RecordFields = { ...EMPTY_FIELDS, activityName: '대학 축제', genre: '행사 운영', role: '부스 운영', periodStart: '2026-03', periodEnd: '2026-06', didChips: ['현장 운영'] };
+const ok: RecordFields = { ...EMPTY_FIELDS, activityName: '대학 축제', genre: '행사 운영', role: '부스 운영', periodStart: '2026-03', periodEnd: '2026-06', didChips: ['현장 운영'], situationChips: ['혼잡'] };
 const problems = (f: Partial<RecordFields>) => validateForSave({ ...ok, ...f }).map((p) => p.field);
 
 describe('이모지는 한 글자 (DB char_length 와 같음)', () => {

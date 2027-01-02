@@ -7,10 +7,10 @@ import {
   situationChipsFor,
   type ConditionKey,
 } from '@/constants/choices';
-import { DID_CHIPS_MAX, EMOTION_CHIPS_MAX, SITUATION_CHIPS_MAX } from '@/constants/limits';
+import { DID_CHIPS_MAX, EMOTION_CHIPS_MAX } from '@/constants/limits';
 import type { ExperienceLog } from '@/models';
 
-import { cleanChips, type RecordFields } from './fields';
+import { cleanChips, situationFull, toggleSituation, type RecordFields } from './fields';
 
 export type ReviewGroupKey = 'did' | ConditionKey | 'situation' | 'emotion';
 export type ReviewChip = { label: string; selected: boolean };
@@ -49,8 +49,8 @@ export function toggleReviewChip(f: RecordFields, key: ReviewGroupKey, chip: str
     return { ok: true, fields: isListed ? { ...f, didChips: [...f.didChips, chip] } : { ...f, customChips: [...f.customChips, chip] } };
   }
   if (key === 'situation') {
-    const next = flip(f.situationChips, SITUATION_CHIPS_MAX);
-    return next ? { ok: true, fields: { ...f, situationChips: next } } : { ok: false, fields: f };
+    if (situationFull(f.situationChips, chip)) return { ok: false, fields: f };
+    return { ok: true, fields: { ...f, situationChips: toggleSituation(f.situationChips, chip) } };
   }
   if (key === 'emotion') {
     const next = flip(f.emotionChips, EMOTION_CHIPS_MAX);

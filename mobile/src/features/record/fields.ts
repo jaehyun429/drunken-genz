@@ -6,6 +6,7 @@ import {
   EMOTION_CHIPS,
   EMOTION_FREE_INPUT,
   GENRES,
+  NO_SITUATION_CHIP,
   SITUATION_CHIPS_BY_GENRE,
   didChipsFor,
   situationChipsFor,
@@ -31,6 +32,7 @@ import {
   ROLE_MAX,
   ROLE_MIN,
   SITUATION_CHIPS_MAX,
+  SITUATION_CHIPS_MIN,
 } from '@/constants/limits';
 import type { ExperienceInput, MyExperience } from '@/models';
 
@@ -129,7 +131,7 @@ export type FieldProblem = { field: keyof RecordFields; reason: string; step: Re
 const len = (s: string) => [...s.trim()].length; // DB char_length 와 같게 글자 단위 (앞뒤 공백은 보낼 때 뺀다)
 
 // 저장 전 검사. DB 제약과 같은 기준 (숫자는 limits.ts, 출처는 거기 주석). 비면 저장 가능
-// 4단계(주로 한 일)까지가 필수 — CLAUDE.md 6장
+// 필수는 1~4단계 + 6단계 상황 (01/02 지은 결정 5)
 export function validateForSave(f: RecordFields): FieldProblem[] {
   const p: FieldProblem[] = [];
   const add = (field: keyof RecordFields, step: RecordStep, reason: string) => p.push({ field, step, reason });
@@ -155,16 +157,38 @@ export function validateForSave(f: RecordFields): FieldProblem[] {
   // 목록 밖 칩 (분야를 바꿨거나 예전 자유 입력 기록을 고칠 때) — 칩 글자가 갈라지면 분석·질문이 다른 칩으로 셈
   if (f.genre && did.some((c) => !didChipsFor(f.genre).includes(c))) add('didChips', 'did', '목록에 없는 한 일 칩 — 다시 고르기');
   if (Object.values(f.didNotes).some((n) => len(n) > CHIP_NOTE_MAX)) add('didNotes', 'did', `보강 ${CHIP_NOTE_MAX}자 이하`);
-  if (cleanChips(f.situationChips).length > SITUATION_CHIPS_MAX) add('situationChips', 'feelings', `상황 ${SITUATION_CHIPS_MAX}개까지`);
+  const situationReason = situationProblem(f.genre, f.situationChips);
+  if (situationReason) add('situationChips', 'feelings', situationReason);
   if (Object.values(f.situationNotes).some((n) => len(n) > CHIP_NOTE_MAX)) add('situationNotes', 'feelings', `상황 보강 ${CHIP_NOTE_MAX}자 이하`);
-  // 상황은 직접 입력이 되므로(REC-06) 목록 밖 글자도 받는다. 다른 분야의 목록 칩만 막음 (분야를 바꾼 뒤 남은 것)
-  const situation = cleanChips(f.situationChips);
-  if (f.genre && situation.some((c) => isOtherGenreSituation(c, f.genre))) add('situationChips', 'feelings', '다른 분야의 상황 칩 — 다시 고르기');
   if (cleanChips(f.emotionChips).length > EMOTION_CHIPS_MAX) add('emotionChips', 'feelings', `감정 ${EMOTION_CHIPS_MAX}개까지`);
   if (!EMOTION_FREE_INPUT && cleanChips(f.emotionChips).some((c) => !(EMOTION_CHIPS as readonly string[]).includes(c)))
     add('emotionChips', 'feelings', '목록에 없는 감정');
   if (len(f.oneLiner) > ONE_LINER_MAX) add('oneLiner', 'one-liner', `한 줄 ${ONE_LINER_MAX}자 이하`);
   return p;
+}
+
+// 상황 검사 (처음 기록·회차 같이). 목록 칩 1개 이상, 기타 분야는 목록이 없어 직접 입력 1개 이상으로 충족. 괜찮으면 null
+// 직접 입력도 situation_chips 같은 칸에 저장되므로 목록과 대조해서 구분한다
+export function situationProblem(genre: Genre | null, chips: string[]): string | null {
+  const situation = cleanChips(chips);
+  if (situation.length > SITUATION_CHIPS_MAX) return `상황 ${SITUATION_CHIPS_MAX}개까지`;
+  if (situation.includes(NO_SITUATION_CHIP) && situation.length > 1) return `'${NO_SITUATION_CHIP}'는 다른 상황과 같이 고를 수 없어요`;
+  // 다른 분야의 목록 칩 (분야를 바꾼 뒤 남은 것)
+  if (genre && situation.some((c) => isOtherGenreSituation(c, genre))) return '다른 분야의 상황 칩 — 다시 고르기';
+  const counted = situationIsFreeInput(genre) ? situation : situation.filter((c) => situationChipsFor(genre).includes(c));
+  if (counted.length >= SITUATION_CHIPS_MIN) return null;
+  return situation.length ? `상황도 목록에서 ${SITUATION_CHIPS_MIN}개 이상 골라야 저장돼요` : `상황 ${SITUATION_CHIPS_MIN}개 이상`;
+}
+
+// 상황 칩 누르기: "특별한 일 없었어요"를 고르면 나머지가 빠지고, 다른 칩을 고르면 그게 빠진다
+export function toggleSituation(selected: string[], chip: string, max: number = SITUATION_CHIPS_MAX): string[] {
+  if (chip === NO_SITUATION_CHIP) return selected.includes(chip) ? [] : [chip];
+  return toggleChip(selected.filter((c) => c !== NO_SITUATION_CHIP), chip, max);
+}
+
+// 더 고를 수 없는지 (안내용). "특별한 일 없었어요"는 바꿔치기라 세지 않음
+export function situationFull(selected: string[], chip: string, max: number = SITUATION_CHIPS_MAX): boolean {
+  return chip !== NO_SITUATION_CHIP && !selected.includes(chip) && selected.filter((c) => c !== NO_SITUATION_CHIP).length >= max;
 }
 
 // 칩: 앞뒤 공백 빼고, 빈 것·같은 것 빼기
@@ -220,16 +244,18 @@ export function toggleChip(selected: string[], chip: string, max: number): strin
 
 export const PERIOD_END_BEFORE_START = '끝나는 달이 시작보다 빨라요';
 
-// 단계마다 "다음"을 켤 수 있는지 (프로토타입 REC-01-④·02-③·03-④). 4단계부터는 저장 검사(validateForSave)가 그대로
+// 단계마다 "다음"을 켤 수 있는지 (프로토타입 REC-01-④·02-③·03-④). 한 일·상황도 필수라 4·6단계도 막음 (01/02)
 export function stepReady(step: RecordStep, f: RecordFields): boolean {
   const problems = validateForSave(f).filter((p) => p.step === step);
   switch (step) {
     case 'activity':
     case 'genre':
     case 'role':
+    case 'did':
+    case 'feelings':
       return problems.length === 0;
     default:
-      return true; // 5~7단계는 선택
+      return true; // 5·7단계는 선택
   }
 }
 

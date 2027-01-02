@@ -26,6 +26,8 @@ describe('정리 확인 칩', () => {
     const two = toggleReviewChip(f, 'emotion', '뿌듯했다').fields;
     expect(toggleReviewChip(two, 'emotion', '좋았다').ok).toBe(false);
     expect(toggleReviewChip(f, 'scale', '혼자').fields.conditions.scale).toEqual(['6~15명', '혼자']);
+    // 상황: '특별한 일 없었어요'는 바꿔치기 (01/02)
+    expect(toggleReviewChip(f, 'situation', '특별한 일 없었어요').fields.situationChips).toEqual(['특별한 일 없었어요']);
     expect(chipsChanged(f, off)).toBe(true);
     expect(chipsChanged(f, { ...f })).toBe(false);
   });

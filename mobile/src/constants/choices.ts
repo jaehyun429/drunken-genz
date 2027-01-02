@@ -57,8 +57,13 @@ export function didChipsFor(genre: Genre | null): readonly string[] {
   return genre ? [...COMMON_DID_CHIPS, ...DID_CHIPS_BY_GENRE[genre]] : [];
 }
 
+// 상황이 없었을 때 고르는 칩 (01/02 지은 결정 2·5). 모든 분야 공통, 다른 상황 칩과 같이 못 고름 (fields.ts toggleSituation)
+// TODO(기획): 문구·동작 확인 중. 서버는 아직 이 글자도 상황으로 읽음 (명세_차이 B-25)
+export const NO_SITUATION_CHIP = '특별한 일 없었어요';
+
+// 분야에 맞는 상황 칩 (분야별 + "특별한 일 없었어요")
 export function situationChipsFor(genre: Genre | null): readonly string[] {
-  return genre ? SITUATION_CHIPS_BY_GENRE[genre] : [];
+  return genre ? [...SITUATION_CHIPS_BY_GENRE[genre], NO_SITUATION_CHIP] : [];
 }
 
 export function situationIsFreeInput(genre: Genre | null): boolean {

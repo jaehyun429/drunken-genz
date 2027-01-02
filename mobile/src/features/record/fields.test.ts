@@ -9,12 +9,15 @@ import {
   oneLinerFromTemplate,
   periodLabel,
   readFields,
+  situationFull,
   stepReady,
   toggleChip,
+  toggleSituation,
   validateForSave,
   withGenre,
   type RecordFields,
 } from './fields';
+import { NO_SITUATION_CHIP } from '@/constants/choices';
 
 const ok: RecordFields = {
   ...EMPTY_FIELDS,
@@ -24,13 +27,14 @@ const ok: RecordFields = {
   periodStart: '2026-03',
   periodEnd: '2026-06',
   didChips: ['현장 운영'],
+  situationChips: ['혼잡'],
 };
 const fieldsWithProblem = (f: Partial<RecordFields>) => validateForSave({ ...ok, ...f }).map((p) => p.field);
 
 describe('저장 전 검사', () => {
-  it('4단계까지 채우면 저장 가능, 빈 기록(끝난 활동)은 필수 6개가 남음', () => {
+  it('한 일·상황까지 채우면 저장 가능, 빈 기록(끝난 활동)은 필수 7개가 남음', () => {
     expect(validateForSave(ok)).toEqual([]);
-    expect(validateForSave(EMPTY_FIELDS).map((p) => p.field)).toEqual(['activityName', 'genre', 'role', 'periodStart', 'periodEnd', 'didChips']);
+    expect(validateForSave(EMPTY_FIELDS).map((p) => p.field)).toEqual(['activityName', 'genre', 'role', 'periodStart', 'periodEnd', 'didChips', 'situationChips']);
   });
 
   it('글자 수 경계 (DB char_length 와 같게, 앞뒤 공백 뺀 글자)', () => {
@@ -81,7 +85,7 @@ describe('칩 목록 (T5a-2)', () => {
     expect(fieldsWithProblem({ didChips: ['부스 운영'] })).toContain('didChips');
     expect(fieldsWithProblem({ didChips: ['기능 구현'] })).toContain('didChips'); // 개발·IT 칩을 행사 운영에
     expect(fieldsWithProblem({ situationChips: ['기한 압박'] })).toContain('situationChips'); // 개발·IT 의 목록 칩
-    expect(fieldsWithProblem({ situationChips: ['직접 쓴 상황'] })).toEqual([]);
+    expect(fieldsWithProblem({ situationChips: ['혼잡', '직접 쓴 상황'] })).toEqual([]);
     expect(fieldsWithProblem({ genre: '기타', didChips: ['기획하기'], situationChips: ['직접 쓴 상황'] })).toEqual([]);
     expect(fieldsWithProblem({ emotionChips: ['좋았다', '직접 쓴 감정'] })).toEqual([]);
   });
@@ -129,15 +133,43 @@ describe('칩 목록 (T5a-2)', () => {
   });
 });
 
+describe('상황 필수 (01/02 결정 5)', () => {
+  const reason = (f: Partial<RecordFields>) => validateForSave({ ...ok, ...f }).find((p) => p.field === 'situationChips')?.reason;
+  it('목록 칩 1개 이상, 직접 입력만으로는 안 됨. 기타 분야는 직접 입력으로 충족', () => {
+    expect(reason({ situationChips: [] })).toBe('상황 1개 이상');
+    expect(reason({ situationChips: ['직접 쓴 상황'] })).toBe('상황도 목록에서 1개 이상 골라야 저장돼요');
+    const other = { genre: '기타' as const, didChips: ['기획하기'] };
+    expect(reason({ ...other, situationChips: [] })).toBe('상황 1개 이상');
+    expect(reason({ ...other, situationChips: ['직접 쓴 상황'] })).toBeUndefined();
+  });
+
+  it('"특별한 일 없었어요": 어느 분야든 이것만으로 충족, 다른 상황과 같이 못 고름', () => {
+    expect(reason({ situationChips: [NO_SITUATION_CHIP] })).toBeUndefined();
+    expect(reason({ genre: '기타', didChips: ['기획하기'], situationChips: [NO_SITUATION_CHIP] })).toBeUndefined();
+    expect(reason({ situationChips: [NO_SITUATION_CHIP, '혼잡'] })).toContain('같이 고를 수 없어요');
+    expect(toggleSituation(['혼잡', '직접 쓴 상황'], NO_SITUATION_CHIP)).toEqual([NO_SITUATION_CHIP]);
+    expect(toggleSituation([NO_SITUATION_CHIP], '혼잡')).toEqual(['혼잡']);
+    expect(toggleSituation([NO_SITUATION_CHIP], NO_SITUATION_CHIP)).toEqual([]);
+    expect(situationFull(['혼잡', '인원 공백'], '예산 초과')).toBe(true);
+    expect(situationFull(['혼잡', '인원 공백'], NO_SITUATION_CHIP)).toBe(false);
+    expect(withGenre({ ...ok, situationChips: [NO_SITUATION_CHIP] }, '개발·IT').situationChips).toEqual([NO_SITUATION_CHIP]);
+  });
+});
+
 describe('단계·기간·한 줄 (프로토타입 REC-01~07)', () => {
-  it('다음 버튼: 1단계 활동명, 2단계 분야, 3단계 역할·기간. 5~7단계는 늘 켜짐', () => {
+  it('다음 버튼: 1단계 활동명, 2단계 분야, 3단계 역할·기간, 4단계 한 일, 6단계 상황. 5·7단계는 늘 켜짐', () => {
     expect(stepReady('activity', EMPTY_FIELDS)).toBe(false);
     expect(stepReady('activity', { ...EMPTY_FIELDS, activityName: '과준위' })).toBe(true);
     expect(stepReady('genre', EMPTY_FIELDS)).toBe(false);
     expect(stepReady('genre', { ...EMPTY_FIELDS, genre: '행사 운영' })).toBe(true);
     expect(stepReady('role', { ...ok, periodEnd: '' })).toBe(false);
     expect(stepReady('role', { ...ok, status: 'in_progress', periodEnd: '' })).toBe(true);
+    expect(stepReady('did', { ...ok, didChips: [], customChips: ['부스 꾸미기'] })).toBe(false);
+    expect(stepReady('did', ok)).toBe(true);
+    expect(stepReady('feelings', { ...ok, situationChips: [] })).toBe(false);
+    expect(stepReady('feelings', ok)).toBe(true);
     expect(stepReady('conditions', EMPTY_FIELDS)).toBe(true);
+    expect(stepReady('one-liner', EMPTY_FIELDS)).toBe(true);
   });
 
   it('달 입력: 2026.05·2026-5·2026/05 → 2026-05, 이상한 값은 그대로', () => {
@@ -166,7 +198,7 @@ describe('수정 모드로 열기 (12/28)', () => {
     const { fieldsFromExperience } = jest.requireActual<typeof import('./fields')>('./fields');
     const fx = jest.requireActual<typeof import('@/api/__fixtures__/db')>('@/api/__fixtures__/db');
     const { toMyExperience } = jest.requireActual<typeof import('@/api/dbMappers')>('@/api/dbMappers');
-    const e = toMyExperience({ ...fx.myExperienceRow, genre: '행사 운영', did_chips: ['부스운영', '기획하기'], period_end: '2026-06' });
+    const e = toMyExperience({ ...fx.myExperienceRow, genre: '행사 운영', did_chips: ['부스운영', '기획하기'], situation_chips: ['혼잡'], period_end: '2026-06' });
     const f = fieldsFromExperience(e);
     expect(f.didChips).toEqual(['기획하기']);
     expect(f.customChips).toEqual(['부스운영']);

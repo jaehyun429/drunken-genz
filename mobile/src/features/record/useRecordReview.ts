@@ -49,11 +49,13 @@ export function useRecordReview() {
   // 맞아요 → 칩이 바뀌었으면 저장, 적은 답 보내기 → 경험 상세 (REC-08-④)
   const confirm = async () => {
     if (!fields || !experience.data || saving) return;
-    if (problems.length) return setError(problems[0].reason);
+    const changed = !!original && chipsChanged(original, fields);
+    // 칩을 안 바꿨으면 기록은 저장하지 않으므로 검사도 안 함 (상황이 빈 예전 기록도 답은 남길 수 있게)
+    if (changed && problems.length) return setError(problems[0].reason);
     setSaving(true);
     setError(null);
     try {
-      if (original && chipsChanged(original, fields)) {
+      if (changed) {
         await update.mutateAsync({ id: experience.data.id, input: fields, lastUpdatedAt: experience.data.updatedAt });
       }
       for (const q of writeMore) {

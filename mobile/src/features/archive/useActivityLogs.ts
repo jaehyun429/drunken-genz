@@ -25,7 +25,8 @@ export function useActivityLogs(e: MyExperience) {
     const month = normalizeMonth(endMonth);
     if (!PERIOD_PATTERN.test(month)) return setEndError('끝 달은 2026.12 처럼 적어 주세요');
     const fields = { ...fieldsFromExperience(e), status: 'done' as const, periodEnd: month };
-    const problems = validateForSave(fields);
+    // 상황이 빈 예전 기록도 끝으로 바꿀 수 있게 — 상황 채우기는 '수정하기'에서 안내 (01/02)
+    const problems = validateForSave(fields).filter((p) => p.field !== 'situationChips');
     if (problems.length) return setEndError(`${problems[0].reason} — 먼저 수정에서 고쳐 주세요`);
     setEndError(null);
     update.mutate({ id: e.id, input: fields, lastUpdatedAt: e.updatedAt }, { onSuccess: () => setEndOpen(false) });

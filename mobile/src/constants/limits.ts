@@ -96,6 +96,7 @@ export const PLACE_MAX = 30; // check (char_length(place) <= 30)
 export const DID_CHIPS_MIN = 1; // check (cardinality(did_chips) between 1 and 3) — 1개는 있어야 저장
 export const DID_CHIPS_MAX = 3; //   〃
 export const CHIP_NOTE_MAX = 80; // check (jsonb_notes_ok(did_notes, 80)) · (jsonb_notes_ok(situation_notes, 80))
+export const SITUATION_CHIPS_MIN = 1; // 앱 규칙 (01/02 지은 결정 5 — DB 는 0개도 받음). 목록 칩 기준, 기타 분야는 직접 입력
 export const SITUATION_CHIPS_MAX = 2; // check (cardinality(situation_chips) <= 2)
 export const EMOTION_CHIPS_MAX = 2; // check (cardinality(emotion_chips) <= 2)
 export const ONE_LINER_MAX = 100; // check (char_length(one_liner) <= 100)
