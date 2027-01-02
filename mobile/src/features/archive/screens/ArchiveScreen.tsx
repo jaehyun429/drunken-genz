@@ -1,10 +1,11 @@
-// /archive — 내 경험 view (ARC-01 내 경험 · ARC-02 담은 질문, 12/28). 로직은 useArchive·useExperienceMenu — 디자인(P3)이 오면 이 파일만 갈아엎는다
+// /archive — 내 경험 view (ARC-01 내 경험 · ARC-02 담은 질문 · ARC-03 도움이 된 경험). 로직은 useArchive·useExperienceMenu — 디자인(P3)이 오면 이 파일만 갈아엎는다
 import { router, useIsFocused, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { BottomSheet, Button, ButtonRow, Chip, ChipGroup, ExperienceCard, Gutter, Header, ListRow, QuestionCard, Result, Screen, ScreenScroll, SegmentedControl, SheetRow, Stack, TextButton, Txt, ViewToggle } from '@/components';
 import { errorText } from '@/api';
+import { HelpedCards } from '@/features/cards/screens/HelpedCards';
 import { AlreadyDoneSheet, ExperiencePickerSheet, periodOf } from '@/features/explore/parts';
 import { questionMemo } from '@/features/explore/memo';
 import { useUpdateQuestion } from '@/features/question/hooks';
@@ -43,12 +44,13 @@ export function ArchiveScreen() {
           </Stack>
         }
       />
-      {/* ARC-① 두 영역 */}
+      {/* ARC-① 영역 셋 (도움이 된 경험 = ARC-03, 01/02) */}
       <Gutter gap={3}>
         <SegmentedControl
           items={[
             { key: 'experiences', label: `내 경험 ${a.total}` },
             { key: 'questions', label: `담은 질문 ${a.keptCount}` },
+            { key: 'helpful', label: '도움이 된 경험' },
           ]}
           selected={a.section}
           onChange={a.setSection}
@@ -68,7 +70,7 @@ export function ArchiveScreen() {
       {showBlocks ? null : (
         // 영역마다 스크롤을 새로 — 목록을 내린 채 '담은 질문'으로 바꾸면 빈 화면처럼 보이던 문제 (12/31)
         <ScreenScroll key={a.section} gap={4}>
-          {a.section === 'experiences' ? <ExperiencesPart a={a} /> : <SavedPart a={a} />}
+          {a.section === 'experiences' ? <ExperiencesPart a={a} /> : a.section === 'questions' ? <SavedPart a={a} /> : <HelpedCards />}
         </ScreenScroll>
       )}
     </Screen>

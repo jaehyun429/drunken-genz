@@ -9,8 +9,9 @@ import { repos } from '@/api';
 import { createMockRepos, setMockDelay } from '@/api/mock';
 import { createNotReadyCardHelpRepo } from '@/api/real/notReady';
 import { HELPFUL_CHIPS, REACTION_HELPFUL, REACTION_LESS } from '@/constants/choices';
+import { toArchiveSection } from '@/features/archive/useArchive';
 
-import { useCardDetail } from './hooks';
+import { useCardDetail, useHelpedCards } from './hooks';
 import { useCardHelpForm } from './useCardHelpForm';
 import { useCardReaction } from './useCardReaction';
 
@@ -115,6 +116,21 @@ describe('이유 시트 (QA-03a)', () => {
   it('서버가 없으면 준비 중', async () => {
     repos.cardHelp = createNotReadyCardHelpRepo();
     expect((await render(() => useCardHelpForm())).result.current.blocked).toContain('준비 중');
+  });
+});
+
+describe('도움이 된 경험 목록 (ARC-03)', () => {
+  it('최근에 누른 순, 서버가 없으면 부르지 않음', async () => {
+    await repos.cardHelp.mark('card-1');
+    await repos.cardHelp.mark('card-2');
+    const { result } = await render(() => useHelpedCards());
+    await waitFor(() => expect(result.current.data?.pages[0].items.map((h) => h.card.id)).toEqual(['card-2', 'card-1']));
+    repos.cardHelp = createNotReadyCardHelpRepo();
+    expect((await render(() => useHelpedCards())).result.current.fetchStatus).toBe('idle');
+  });
+
+  it('?section= 모르는 값은 내 경험', () => {
+    expect(['helpful', 'questions', 'x', undefined].map(toArchiveSection)).toEqual(['helpful', 'questions', 'experiences', 'experiences']);
   });
 });
 

@@ -12,7 +12,9 @@ import type { MyExperience, MyQuestion } from '@/models';
 
 import { useAllMyQuestions, useMyExperiences } from './hooks';
 
-export type ArchiveSection = 'experiences' | 'questions';
+// ?section= (ROUTING 4.2). 모르는 값이면 내 경험
+export type ArchiveSection = 'experiences' | 'questions' | 'helpful';
+export const toArchiveSection = (v: unknown): ArchiveSection => (v === 'questions' || v === 'helpful' ? v : 'experiences');
 export type ArchiveSort = 'recent' | 'genre';
 export type SavedFilter = 'all' | 'try_next' | 'imagine' | 'done';
 
@@ -20,7 +22,7 @@ export const VISIBILITY_LABEL: Record<string, string> = { private: '나만 보�
 
 export function useArchive() {
   const params = useLocalSearchParams<{ section?: string }>();
-  const section: ArchiveSection = params.section === 'questions' ? 'questions' : 'experiences';
+  const section = toArchiveSection(params.section);
   const [sort, setSort] = useState<ArchiveSort>('recent');
   const [savedFilter, setSavedFilter] = useState<SavedFilter>('all');
   const list = useMyExperiences();

@@ -150,22 +150,25 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
     ],
   },
   archive: {
-    specId: 'ARC-01/03', name: '내 경험 (블록/리스트 · 담은 질문 · 내 분석)', route: '/archive', presentation: 'tab',
+    specId: 'ARC-01/03', name: '내 경험 (블록/리스트 · 담은 질문 · 도움이 된 경험)', route: '/archive', presentation: 'tab',
     placeholder3d: true,
     data: [
       { via: 'DB', detail: 'experience (cursor 20)' },
       { via: 'DB', detail: 'question saved=true' },
       { via: 'API', detail: "GET /activities/saved ('담은 질문' 위 '담은 활동' 묶음, N8)" },
       { via: 'DB', detail: "analysis_pattern (feedback in (yes,edit) and not hidden)" },
+      { via: 'API', detail: '도움이 된 경험 = 도움이 됐어요를 누른 카드 (POL-36, R-08)', missing: true },
     ],
     exits: [
       { label: '경험 → 경험 상세', to: 'experience', params: { id: MOCK_ID.experience } },
       { label: '담은 질문 보기', kind: 'replace', to: 'archive', params: { section: 'questions' } },
       { label: '내 경험 보기', kind: 'replace', to: 'archive', params: { section: 'experiences' } },
+      { label: '도움이 된 경험 보기', kind: 'replace', to: 'archive', params: { section: 'helpful' } },
+      { label: '도움이 된 경험 → 카드 상세', to: 'card', params: { id: MOCK_ID.card } },
       { label: '리스트로 보기', kind: 'replace', to: 'archive', params: { view: 'list' } },
       { label: '담은 질문 → 질문 상세', to: 'question', params: { id: MOCK_ID.question } },
     ],
-    notes: ['params: ?view=block|list ?section=experiences|questions'],
+    notes: ['params: ?view=block|list ?section=experiences|questions|helpful'],
   },
   explore: {
     specId: '❓', name: '탐색', route: '/explore', presentation: 'tab',

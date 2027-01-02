@@ -64,6 +64,18 @@ export function useCardHelpReason(experienceId: string, helped: boolean) {
   });
 }
 
+// ARC-03 도움이 된 경험 (최근에 누른 순)
+export function useHelpedCards() {
+  const { userId } = useSession();
+  return useInfiniteQuery({
+    queryKey: queryKeys.cardHelp.list(userId ?? ''),
+    queryFn: ({ pageParam }) => repos.cardHelp.list({ cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: !!userId && repos.cardHelp.ready,
+  });
+}
+
 export function useSetCardHelpReason(experienceId: string) {
   const qc = useQueryClient();
   return useMutation({
