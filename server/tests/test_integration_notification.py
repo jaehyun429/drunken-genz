@@ -142,7 +142,7 @@ def test_reach_notifications_are_pushed_at_six_pm(env):
     assert dispatch(client, NOON + timedelta(hours=2)) == {"sent": 0, "checked": 0, "held": 3}
     assert fake.sent == [] and noti(h)["push_checked_at"] is None, "알림함에는 있고 푸시만 기다린다"
     assert dispatch(client, SIX_PM + timedelta(hours=1, minutes=1)) == {"sent": 2, "checked": 2, "held": 1}
-    assert sorted(m["body"] for m in fake.sent) == ["누군가 내 경험이 도움이 됐다고 남겼어요", "오늘 1명이 내 경험을 담았어요"]
+    assert sorted(m["body"] for m in fake.sent) == ["누군가 내 경험이 도움이 됐다고 남겼어요", "오늘 1명에게 내 경험이 도움이 됐어요"]
     assert noti(h)["pushed_at"] is not None and noti(s_)["pushed_at"] is not None and noti(late)["push_checked_at"] is None
     assert dispatch(client, SIX_PM + timedelta(days=1))["sent"] == 1 and noti(late)["pushed_at"] is not None
 

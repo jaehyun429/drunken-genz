@@ -212,6 +212,27 @@ async def daily_saved_activity(now: datetime | None = None) -> int:
     return made
 
 
+# ---------- 내 경험이 닿은 곳 (도움이 됐어요 = 담기) ----------
+
+async def sync_saved(conn: asyncpg.Connection, owner: uuid.UUID, now: datetime | None = None) -> None:
+    """카드 주인의 saved 알림을 지금 상태에 맞춘다 (POL-36, 01/01 지은). 누가 '도움이 됐어요'를 누르거나 취소할 때마다 부른다.
+       한 행 = 저녁 6시부터 다음 6시까지. count = 그동안 누르고 아직 취소하지 않은 사람 수 (차단 관계는 뺌).
+       행은 처음 누른 때 생기고 푸시는 그 뒤 처음 오는 18시에 나간다 (push_due). 0명이 되면 아직 안 보낸 행은 지운다."""
+    now = now or _now()
+    due = push_due("saved", now)
+    key = f"saved:all:{due.astimezone(KST).strftime('%Y-%m-%d')}"
+    n = await conn.fetchval(
+        "select count(*) from reaction r join experience e on e.id = r.experience_id "
+        "where e.user_id = $1 and r.helped_at > $2 and r.helped_at <= $3 and not exists ("
+        " select 1 from block b where (b.user_id = $1 and b.blocked_id = r.user_id) or (b.user_id = r.user_id and b.blocked_id = $1))",
+        owner, due - timedelta(days=1), due)
+    if n:
+        nid = await add(conn, owner, "saved", {}, key, bump=False)
+        await conn.execute("update notification set read = (read and count >= $2), count = $2 where id = $1", nid, n)
+    else:
+        await conn.execute("delete from notification where user_id = $1 and grouped_key = $2 and pushed_at is null", owner, key)
+
+
 # ---------- 리마인드 ----------
 
 def reminder_due(cfg, now: datetime) -> datetime | None:

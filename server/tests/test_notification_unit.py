@@ -38,7 +38,7 @@ def test_push_text_follows_the_planning_table_and_never_names_people():
     assert text.body("answer") == "남긴 질문에 답변이 달렸어요"
     assert text.body("related_found", 2) == "담은 질문에 맞는 경험이 2개 생겼어요"
     assert text.body("helpful") == "누군가 내 경험이 도움이 됐다고 남겼어요"
-    assert text.body("saved", 3) == "오늘 3명이 내 경험을 담았어요"
+    assert text.body("saved", 3) == "오늘 3명에게 내 경험이 도움이 됐어요"
     assert text.body("reminder", 1, "미생물 캡스톤") == "「미생물 캡스톤」 이번 주 기록을 남겨볼까요?"
     assert text.body("coffeechat_request") == text.FALLBACK and text.body("처음 보는 종류") == text.FALLBACK
 
