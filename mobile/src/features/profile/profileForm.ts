@@ -7,7 +7,7 @@ import { nicknameProblem, normalizeNickname } from './nickname';
 export type ShowKey = keyof MyProfile['show'];
 export type ProfileForm = { nickname: string; school: string; majorField: string; grade: string; bio: string; show: MyProfile['show'] };
 
-export const SHOW_LABELS: Record<ShowKey, string> = { school: '학교', major: '전공', grade: '학년', bio: '한 문장', qa: '받은 질문·답변' };
+export const SHOW_LABELS: Record<ShowKey, string> = { school: '학교', major: '전공 계열', grade: '학년', bio: '공개용 한 문장', qa: 'Q&A 기록' };
 
 export function formFromProfile(p: MyProfile): ProfileForm {
   return { nickname: p.nickname, school: p.school ?? '', majorField: p.majorField ?? '', grade: p.grade ?? '', bio: p.bio ?? '', show: { ...p.show } };
@@ -29,6 +29,10 @@ export function profileProblems(f: ProfileForm): Partial<Record<'nickname' | 'sc
 // 값 칸 ↔ 공개 칸 (받은 질문 qa 는 값 칸 없음)
 const VALUE_OF: Partial<Record<ShowKey, 'school' | 'majorField' | 'grade' | 'bio'>> = { school: 'school', major: 'majorField', grade: 'grade', bio: 'bio' };
 const text = (v: string) => (v.trim() ? v.trim() : null);
+
+// 스위치를 누를 수 있나. 학교 인증 전엔 켜기만 잠금(이미 켜진 건 끌 수 있음) — 프로필 화면과 편집이 같은 규칙
+export const canToggleShow = (verified: boolean, on: boolean) => verified || on;
+export const IDENTIFIABLE_NOTICE = '학교·전공·학년을 모두 공개하면 알아볼 수 있어요\n같은 학과 사람이 적다면 하나는 비공개로 두는 걸 권해요';
 
 // 값이 없는 칸은 공개도 꺼짐 (값이 없는데 공개 켜짐 X — 12/29 하영)
 export function effectiveShow(f: ProfileForm): MyProfile['show'] {

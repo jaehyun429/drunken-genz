@@ -52,8 +52,8 @@ export function criteriaTexts(c: Criteria): { private: string | null; public: st
 
 export function criteriaStatus(c: Criteria): string | null {
   if (c.reask) return '근거가 늘었어요. 다시 확인해볼까요?';
-  if (c.feedback === 'yes') return '맞아요로 남겼어요 · 보관소 내 분석에 보여요';
-  if (c.feedback === 'edit') return '고쳐서 남겼어요 · 보관소 내 분석에 보여요';
+  if (c.feedback === 'yes') return '맞아요로 남겼어요 · 내 경험의 내 분석에 보여요';
+  if (c.feedback === 'edit') return '고쳐서 남겼어요 · 내 경험의 내 분석에 보여요';
   if (c.feedback === 'later') return '확인 중';
   return null;
 }

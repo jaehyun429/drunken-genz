@@ -44,7 +44,7 @@ describe('분석 화면 순수 함수 (ANA-01)', () => {
     expect(criteriaTexts(a.criteria).exists).toBe(true);
     expect(criteriaTexts({ ...a.criteria, editedPublic: '고친 공개용이에요.' }).public).toBe('고친 공개용이에요.');
     expect(criteriaTexts(toAnalysis(fx.analysisLocked).criteria).exists).toBe(false);
-    expect(criteriaStatus({ ...a.criteria, feedback: 'yes' })).toContain('보관소');
+    expect(criteriaStatus({ ...a.criteria, feedback: 'yes' })).toContain('내 경험');
     expect(applyCriteria(a, { ...a.criteria, retryLeft: 0 }).criteria.retryLeft).toBe(0);
   });
 

@@ -5,6 +5,8 @@ import { primitive, token } from './tokens';
 const { neutral, blue, red, yellow, purple, brown } = primitive.color;
 
 export const pending = {
+  // 주의 안내 상자 (프로필 편집 PRF-⑪). TODO(디자인): M-09 용도 토큰
+  noticeWarning: { background: yellow[100], border: yellow[300] },
   // 비활성 버튼·글자
   disabled: { background: neutral[200], text: neutral[400] },
   // 에러 글자·테두리

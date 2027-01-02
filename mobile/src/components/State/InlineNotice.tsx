@@ -2,15 +2,15 @@
 // 에러는 여기 말고 입력칸의 error 나 Result 로
 import { Text, View } from 'react-native';
 
-import { primitive, token, typography } from '@/theme';
+import { pending, primitive, token, typography } from '@/theme';
 
 import { Icon, type IconName } from '../Icon/Icon';
 
 const { spacing, radius } = primitive;
 
-export function InlineNotice({ text, icon }: { text: string; icon?: IconName }) {
+export function InlineNotice({ text, icon, tone = 'default' }: { text: string; icon?: IconName; tone?: 'default' | 'warning' }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing[2], padding: spacing[3], borderRadius: radius[2], borderWidth: token.border.default.weight, borderColor: token.border.default.color, backgroundColor: token.surface.primary }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing[2], padding: spacing[3], borderRadius: radius[2], borderWidth: token.border.default.weight, borderColor: tone === 'warning' ? pending.noticeWarning.border : token.border.default.color, backgroundColor: tone === 'warning' ? pending.noticeWarning.background : token.surface.primary }}>
       {icon ? <Icon name={icon} /> : null}
       <Text style={[typography.textFont.bodyM, { flex: 1, color: token.text.primary }]}>{text}</Text>
     </View>

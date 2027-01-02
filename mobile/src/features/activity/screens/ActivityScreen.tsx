@@ -35,7 +35,7 @@ export function ActivityScreen() {
               secondary={{ label: '해봤어요 · 기록하기', onPress: s.record }}
               primary={{ label: p.saved ? '활동 담음' : '활동 담기', disabled: s.save.isPending, onPress: s.toggleSave }}
             />
-            {p.saved ? <Txt variant="detailM" color="secondary">보관소 ‘담은 활동’에 들어가요{p.notify ? ' · 새 경험이 생기면 알려드려요' : ''}</Txt> : null}
+            {p.saved ? <Txt variant="detailM" color="secondary">내 경험의 ‘담은 활동’에 들어가요{p.notify ? ' · 새 경험이 생기면 알려드려요' : ''}</Txt> : null}
             {s.saveError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{s.saveError}</Txt> : null}
             {p.few ? <FewPart s={s} /> : <FullPart s={s} />}
           </>

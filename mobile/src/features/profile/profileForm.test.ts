@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { confirmedPublicText, toProfileUpdate } from '@/api/dbMappers';
 import type { MyProfile } from '@/models';
 
-import { bioOptions, fieldState, formFromProfile, identifiable, profilePatch, profileProblems } from './profileForm';
+import { bioOptions, canToggleShow, fieldState, formFromProfile, identifiable, profilePatch, profileProblems } from './profileForm';
 
 const p: MyProfile = {
   userId: 'u',
@@ -75,6 +75,10 @@ describe('프로필 편집', () => {
     expect(fieldState(null, true)).toBe('empty');
     expect(fieldState('수원대', false)).toBe('private');
     expect(fieldState('수원대', true)).toBe('public');
+  });
+
+  it('학교 인증 전: 켜기만 잠금, 끄기는 됨', () => {
+    expect([canToggleShow(false, false), canToggleShow(false, true), canToggleShow(true, false)]).toEqual([false, true, true]);
   });
 
   it('DB 로 — 앱이 쓸 수 있는 칸만 (school_verified 없음)', () => {

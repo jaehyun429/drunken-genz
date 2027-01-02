@@ -144,7 +144,7 @@ function SaveError({ error, onRetry, onReload }: { error: unknown; onRetry: () =
       <Txt color="error" accessibilityLiveRegion="polite">저장하지 못했어요. 쓴 내용은 폰에 남아 있어요. ({errorText(error)})</Txt>
       {code === 'NETWORK' ? (
         // 응답만 끊기고 실제로는 저장됐을 수 있음 — 자동으로 다시 보내지 않음 (명세_차이 B-03)
-        <Txt variant="detailM" color="secondary">저장됐는지 확실하지 않아요 — 보관소에서 먼저 확인한 뒤 다시 시도해 주세요</Txt>
+        <Txt variant="detailM" color="secondary">저장됐는지 확실하지 않아요 — ‘내 경험’에서 먼저 확인한 뒤 다시 시도해 주세요</Txt>
       ) : null}
       {code === 'VERSION_CONFLICT' ? <TextButton label="최신 내용 다시 불러오기" onPress={onReload} /> : <TextButton label="다시 시도" onPress={onRetry} />}
       {__DEV__ && isAppError(error) && Object.keys(error.details).length ? (
