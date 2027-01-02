@@ -51,7 +51,10 @@ export function hrefForNotification(data: NotificationData | null | undefined): 
     }
     case 'draft':
       return '/record';
-    // saved: 목적지 TODO(기획) (reach 화면 후보). verification·커피챗·신고 알림: 알림함
+    case 'saved':
+      // 하루치를 합친 '오늘 N명에게…' → 내 경험이 닿은 곳 (01/02 하영 OK)
+      return '/reach';
+    // verification·커피챗·신고 알림: 알림함
     default:
       return INBOX;
   }

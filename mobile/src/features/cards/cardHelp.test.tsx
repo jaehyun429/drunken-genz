@@ -10,14 +10,16 @@ import { createMockRepos, setMockDelay } from '@/api/mock';
 import { createNotReadyCardHelpRepo } from '@/api/real/notReady';
 import { HELPFUL_CHIPS, REACTION_HELPFUL, REACTION_LESS } from '@/constants/choices';
 import { toArchiveSection } from '@/features/archive/useArchive';
+import { useReachScreen } from '@/features/reach/useReach';
 
 import { useCardDetail, useHelpedCards } from './hooks';
 import { useCardHelpForm } from './useCardHelpForm';
 import { useCardReaction } from './useCardReaction';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true }, useLocalSearchParams: () => ({ id: mockId }) }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true }, useLocalSearchParams: () => ({ id: mockId, experienceId: mockExperienceId }) }));
 jest.mock('@/auth/session', () => ({ useSession: () => ({ userId: 'user-me' }), DEV_USER_ID: 'user-me' }));
 let mockId = 'card-1';
+let mockExperienceId: string | undefined;
 
 // 카드 상세를 받은 뒤의 반응 훅 (화면처럼 상세가 온 다음에만 그린다)
 const render = async <T,>(hook: () => T) => {
@@ -134,7 +136,22 @@ describe('도움이 된 경험 목록 (ARC-03)', () => {
   });
 });
 
-describe('닿은 곳 mock', () => {
+describe('닿은 곳 (VAL-01)', () => {
+  it('화면: 전체 / 카드 하나 / 내 카드가 아님 / 서버 없음', async () => {
+    mockExperienceId = undefined;
+    const all = await render(() => useReachScreen());
+    await waitFor(() => expect(all.result.current.reasons).toHaveLength(4));
+    mockExperienceId = 'exp-1';
+    const one = await render(() => useReachScreen());
+    await waitFor(() => expect([one.result.current.single, one.result.current.reasons.length]).toEqual([true, 3]));
+    mockExperienceId = 'card-1';
+    const other = await render(() => useReachScreen());
+    await waitFor(() => expect(other.result.current.notMine).toBe(true));
+    repos.cardHelp = createNotReadyCardHelpRepo();
+    const none = await render(() => useReachScreen());
+    expect([none.result.current.ready, none.result.current.loading, none.result.current.error]).toEqual([false, false, null]);
+  });
+
   it('전체·카드 하나·남의 카드', async () => {
     const all = await repos.cardHelp.reach();
     const one = await repos.cardHelp.reach({ experienceId: 'exp-1' });

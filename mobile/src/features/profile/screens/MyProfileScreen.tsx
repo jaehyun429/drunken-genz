@@ -1,5 +1,5 @@
 // /profile — 내 프로필 view (PRF-01). 로직은 useMyProfileScreen. 순서·글자는 피그마 1:357
-// 남이 보는 화면과 같고, 자물쇠가 붙은 것(숨긴 칸·내 분석·설정)은 나에게만 보인다
+// 남이 보는 화면과 같고, 자물쇠가 붙은 것(숨긴 칸·닿은 곳·내 분석·설정)은 나에게만 보인다
 // 학교 메일 인증·인증된 활동 배지는 기능이 생길 때까지 안 보여줌 (01/02 하영)
 import type { ReactNode } from 'react';
 
@@ -62,6 +62,8 @@ export function MyProfileScreen() {
                 <ListRow key={c.id} title={c.name} accessibilityLabel={c.name} onPress={() => a.openCard(c.id)} />
               ))}
             </Section>
+            {/* PRF-⑥ 나에게만. 수는 들어가서 봄 */}
+            <ListRow icon="lock" title="내 경험이 닿은 곳" accessibilityLabel="내 경험이 닿은 곳" onPress={a.openReach} />
             <Section title="Q&A 기록">
               <ToggleRow label="프로필에 공개" sub="내가 받은 질문과 답변을 프로필에 보여줄지 정해요" value={a.qaShown} onChange={a.setQaShown} disabled={!a.canToggleQa} />
               {a.qaError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.qaError}</Txt> : null}

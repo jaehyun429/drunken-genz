@@ -11,6 +11,7 @@ import { AnswerComposer } from '@/features/qa/screens/AnswerComposer';
 import { QaSection } from '@/features/qa/screens/QaSection';
 import { useReportMenu } from '@/features/qa/screens/ReportMenu';
 import { useMyQuestion } from '@/features/question/hooks';
+import { CardReach } from '@/features/reach/screens/CardReach';
 import type { CardDetail } from '@/models';
 
 import { conditionChips, cardPeriodLabel } from '../format';
@@ -134,7 +135,8 @@ function CardBody({ id, d, fromQuestion, focusQaId, answerTo }: { id: string; d:
           </Surface>
         ) : null}
 
-        {card.isMine ? null : <CardReactions id={id} d={d} />}
+        {/* 내 카드에는 반응을 못 남김 — 대신 닿은 곳 (EXP-02a) */}
+        {card.isMine ? <CardReach experienceId={id} helpedFallback={d.helpfulReactions ?? 0} /> : <CardReactions id={id} d={d} />}
 
         {/* Q&A (QA-01 방문자 · QA-04 작성자) — features/qa */}
         <View onLayout={(e) => setQaTop(e.nativeEvent.layout.y)}>

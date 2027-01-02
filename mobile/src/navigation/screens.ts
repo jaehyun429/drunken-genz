@@ -38,6 +38,7 @@ export type ScreenKey =
   | 'user'
   | 'report'
   | 'reportDeleted'
+  | 'reach'
   | 'analysis'
   | 'notifications'
   | 'settings'
@@ -412,6 +413,12 @@ export const SCREENS: Record<ScreenKey, ScreenDef> = {
   },
 
   // ---------- 4.7 분석·알림·설정·기타 ----------
+  reach: {
+    specId: 'VAL-01', name: '내 경험이 닿은 곳 (전체 · 카드 하나 VAL-01a)', route: '/reach', presentation: 'push',
+    data: [{ via: 'API', detail: '도움이 됐어요 수 · 받은 질문 수 · 최근 이유 (POL-36, S-12)', missing: true }],
+    exits: [BACK],
+    notes: ['params: ?experienceId= (그 카드만, 내 카드가 아니면 볼 수 없음)'],
+  },
   analysis: {
     specId: 'ANA-01', name: '분석', route: '/analysis', presentation: 'push',
     data: [{ via: 'API', detail: 'POST /analysis · /analysis/feedback (잠김이면 화면 안에서)' }],

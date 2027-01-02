@@ -24,7 +24,7 @@ const CASES: [string, Record<string, unknown>, string][] = [
     ['report_deleted', { report_id: 'r1' }, '/notifications'],
     ['report_restored', { experience_id: 'e1', qa_id: 'q1' }, '/notifications'],
     ['restriction_lifted', {}, '/notifications'],
-    ['saved', {}, '/notifications'],
+    ['saved', {}, '/reach'],
     ['verification', {}, '/notifications'],
     ['coffeechat_request', {}, '/notifications'],
     ['coffeechat_result', {}, '/notifications'],

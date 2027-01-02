@@ -47,6 +47,7 @@ export function useMyProfileScreen() {
     qa,
     openQa: (experienceId: string, qaId: string) => router.push({ pathname: '/card/[id]', params: { id: experienceId, qa: qaId } } as unknown as Href),
     analysis,
+    openReach: () => router.push('/reach' as Href),
     openEdit: () => router.push('/profile-edit' as Href),
     settings: [
       { label: '알림 설정', open: () => router.push('/settings/notifications' as Href) },

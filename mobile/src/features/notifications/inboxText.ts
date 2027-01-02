@@ -23,7 +23,8 @@ export function inboxText(n: Pick<InboxItem, 'type' | 'count' | 'payload' | 'act
     case 'helpful':
       return '누군가 내 경험이 도움이 됐다고 남겼어요';
     case 'saved':
-      return `오늘 ${n.count}명이 내 경험을 담았어요`;
+      // 01/01 기획 23장 문구. 서버 text.py 는 아직 '오늘 N명이 내 경험을 담았어요' (팀_질문 R-09) — 이 알림을 만드는 코드도 아직 없음
+      return `오늘 ${n.count}명에게 내 경험이 도움이 됐어요`;
     case 'reminder':
       return name ? `「${name}」 이번 주 기록을 남겨볼까요?` : '이번 주 기록을 남겨볼까요?';
     case 'draft':
