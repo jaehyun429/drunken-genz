@@ -222,7 +222,7 @@ async def sync_saved(conn: asyncpg.Connection, owner: uuid.UUID, now: datetime |
     due = push_due("saved", now)
     key = f"saved:all:{due.astimezone(KST).strftime('%Y-%m-%d')}"
     n = await conn.fetchval(
-        "select count(*) from reaction r join experience e on e.id = r.experience_id "
+        "select count(distinct r.user_id) from reaction r join experience e on e.id = r.experience_id "
         "where e.user_id = $1 and r.helped_at > $2 and r.helped_at <= $3 and not exists ("
         " select 1 from block b where (b.user_id = $1 and b.blocked_id = r.user_id) or (b.user_id = r.user_id and b.blocked_id = $1))",
         owner, due - timedelta(days=1), due)
