@@ -247,7 +247,16 @@ export interface HomeRepo {
   week(params: { userId: string; since: string; sinceDate: string }): Promise<HomeWeekData>;
 }
 
+// 계정 삭제 (탈퇴). 지금은 웹 요청 페이지, 서버 API 가 생기면 앱 안에서 바로 삭제 — 화면은 결과의 kind 만 본다
+export type AccountDeletion = { kind: 'web'; url: string } | { kind: 'deleted' };
+export interface AccountRepo {
+  // false 면 설정에 '계정 삭제'를 안 보임 (주소가 아직 없을 때)
+  canDelete: boolean;
+  deleteAccount(): Promise<AccountDeletion>;
+}
+
 export type Repos = {
+  account: AccountRepo;
   home: HomeRepo;
   myProfile: MyProfileRepo;
   inbox: InboxRepo;

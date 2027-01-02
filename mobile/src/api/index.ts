@@ -3,6 +3,7 @@
 //   - 가짜 세션 (개발 빌드에서 EXPO_PUBLIC_DEV_SESSION 이 real 이 아닐 때): mock 전부
 import { SESSION_MODE } from '@/auth/sessionMode';
 
+import { createWebAccountRepo } from './local/account';
 import { createLocalPublishDefaultRepo } from './local/publishDefault';
 import { createRealActivityRepo } from './real/activities';
 import { createRealAnalysisRepo } from './real/analysis';
@@ -23,6 +24,7 @@ import type { Repos } from './repositories';
 
 function createRealRepos(): Repos {
   return {
+    account: createWebAccountRepo(), // TODO(소윤·재현): 삭제 API 가 없어 웹 요청 페이지로 (B-28)
     home: createRealHomeRepo(), // 홈 이번 주 체크·미뤄둔 경험 Supabase 직접 (N6)
     myProfile: createRealMyProfileRepo(), // 내 프로필 Supabase 직접 (N5)
     inbox: createRealInboxRepo(), // 알림함 Supabase 직접, read 만 씀 (N4)

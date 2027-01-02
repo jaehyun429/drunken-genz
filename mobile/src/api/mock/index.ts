@@ -56,6 +56,7 @@ import { createMockInboxRepo } from './inbox';
 import { createMockLogRepo } from './logs';
 import { createMockMyProfileRepo } from './myProfile';
 import { createMockNotificationSettingsRepo } from './notificationSettings';
+import { createWebAccountRepo } from '../local/account';
 import { createMockPublishDefaultRepo } from './publishDefault';
 import { createMockQuestionStore, defaultMockQuestionStore } from './questions';
 
@@ -129,6 +130,7 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
     inbox: createMockInboxRepo(),
     myProfile: createMockMyProfileRepo(),
     home: createMockHomeRepo(),
+    account: createWebAccountRepo(),
     publishDefault: createMockPublishDefaultRepo(),
     cards: {
       async list(params = {}) {

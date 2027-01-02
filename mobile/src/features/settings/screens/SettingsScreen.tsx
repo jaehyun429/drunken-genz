@@ -26,9 +26,11 @@ export function SettingsScreen() {
           </Section>
         ) : null}
         {a.linkError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.linkError}</Txt> : null}
-        {/* TODO(기획): 계정 — 탈퇴·이메일 바꾸기 */}
+        {/* TODO(기획): 계정 — 이메일 바꾸기 */}
         <Section title="계정">
           {a.signedIn ? <ButtonRow secondary={{ label: a.signingOut ? '로그아웃하는 중…' : '로그아웃', disabled: a.signingOut, onPress: a.signOut }} /> : null}
+          {a.canDeleteAccount ? <ListRow title="계정 삭제" detail="삭제를 요청하는 페이지가 열려요" accessibilityLabel="계정 삭제" onPress={() => !a.deleting && a.deleteAccount()} /> : null}
+          {a.deleteError ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.deleteError}</Txt> : null}
           {a.error ? <Txt variant="detailM" color="error" accessibilityLiveRegion="polite">{a.error}</Txt> : null}
           <Txt variant="detailM" color="secondary">앱 버전 {a.version}</Txt>
         </Section>
