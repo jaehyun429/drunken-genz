@@ -151,7 +151,7 @@ def test_detail_is_404_for_missing_private_and_blocked(env):
     for target in (uuid.uuid4(), private, eid):
         r = client.get(f"/v1/cards/{target}", headers=h(me))
         assert r.status_code == 404 and r.json()["error"]["code"] == "NOT_FOUND", r.text
-        r = client.post("/v1/reactions", headers=h(me), json={"experience_id": str(target), "chip": "나도 그랬어"})
+        r = client.post("/v1/reactions", headers=h(me), json={"experience_id": str(target), "chip": "도움이 됐어요"})
         assert r.status_code == 404, r.text
 
 
@@ -163,21 +163,23 @@ def test_reaction_is_replaced_and_validated(env):
     def post(uid, **body):
         return client.post("/v1/reactions", headers=h(uid), json={"experience_id": str(eid)} | body)
 
-    assert post(me, chip="나도 그랬어").json() == {"experience_id": str(eid), "chip": "나도 그랬어", "note": None}
-    r = post(me, chip="다른 상황이었어", note="  저는 팀으로 했어요 ")
+    assert post(me, chip="도움이 됐어요").json() == {"experience_id": str(eid), "chip": "도움이 됐어요", "note": None}
+    r = post(me, chip="관련성이 부족해요", note="  저는 팀으로 했어요 ")
     assert r.status_code == 200 and r.json()["note"] == "저는 팀으로 했어요"
     rows = run(_sql("select chip, note from reaction where experience_id = $1", eid, fetch="all"))
-    assert [(x["chip"], x["note"]) for x in rows] == [("다른 상황이었어", "저는 팀으로 했어요")]   # 한 줄만, 교체됨
+    assert [(x["chip"], x["note"]) for x in rows] == [("관련성이 부족해요", "저는 팀으로 했어요")]   # 한 줄만, 교체됨
     d = client.get(f"/v1/cards/{eid}", headers=h(me)).json()
-    assert d["my_reaction"] == "다른 상황이었어" and d["my_reaction_note"] == "저는 팀으로 했어요"
+    assert d["my_reaction"] == "관련성이 부족해요" and d["my_reaction_note"] == "저는 팀으로 했어요"
     assert client.get(f"/v1/cards/{eid}", headers=h(owner)).json()["my_reaction"] is None   # 작성자에게는 안 보임
 
-    for chip in ("도움이 됐어요", "관련성이 부족해요"):          # 프로토타입 12/10 의 새 칩 (db/011)
-        assert post(me, chip=chip).json()["chip"] == chip
-    for body, field in (({"chip": "별로였어"}, "chip"), ({"chip": "나도 그랬어", "note": "가" * 81}, "note")):
+    for body, field in (({"chip": "별로였어"}, "chip"), ({"chip": "나도 그랬어"}, "chip"),    # 예전 칩은 새로 안 받음 (12/28)
+                        ({"chip": "도움이 됐어요", "note": "가" * 81}, "note")):
         r = post(me, **body)
         assert r.status_code == 400 and r.json()["error"]["details"]["field"] == field, r.text
-    r = post(owner, chip="나도 그랬어")                      # 내 카드
+    # 예전에 남긴 반응은 지우지 않고 그대로 내려준다
+    run(_sql("update reaction set chip = '나도 그랬어' where experience_id = $1 and user_id = $2", eid, me))
+    assert client.get(f"/v1/cards/{eid}", headers=h(me)).json()["my_reaction"] == "나도 그랬어"
+    r = post(owner, chip="도움이 됐어요")                      # 내 카드
     assert r.status_code == 400 and r.json()["error"]["details"]["field"] == "experience_id"
 
 

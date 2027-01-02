@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 
-from ..constants import (ANALYSIS_AVOID_PROMPT_MAX, ANALYSIS_PATTERN_MAX, ANALYSIS_PROMPT, ANALYSIS_TEXT_MAX,
+from ..constants import (NO_SITUATION_CHIP, real_situations, ANALYSIS_AVOID_PROMPT_MAX, ANALYSIS_PATTERN_MAX, ANALYSIS_PROMPT, ANALYSIS_TEXT_MAX,
                          PATTERN_MIN_EVIDENCE)
 from ..llm.client import load_prompt
 from .schemas import Record
@@ -43,10 +43,10 @@ def experience_text(row, answers: list[tuple[str, str]] | None = None, done: lis
             cond.append(f"{_norm(k)}={vals}")
     if cond:
         lines.append("조건: " + ", ".join(cond))
-    if row["situation_chips"]:
-        lines.append("상황: " + _join(row["situation_chips"]))
+    if real_situations(row["situation_chips"]):
+        lines.append("상황: " + _join(real_situations(row["situation_chips"])))
     for k, v in (row["situation_notes"] or {}).items():
-        if _norm(v):
+        if _norm(v) and k != NO_SITUATION_CHIP:
             lines.append(f"  - {_norm(k)}: {_norm(v)}")
     if row["emotion_chips"]:
         lines.append("감정: " + _join(row["emotion_chips"]))
@@ -66,8 +66,8 @@ def experience_text(row, answers: list[tuple[str, str]] | None = None, done: lis
 
 def log_text(activity_name: str, row) -> str:
     bits = [f"{_norm(activity_name)} 회차 기록 {row['log_date']}"]
-    if row["situation_chips"]:
-        bits.append("상황: " + _join(row["situation_chips"]))
+    if real_situations(row["situation_chips"]):
+        bits.append("상황: " + _join(real_situations(row["situation_chips"])))
     if row["emotion_chips"]:
         bits.append("감정: " + _join(row["emotion_chips"]))
     if row["one_liner"]:

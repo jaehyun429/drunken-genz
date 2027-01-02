@@ -8,7 +8,7 @@ import asyncpg
 from pydantic import ValidationError
 
 from .. import db
-from ..constants import QUESTION_REGEN_PER_WINDOW, QUESTION_REGEN_WINDOW_H, QUESTION_ANSWER_MAX
+from ..constants import NO_SITUATION_CHIP, real_situations, QUESTION_REGEN_PER_WINDOW, QUESTION_REGEN_WINDOW_H, QUESTION_ANSWER_MAX
 from ..errors import AppError
 from ..llm.client import LLMConnectionError, LLMModelError
 from .generate import generate
@@ -28,7 +28,7 @@ async def load_experience(conn: asyncpg.Connection, experience_id: uuid.UUID) ->
         for lg in await conn.fetch(
             "select log_date, situation_chips, emotion_chips, one_liner from experience_log "
             "where experience_id = $1 order by log_date", experience_id):
-            logs.append(LogInput(log_date=str(lg["log_date"]), situation_chips=list(lg["situation_chips"] or []),
+            logs.append(LogInput(log_date=str(lg["log_date"]), situation_chips=real_situations(lg["situation_chips"]),
                                  emotion_chips=list(lg["emotion_chips"] or []), one_liner=lg["one_liner"]))
     # 더 적어보기에 답한 것은 기록 원문(보강)으로 친다 (기능명세서 14.1). 본인 질문의 본인 답만 읽는다
     answers = [AnswerInput(slot=a["axis"], question=a["text"], answer=a["answer"]) for a in await conn.fetch(
@@ -39,7 +39,9 @@ async def load_experience(conn: asyncpg.Connection, experience_id: uuid.UUID) ->
         role=row["role"], period_start=row["period_start"], period_end=row["period_end"], place=row["place"],
         did_chips=list(row["did_chips"] or []), did_notes=row["did_notes"] or {},
         custom_chips=list(row["custom_chips"] or []), conditions=row["conditions"] or {},
-        situation_chips=list(row["situation_chips"] or []), situation_notes=row["situation_notes"] or {},
+        situation_chips=real_situations(row["situation_chips"]),
+        situation_notes={k: v for k, v in (row["situation_notes"] or {}).items() if k != NO_SITUATION_CHIP},
+        no_situation=NO_SITUATION_CHIP in (row["situation_chips"] or []),
         emotion_chips=list(row["emotion_chips"] or []), one_liner=row["one_liner"],
         ai_tags=list(row["ai_tags"] or []), logs=logs, answers=answers)
     return row, e

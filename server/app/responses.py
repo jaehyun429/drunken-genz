@@ -91,6 +91,8 @@ class CardDetail(_Out):
     qa: list[CardQa]
     my_reaction: str | None
     my_reaction_note: str | None
+    my_help_reason: HelpfulReason | None = None   # 내가 남긴 '도움이 됐어요' 이유 (QA-03a)
+    helped_at: str | None = None          # 내가 담은 시각 ('도움이 됐어요' = 담기, POL-36)
     helpful_reactions: int | None = None      # 내 카드일 때만: '도움이 됐어요' 반응 수 (EXP-02-⑥ 12/10). 남의 카드는 null
 
 
@@ -149,6 +151,43 @@ class SavedActivity(ActivityInfo):
 
 class SavedActivitiesOut(_Out):
     items: list[SavedActivity]
+
+
+class HelpOut(_Out):
+    """PUT·DELETE /cards/{id}/help, POST /cards/{id}/help/reason."""
+    experience_id: str
+    helped: bool
+    helped_at: str | None
+    reason: HelpfulReason | None
+
+
+class HelpedItem(_Out):
+    card: PublicCard
+    helped_at: str
+    reason: HelpfulReason | None
+
+
+class HelpedList(_Out):
+    items: list[HelpedItem]
+    next_cursor: str | None
+
+
+class ReachReason(_Out):
+    id: str
+    experience_id: str
+    activity_name: str
+    chip: str
+    text: str | None
+    created_at: str
+
+
+class ReachOut(_Out):
+    """GET /reach. 누가 남겼는지는 없다."""
+    helped_count: int
+    question_count: int
+    frequent: list[str]
+    reasons: list[ReachReason]
+    next_cursor: str | None
 
 
 class ReactionOut(_Out):

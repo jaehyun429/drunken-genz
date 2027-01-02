@@ -597,6 +597,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/cards/helped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Helped
+         * @description 내가 '도움이 됐어요'로 담은 카드. 최근에 누른 순 20개씩.
+         */
+        get: operations["helped_v1_cards_helped_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reach
+         * @description 내 경험이 닿은 곳. experience_id 가 없으면 내 카드 전체. 남의 카드는 404.
+         */
+        get: operations["reach_v1_reach_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cards/{experience_id}/help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Help Card
+         * @description 도움이 됐어요 + 담기. 다시 보내도 처음 담은 시각과 이유는 그대로.
+         */
+        put: operations["help_card_v1_cards__experience_id__help_put"];
+        post?: never;
+        /**
+         * Unhelp Card
+         * @description 취소. 반응, 담기, 이유를 같이 지운다.
+         */
+        delete: operations["unhelp_card_v1_cards__experience_id__help_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cards/{experience_id}/help/reason": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Help Reason
+         * @description 도움이 된 이유. 한 번만 (두 번째는 409 HELPFUL_ALREADY_SENT).
+         */
+        post: operations["help_reason_v1_cards__experience_id__help_reason_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/cards/{experience_id}": {
         parameters: {
             query?: never;
@@ -880,6 +964,9 @@ export interface components {
             my_reaction: string | null;
             /** My Reaction Note */
             my_reaction_note: string | null;
+            my_help_reason?: components["schemas"]["HelpfulReason"] | null;
+            /** Helped At */
+            helped_at?: string | null;
             /** Helpful Reactions */
             helpful_reactions?: number | null;
         };
@@ -1145,6 +1232,40 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * HelpOut
+         * @description PUT·DELETE /cards/{id}/help, POST /cards/{id}/help/reason.
+         */
+        HelpOut: {
+            /** Experience Id */
+            experience_id: string;
+            /** Helped */
+            helped: boolean;
+            /** Helped At */
+            helped_at: string | null;
+            reason: components["schemas"]["HelpfulReason"] | null;
+        };
+        /** HelpReasonIn */
+        HelpReasonIn: {
+            /** Chip */
+            chip: string;
+            /** Text */
+            text?: string | null;
+        };
+        /** HelpedItem */
+        HelpedItem: {
+            card: components["schemas"]["PublicCard"];
+            /** Helped At */
+            helped_at: string;
+            reason: components["schemas"]["HelpfulReason"] | null;
+        };
+        /** HelpedList */
+        HelpedList: {
+            /** Items */
+            items: components["schemas"]["HelpedItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** HelpfulIn */
         HelpfulIn: {
             /** Chip */
@@ -1366,6 +1487,37 @@ export interface components {
              * @constant
              */
             i_helpful: true;
+        };
+        /**
+         * ReachOut
+         * @description GET /reach. 누가 남겼는지는 없다.
+         */
+        ReachOut: {
+            /** Helped Count */
+            helped_count: number;
+            /** Question Count */
+            question_count: number;
+            /** Frequent */
+            frequent: string[];
+            /** Reasons */
+            reasons: components["schemas"]["ReachReason"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ReachReason */
+        ReachReason: {
+            /** Id */
+            id: string;
+            /** Experience Id */
+            experience_id: string;
+            /** Activity Name */
+            activity_name: string;
+            /** Chip */
+            chip: string;
+            /** Text */
+            text: string | null;
+            /** Created At */
+            created_at: string;
         };
         /** ReactionIn */
         ReactionIn: {
@@ -2867,6 +3019,176 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CardList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    helped_v1_cards_helped_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpedList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reach_v1_reach_get: {
+        parameters: {
+            query?: {
+                experience_id?: string | null;
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReachOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    help_card_v1_cards__experience_id__help_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experience_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unhelp_card_v1_cards__experience_id__help_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experience_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    help_reason_v1_cards__experience_id__help_reason_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                experience_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HelpReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpOut"];
                 };
             };
             /** @description Validation Error */

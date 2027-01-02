@@ -31,6 +31,7 @@ class ExperienceInput(BaseModel):
     one_liner: str | None = None
     ai_tags: list[str] = Field(default_factory=list)
     logs: list[LogInput] = Field(default_factory=list)   # 진행 중 활동의 회차 기록
+    no_situation: bool = False   # "특별한 일 없었어요"를 고른 기록. 상황을 더 적어보기로 다시 묻지 않는다
     answers: list[AnswerInput] = Field(default_factory=list)   # 더 적어보기에 답한 것. 기록 원문(보강)으로 친다
 
 
