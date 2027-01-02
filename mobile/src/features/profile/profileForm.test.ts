@@ -1,9 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { toProfileUpdate } from '@/api/dbMappers';
+import { confirmedPublicText, toProfileUpdate } from '@/api/dbMappers';
 import type { MyProfile } from '@/models';
 
-import { fieldState, formFromProfile, identifiable, profilePatch, profileProblems } from './profileForm';
+import { bioOptions, fieldState, formFromProfile, identifiable, profilePatch, profileProblems } from './profileForm';
 
 const p: MyProfile = {
   userId: 'u',
@@ -48,6 +48,25 @@ describe('프로필 편집', () => {
     expect(profileProblems(f)).toEqual({});
     expect(profileProblems({ ...f, nickname: '가' }).nickname).toMatch('2~10');
     expect(profileProblems({ ...f, school: 'ㄱ'.repeat(41) }).school).toMatch('40');
+  });
+
+  it('한 문장: 분석에서 확인한(맞아요·수정) 공개용 문장만 고를 수 있음', () => {
+    const c = { private: '나만', public: '공개용', edited_public: null };
+    expect(confirmedPublicText({ ...c, feedback: 'yes' })).toBe('공개용');
+    expect(confirmedPublicText({ ...c, feedback: 'edit', edited_public: '고친 것' })).toBe('고친 것');
+    for (const feedback of ['later', null, 'no']) expect(confirmedPublicText({ ...c, feedback })).toBeNull();
+    expect(confirmedPublicText(null)).toBeNull();
+
+    expect(bioOptions(null, null)).toEqual([]); // 고를 게 없음 → 안내
+    expect(bioOptions(null, '공개용').map((o) => o.value)).toEqual(['공개용', '']);
+    expect(bioOptions('공개용', '공개용').map((o) => o.value)).toEqual(['공개용', '']);
+    expect(bioOptions('예전 문장', '공개용').map((o) => o.value)).toEqual(['공개용', '예전 문장', '']);
+    expect(bioOptions('예전 문장', null).map((o) => o.value)).toEqual(['예전 문장', '']);
+  });
+
+  it('닉네임은 저장 전에 다듬음', () => {
+    expect(profilePatch(p, { ...formFromProfile(p), nickname: ' 하  영 ' })).toEqual({ nickname: '하 영' });
+    expect(profilePatch(p, { ...formFromProfile(p), nickname: ' 하영 ' })).toEqual({});
   });
 
   it('셋 다 공개면 특정될 수 있음, 공개/나만/미입력', () => {

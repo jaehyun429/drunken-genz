@@ -10,6 +10,7 @@ import { ERROR_MESSAGES, VALIDATION_MESSAGES, type ValidationReason } from '@/co
 import { NICKNAME_MAX, NICKNAME_MIN } from '@/constants/limits';
 
 import { useCreateProfile } from '../hooks';
+import { NICKNAME_RULE } from '../nickname';
 
 // 같은 VALIDATION_FAILED 라도 이유(글자 수·연락처 모양)가 있으면 그 문구. 남이 쓰는 닉네임은 NICKNAME_TAKEN 문구
 function messageFor(error: unknown): string {
@@ -33,7 +34,7 @@ export function OnboardingProfileScreen() {
           value={nickname}
           onChangeText={setNickname}
           placeholder="닉네임"
-          help={`${NICKNAME_MIN}~${NICKNAME_MAX}자. 학교·전공·학년은 나중에 프로필에서 적을 수 있어요`}
+          help={`${NICKNAME_MIN}~${NICKNAME_MAX}자. ${NICKNAME_RULE}. 학교·전공·학년은 나중에 프로필에서 적을 수 있어요`}
           error={create.error ? messageFor(create.error) : null}
           maxLength={NICKNAME_MAX}
           showCount

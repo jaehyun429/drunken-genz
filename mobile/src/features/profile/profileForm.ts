@@ -2,7 +2,7 @@
 import { NICKNAME_MAX, NICKNAME_MIN, PROFILE_BIO_MAX, PROFILE_GRADE_MAX, PROFILE_MAJOR_MAX, PROFILE_SCHOOL_MAX } from '@/constants/limits';
 import type { MyProfile, MyProfilePatch } from '@/models';
 
-import { nicknameProblem } from './nickname';
+import { nicknameProblem, normalizeNickname } from './nickname';
 
 export type ShowKey = keyof MyProfile['show'];
 export type ProfileForm = { nickname: string; school: string; majorField: string; grade: string; bio: string; show: MyProfile['show'] };
@@ -40,7 +40,8 @@ export function effectiveShow(f: ProfileForm): MyProfile['show'] {
 // 바꾼 칸만 (아무것도 안 바꿨으면 빈 객체). 비운 칸은 null 로 명시 — 빼면 DB 옛 값이 남음
 export function profilePatch(before: MyProfile, f: ProfileForm): MyProfilePatch {
   const out: MyProfilePatch = {};
-  if (f.nickname.trim() !== before.nickname) out.nickname = f.nickname.trim();
+  const nickname = normalizeNickname(f.nickname);
+  if (nickname !== before.nickname) out.nickname = nickname;
   if (text(f.school) !== before.school) out.school = text(f.school);
   if (text(f.majorField) !== before.majorField) out.majorField = text(f.majorField);
   if (text(f.grade) !== before.grade) out.grade = text(f.grade);
@@ -49,6 +50,16 @@ export function profilePatch(before: MyProfile, f: ProfileForm): MyProfilePatch 
   const show = (Object.keys(want) as ShowKey[]).filter((k) => want[k] !== before.show[k]);
   if (show.length) out.show = Object.fromEntries(show.map((k) => [k, want[k]]));
   return out;
+}
+
+// 한 문장 선택지 (PRF-02, 확정표 26.1): 직접 못 쓰고, 분석에서 확인한 공개용 문장만. 빈 글자 = 안 씀
+// 예전에 적었거나 그 뒤 분석 문장이 바뀐 것은 지우지 않고 '지금 쓰는 문장'으로 남김 (바꾸면 다시 못 고름)
+export type BioOption = { value: string; label: string; sub?: string };
+export function bioOptions(saved: string | null, confirmed: string | null): BioOption[] {
+  const out: BioOption[] = [];
+  if (confirmed) out.push({ value: confirmed, label: confirmed, sub: '분석에서 확인한 문장' });
+  if (saved && saved !== confirmed) out.push({ value: saved, label: saved, sub: '지금 쓰는 문장' });
+  return out.length ? [...out, { value: '', label: '문장 안 쓰기' }] : [];
 }
 
 // 학교·전공·학년을 다 보이게 하면 "특정될 수 있어요" (CLAUDE.md 8장)

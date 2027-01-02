@@ -73,7 +73,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   NETWORK: '인터넷 연결을 확인해 주세요',
   UNKNOWN: '문제가 생겼어요. 잠시 후 다시 시도해 주세요',
   DUPLICATE: '이미 저장됐어요',
-  NICKNAME_TAKEN: '이미 있는 닉네임이에요',
+  NICKNAME_TAKEN: '이미 있는 닉네임이에요. 띄어쓰기나 대소문자만 바꾼 것도 같은 닉네임이에요',
   AUTH_INVALID_CREDENTIALS: '이메일이나 비밀번호가 맞지 않아요',
   AUTH_EMAIL_TAKEN: '이미 가입된 이메일이에요. 로그인해 주세요',
   AUTH_EMAIL_NOT_CONFIRMED: '메일함에서 확인 링크를 먼저 눌러 주세요',

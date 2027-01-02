@@ -35,6 +35,16 @@ export function useMyProfile() {
   return useQuery({ queryKey: queryKeys.myProfile(userId ?? ''), queryFn: () => repos.myProfile.get(userId!), enabled: !!userId });
 }
 
+// 분석에서 확인한 공개용 문장 (프로필 한 문장으로 고를 것). 저장된 것만 읽음 — Claude 안 부름
+export function useConfirmedSentence() {
+  const { userId } = useSession();
+  return useQuery({
+    queryKey: queryKeys.analysisConfirmedSentence(userId ?? ''),
+    queryFn: () => repos.analysis.confirmedSentence({ userId: userId! }),
+    enabled: !!userId,
+  });
+}
+
 export function useUpdateMyProfile() {
   const { userId } = useSession();
   const qc = useQueryClient();

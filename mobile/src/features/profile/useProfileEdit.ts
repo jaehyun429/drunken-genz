@@ -3,14 +3,15 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 
-import { errorText, isAppError } from '@/api';
+import { errorText } from '@/api';
 
-import { useMyProfile, useUpdateMyProfile } from './hooks';
-import { effectiveShow, formFromProfile, identifiable, profilePatch, profileProblems, type ProfileForm, type ShowKey } from './profileForm';
+import { useConfirmedSentence, useMyProfile, useUpdateMyProfile } from './hooks';
+import { bioOptions, effectiveShow, formFromProfile, identifiable, profilePatch, profileProblems, type ProfileForm, type ShowKey } from './profileForm';
 
 export function useProfileEdit() {
   const profile = useMyProfile();
   const update = useUpdateMyProfile();
+  const sentence = useConfirmedSentence();
   const [edited, setEdited] = useState<ProfileForm | null>(null);
   const p = profile.data;
   const form = edited ?? (p ? formFromProfile(p) : null);
@@ -28,17 +29,21 @@ export function useProfileEdit() {
     problems,
     set,
     toggleShow: (key: ShowKey) => form && setEdited({ ...form, show: { ...form.show, [key]: !form.show[key] } }),
+    // 한 문장 (PRF-02). 확인한 문장도 쓰던 문장도 없으면 빈 목록 → 안내만
+    bio: {
+      loading: sentence.isPending,
+      error: sentence.error ? errorText(sentence.error) : null,
+      retry: () => void sentence.refetch(),
+      options: bioOptions(p?.bio ?? null, sentence.data ?? null),
+      hasConfirmed: !!sentence.data,
+    },
     verified: p?.schoolVerified ?? false,
     // 화면에 보이는 공개 = 값이 없으면 꺼짐 (저장도 이 값)
     show: form ? effectiveShow(form) : null,
     identifiable: form ? identifiable(effectiveShow(form)) : false,
     canSave: changed && !Object.keys(problems).length && !update.isPending,
     saving: update.isPending,
-    saveError: update.error
-      ? isAppError(update.error) && update.error.code === 'NICKNAME_TAKEN'
-        ? '이미 쓰는 닉네임이에요'
-        : errorText(update.error)
-      : null,
+    saveError: update.error ? errorText(update.error) : null,
     save: () => update.mutate(patch, { onSuccess: close }),
     close,
   };

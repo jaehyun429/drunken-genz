@@ -20,6 +20,8 @@ export function useAnalysisPreview() {
   });
 }
 
+// 문장에 응답하거나 새로 받으면 내보내기·프로필이 읽는 저장된 문장도 새로 (DB 읽기만, POST /analysis 는 안 부름)
+const refreshSentence = (qc: ReturnType<typeof useQueryClient>) => qc.invalidateQueries({ queryKey: ['analysis', 'publicSentence'] });
 const refreshPreview = (qc: ReturnType<typeof useQueryClient>) => qc.invalidateQueries({ queryKey: ['analysis', 'preview'] });
 
 export function useAnalysis() {
@@ -60,7 +62,7 @@ export function useCriteriaFeedback() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { feedback: CriteriaFeedback; editedPrivate?: string | null; editedPublic?: string | null }) => repos.analysis.criteriaFeedback(input),
-    onSuccess: (c) => qc.setQueryData<Analysis>(queryKeys.analysis, (a) => (a ? applyCriteria(a, c) : a)),
+    onSuccess: (c) => (qc.setQueryData<Analysis>(queryKeys.analysis, (a) => (a ? applyCriteria(a, c) : a)), refreshSentence(qc)),
   });
 }
 
@@ -68,6 +70,6 @@ export function useCriteriaRetry() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => repos.analysis.criteriaRetry(),
-    onSuccess: (c) => qc.setQueryData<Analysis>(queryKeys.analysis, (a) => (a ? applyCriteria(a, c) : a)),
+    onSuccess: (c) => (qc.setQueryData<Analysis>(queryKeys.analysis, (a) => (a ? applyCriteria(a, c) : a)), refreshSentence(qc)),
   });
 }

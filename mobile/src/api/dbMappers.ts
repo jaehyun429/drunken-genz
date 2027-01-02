@@ -252,6 +252,13 @@ export function publicCriteriaText(criteria: Json | null | undefined): string | 
   return pick(criteria.edited_public) ?? pick(criteria.public);
 }
 
+// 내가 '맞아요'(yes)·'수정할게요'(edit) 한 공개용 문장만 (PRF-02 한 문장, 확정표 26.1). 아직 모르겠어요·응답 안 함이면 null
+// 새 문장을 받으면 서버가 feedback 을 지워서 다시 확인해야 고를 수 있음
+export function confirmedPublicText(criteria: Json | null | undefined): string | null {
+  if (!isPlainObject(criteria)) return null;
+  return criteria.feedback === 'yes' || criteria.feedback === 'edit' ? publicCriteriaText(criteria) : null;
+}
+
 // 홈 분석 카드 (HOME-01). 숨긴·영구 제외 패턴은 빼고 근거 많은 순 — 서버 /analysis 와 같은 순서 (API 명세 v0.3.3)
 type PatternPreviewRow = Pick<Tables<'analysis_pattern'>, 'text' | 'edited_text' | 'hidden' | 'excluded' | 'reask' | 'evidence'>;
 export function toAnalysisPreview(input: { recordCount: number; analyzed: boolean; patterns: PatternPreviewRow[] }): AnalysisPreview {

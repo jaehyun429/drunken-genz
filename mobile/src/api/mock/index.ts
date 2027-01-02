@@ -19,7 +19,7 @@ import type { components } from '@server-api';
 
 import { AppError } from '../AppError';
 import * as fx from '../__fixtures__/server';
-import { toAnalysisPreview } from '../dbMappers';
+import { confirmedPublicText, toAnalysisPreview } from '../dbMappers';
 import {
   toActivitySearch,
   toGenreActivities,
@@ -221,6 +221,10 @@ export function createMockRepos(questionStore: ReturnType<typeof createMockQuest
       async publicSentence() {
         await mockDelay();
         return criteria.edited_public ?? criteria.public ?? null;
+      },
+      async confirmedSentence() {
+        await mockDelay();
+        return confirmedPublicText(clone(criteria));
       },
       async preview() {
         await mockDelay();

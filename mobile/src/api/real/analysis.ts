@@ -3,7 +3,7 @@
 //    /analysis/feedback·/criteria/feedback 은 Claude 안 부름. /criteria/retry 는 부름 (하루 3회)
 import { fromDbError } from '../AppError';
 import { api, unwrap } from '../client';
-import { publicCriteriaText, toAnalysisPreview } from '../dbMappers';
+import { confirmedPublicText, publicCriteriaText, toAnalysisPreview } from '../dbMappers';
 import { toAnalysis, toCriteria, toFeedbackPattern } from '../mappers';
 import type { AnalysisRepo } from '../repositories';
 import { getDb, type Db } from '../supabase';
@@ -26,6 +26,11 @@ export function createRealAnalysisRepo(client = api, db: () => Db = getDb): Anal
       const { data, error } = await db().from('analysis_run').select('criteria').eq('user_id', userId).maybeSingle();
       if (error) throw fromDbError(error);
       return publicCriteriaText(data?.criteria);
+    },
+    async confirmedSentence({ userId }) {
+      const { data, error } = await db().from('analysis_run').select('criteria').eq('user_id', userId).maybeSingle();
+      if (error) throw fromDbError(error);
+      return confirmedPublicText(data?.criteria);
     },
     async get({ force = false } = {}) {
       return toAnalysis(await unwrap(client.POST('/v1/analysis', { body: { force } })));

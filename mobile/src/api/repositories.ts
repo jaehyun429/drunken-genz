@@ -114,6 +114,8 @@ export interface AnalysisRepo {
   preview(input: { userId: string }): Promise<AnalysisPreview>;
   // 저장된 공개용 선택 기준 문장 (내보내기 EXP-DT-②, 12/29). DB analysis_run.criteria 직접 — Claude 안 부름. 분석 전이면 null
   publicSentence(input: { userId: string }): Promise<string | null>;
+  // 그중 내가 확인한 것만 (프로필 한 문장 PRF-02). 없으면 null
+  confirmedSentence(input: { userId: string }): Promise<string | null>;
 }
 
 // ── 서버에 있는 것 (소윤, 응답 타입은 손으로) ──
